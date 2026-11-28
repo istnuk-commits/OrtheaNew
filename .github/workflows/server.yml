@@ -1,0 +1,30 @@
+name: server
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: orthea
+          POSTGRES_PASSWORD: orthea
+          POSTGRES_DB: orthea
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U orthea" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Test (JSON and PostgreSQL stores)
+        working-directory: server
+        env:
+          ORTHEA_TEST_DB: Host=localhost;Username=orthea;Password=orthea;Database=orthea
+        run: dotnet test --verbosity normal

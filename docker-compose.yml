@@ -1,0 +1,15 @@
+# Local PostgreSQL for the realm server:  docker compose up -d
+# Then: ORTHEA_DB="Host=localhost;Username=orthea;Password=orthea;Database=orthea"
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: orthea
+      POSTGRES_PASSWORD: orthea
+      POSTGRES_DB: orthea
+    ports:
+      - "5432:5432"
+    volumes:
+      - orthea-pg:/var/lib/postgresql/data
+volumes:
+  orthea-pg:

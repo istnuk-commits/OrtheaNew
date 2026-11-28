@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Wire messages shared by server and Unity client. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <RootNamespace>Orthea.Protocol</RootNamespace>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <UnityPluginDir>$(MSBuildThisFileDirectory)../../../client/Assets/Plugins/Orthea/</UnityPluginDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="LiteNetLib" Version="1.3.1" />
+    <ProjectReference Include="../Orthea.Sim/Orthea.Sim.csproj" />
+  </ItemGroup>
+  <!-- After every build, copy the shared libraries into the Unity project so client and server never drift apart. -->
+  <Target Name="CopyToUnity" AfterTargets="Build" Condition="Exists('$(MSBuildThisFileDirectory)../../../client/Assets')">
+    <ItemGroup>
+      <UnityDlls Include="$(OutDir)Orthea.Sim.dll;$(OutDir)Orthea.Protocol.dll;$(OutDir)LiteNetLib.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(UnityDlls)" DestinationFolder="$(UnityPluginDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

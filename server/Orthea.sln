@@ -1,0 +1,59 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{412B7A55-53F6-4976-9189-57D8B356348C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orthea.Sim", "src\Orthea.Sim\Orthea.Sim.csproj", "{EB6E8A85-2D2F-4D26-BB45-6D750B7DC934}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orthea.Protocol", "src\Orthea.Protocol\Orthea.Protocol.csproj", "{FD063841-8658-40F5-A425-17142C86C678}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orthea.Server", "src\Orthea.Server\Orthea.Server.csproj", "{72828E4B-FA56-491F-A5F0-C2B9EFC399BD}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{E13901CA-6C96-476D-B064-8095416ADCF4}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orthea.Sim.Tests", "tests\Orthea.Sim.Tests\Orthea.Sim.Tests.csproj", "{A15AD329-CFED-45ED-AC52-9EF109E8EF6D}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{FD3BCAFA-5D55-400E-920B-BCC144880384}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orthea.Probe", "tools\Orthea.Probe\Orthea.Probe.csproj", "{F89896DF-4A79-4EB0-9263-6A11333A570A}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{EB6E8A85-2D2F-4D26-BB45-6D750B7DC934}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EB6E8A85-2D2F-4D26-BB45-6D750B7DC934}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EB6E8A85-2D2F-4D26-BB45-6D750B7DC934}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EB6E8A85-2D2F-4D26-BB45-6D750B7DC934}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FD063841-8658-40F5-A425-17142C86C678}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FD063841-8658-40F5-A425-17142C86C678}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FD063841-8658-40F5-A425-17142C86C678}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FD063841-8658-40F5-A425-17142C86C678}.Release|Any CPU.Build.0 = Release|Any CPU
+		{72828E4B-FA56-491F-A5F0-C2B9EFC399BD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{72828E4B-FA56-491F-A5F0-C2B9EFC399BD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{72828E4B-FA56-491F-A5F0-C2B9EFC399BD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{72828E4B-FA56-491F-A5F0-C2B9EFC399BD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A15AD329-CFED-45ED-AC52-9EF109E8EF6D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A15AD329-CFED-45ED-AC52-9EF109E8EF6D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A15AD329-CFED-45ED-AC52-9EF109E8EF6D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A15AD329-CFED-45ED-AC52-9EF109E8EF6D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F89896DF-4A79-4EB0-9263-6A11333A570A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F89896DF-4A79-4EB0-9263-6A11333A570A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F89896DF-4A79-4EB0-9263-6A11333A570A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F89896DF-4A79-4EB0-9263-6A11333A570A}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{EB6E8A85-2D2F-4D26-BB45-6D750B7DC934} = {412B7A55-53F6-4976-9189-57D8B356348C}
+		{FD063841-8658-40F5-A425-17142C86C678} = {412B7A55-53F6-4976-9189-57D8B356348C}
+		{72828E4B-FA56-491F-A5F0-C2B9EFC399BD} = {412B7A55-53F6-4976-9189-57D8B356348C}
+		{A15AD329-CFED-45ED-AC52-9EF109E8EF6D} = {E13901CA-6C96-476D-B064-8095416ADCF4}
+		{F89896DF-4A79-4EB0-9263-6A11333A570A} = {FD3BCAFA-5D55-400E-920B-BCC144880384}
+	EndGlobalSection
+EndGlobal
