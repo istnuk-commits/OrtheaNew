@@ -16,10 +16,10 @@ Unity Hub is a small launcher that installs and opens Unity versions.
 
 You need the `client` folder from the repository on your computer.
 
-- **If Claude copied it for you,** it's in the folder Claude named, for example `Desktop\OrtheaNew\client`. Skip to step 3.
-- **Otherwise,** sign in to GitHub in your browser and open
-  <https://github.com/istnuk-commits/OrtheaNew/archive/refs/heads/milestone-0-spike.zip>.
-  This downloads a ZIP file. Right-click it, choose **Extract All…**, and extract it somewhere easy, such as your Desktop. Inside you'll find a `client` folder.
+- **Easiest:** download **OrtheaNew-client.zip**, which Claude attached in the project thread. Right-click it, choose **Extract All…**, and extract it to your Desktop. You now have `Desktop\OrtheaNew\client`.
+- **Or from GitHub:** sign in to GitHub in your browser and open
+  <https://github.com/istnuk-commits/OrtheaNew/archive/refs/heads/milestone-0-spike.zip>,
+  then extract it the same way. The `client` folder is inside.
 
 ## 3. Open the project in Unity
 
