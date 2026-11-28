@@ -10,11 +10,18 @@
     <PackageReference Include="LiteNetLib" Version="1.3.1" />
     <ProjectReference Include="../Orthea.Sim/Orthea.Sim.csproj" />
   </ItemGroup>
-  <!-- After every build, copy the shared libraries into the Unity project so client and server never drift apart. -->
+  <!-- After every build, copy the shared libraries into the Unity project so client and server never drift apart.
+       sources.sha256 records which source files the committed DLLs were built from; CI checks it is current. -->
   <Target Name="CopyToUnity" AfterTargets="Build" Condition="Exists('$(MSBuildThisFileDirectory)../../../client/Assets')">
     <ItemGroup>
       <UnityDlls Include="$(OutDir)Orthea.Sim.dll;$(OutDir)Orthea.Protocol.dll;$(OutDir)LiteNetLib.dll" />
+      <SimSources Include="$(MSBuildThisFileDirectory)../Orthea.Sim/**/*.cs;$(MSBuildThisFileDirectory)../Orthea.Sim/*.csproj" Exclude="$(MSBuildThisFileDirectory)../Orthea.Sim/obj/**;$(MSBuildThisFileDirectory)../Orthea.Sim/bin/**" Project="Sim" />
+      <ProtocolSources Include="$(MSBuildThisFileDirectory)**/*.cs;$(MSBuildThisFileDirectory)*.csproj" Exclude="$(MSBuildThisFileDirectory)obj/**;$(MSBuildThisFileDirectory)bin/**" Project="Protocol" />
     </ItemGroup>
     <Copy SourceFiles="@(UnityDlls)" DestinationFolder="$(UnityPluginDir)" SkipUnchangedFiles="true" />
+    <GetFileHash Files="@(SimSources);@(ProtocolSources)" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="SharedHashes" />
+    </GetFileHash>
+    <WriteLinesToFile File="$(UnityPluginDir)sources.sha256" Lines="@(SharedHashes->'%(FileHash) %(Project)/%(Filename)%(Extension)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
 </Project>

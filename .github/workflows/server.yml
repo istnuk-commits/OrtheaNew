@@ -28,8 +28,13 @@ jobs:
         env:
           ORTHEA_TEST_DB: Host=localhost;Username=orthea;Password=orthea;Database=orthea
         run: dotnet test --verbosity normal
-      - name: Unity plugin DLLs are up to date
+      - name: Unity plugin DLLs were rebuilt from the current sources
+        # The DLL bytes differ between SDK versions and machines, so compare the
+        # recorded source hashes instead (written by every `dotnet build`).
         run: |
-          git status --porcelain client/Assets/Plugins/Orthea
-          git diff --exit-code -- client/Assets/Plugins/Orthea
-          test -z "$(git status --porcelain client/Assets/Plugins/Orthea)"
+          git show HEAD:client/Assets/Plugins/Orthea/sources.sha256 | sort > /tmp/committed
+          sort client/Assets/Plugins/Orthea/sources.sha256 > /tmp/current
+          if ! diff /tmp/committed /tmp/current; then
+            echo "::error::client/Assets/Plugins/Orthea is stale. Run 'dotnet build' in server/ and commit the DLLs and sources.sha256."
+            exit 1
+          fi
