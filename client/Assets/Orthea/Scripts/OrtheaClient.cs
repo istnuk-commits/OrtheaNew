@@ -220,13 +220,14 @@ namespace Orthea.Client
 
             if (_state != State.Playing)
             {
-                GUILayout.BeginArea(new Rect(20, 20, 320, 260), GUI.skin.box);
+                GUILayout.BeginArea(new Rect(20, 20, 340, 300), GUI.skin.box);
                 GUILayout.Label("New Orthea · Milestone 0");
                 GUILayout.Label("Server address"); _host = GUILayout.TextField(_host);
                 GUILayout.Label("Character name"); _name = GUILayout.TextField(_name, 24);
                 _race = GUILayout.Toolbar(_race, RaceNames);
                 GUI.enabled = _state == State.Menu && _name.Trim().Length > 0;
-                if (GUILayout.Button("Enter the world")) Connect();
+                if (GUILayout.Button("Host a world on this computer and play")) HostAndPlay();
+                if (GUILayout.Button("Join the server at the address above")) Connect();
                 GUI.enabled = true;
                 GUILayout.Label(_status);
                 GUILayout.EndArea();
@@ -259,6 +260,16 @@ namespace Orthea.Client
         }
 
         // ---- Networking -----------------------------------------------------------------------
+
+        private void HostAndPlay()
+        {
+            // Unity objects must be null-checked with ==, not ??.
+            var realm = GetComponent<LocalRealm>();
+            if (realm == null) realm = gameObject.AddComponent<LocalRealm>();
+            if (!realm.Running && !realm.StartRealm(out var message)) { _status = message; return; }
+            _host = "127.0.0.1";
+            Connect();
+        }
 
         private void Connect()
         {

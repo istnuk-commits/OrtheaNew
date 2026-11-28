@@ -17,6 +17,5 @@ client/[Uu]ser[Ss]ettings/
 client/*.csproj
 client/*.sln
 client/.vsconfig
-# Built from server/src by `dotnet build`; never edit by hand.
-client/Assets/Plugins/Orthea/
-client/Assets/Plugins/Orthea.meta
+# client/Assets/Plugins/Orthea/ IS committed (so the Unity project opens with no other tools).
+# It is rebuilt by `dotnet build` in server/; CI fails if the committed copy is stale.

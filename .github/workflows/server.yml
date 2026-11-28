@@ -28,3 +28,8 @@ jobs:
         env:
           ORTHEA_TEST_DB: Host=localhost;Username=orthea;Password=orthea;Database=orthea
         run: dotnet test --verbosity normal
+      - name: Unity plugin DLLs are up to date
+        run: |
+          git status --porcelain client/Assets/Plugins/Orthea
+          git diff --exit-code -- client/Assets/Plugins/Orthea
+          test -z "$(git status --porcelain client/Assets/Plugins/Orthea)"

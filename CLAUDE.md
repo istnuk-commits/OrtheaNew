@@ -8,7 +8,8 @@ This file is for AI developers on this project. André owns the game, and the de
 - **Never multiply or lose world state.** Any change that touches populations, items, deposits or creatures needs a test showing that totals are preserved across activation, deactivation and restart.
 - **No cadence-dependent randomness.** Use `DeterministicRandom` keyed by (seed, subject, step, salt). Never use `System.Random` in simulation code.
 - **Tests come with rules.** Add an xUnit test in `server/tests` for every rule taken from the design document, and name the chapter in a comment.
-- After changing `Orthea.Sim` or `Orthea.Protocol`, run `dotnet build` in `server/`. It refreshes `client/Assets/Plugins/Orthea/`, which is git-ignored.
+- After changing `Orthea.Sim` or `Orthea.Protocol`, run `dotnet build` in `server/` and **commit the refreshed DLLs** in `client/Assets/Plugins/Orthea/`. They are committed on purpose, so André can open the Unity project without installing .NET. CI fails if they are stale. The builds are deterministic.
+- Network hosting logic lives in `Orthea.Protocol/RealmHost.cs`, which is shared by the dedicated server and the Unity "host a world" mode. Don't duplicate it in either one.
 - Unity cannot run in cloud sessions. Client changes are checked by compiling against the `UnityEngine.Modules` reference assemblies, and André plays them on their own computer.
 
 ## Commands
