@@ -1,0 +1,22 @@
+# .NET
+server/**/bin/
+server/**/obj/
+server/data/
+*.user
+.vs/
+.idea/
+
+# Unity
+client/[Ll]ibrary/
+client/[Tt]emp/
+client/[Oo]bj/
+client/[Bb]uild/
+client/[Bb]uilds/
+client/[Ll]ogs/
+client/[Uu]ser[Ss]ettings/
+client/*.csproj
+client/*.sln
+client/.vsconfig
+# Built from server/src by `dotnet build`; never edit by hand.
+client/Assets/Plugins/Orthea/
+client/Assets/Plugins/Orthea.meta
