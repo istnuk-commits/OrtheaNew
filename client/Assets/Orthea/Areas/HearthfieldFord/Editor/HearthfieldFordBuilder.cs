@@ -1,0 +1,673 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+
+namespace Orthea.Areas.Editor
+{
+    /// <summary>
+    /// Builds the Hearthfield Ford showcase scene from the files exported by
+    /// art/hearthfield-ford/export_unity.py (meshes, textures and hearthfield_ford.json).
+    ///
+    /// The scene is built automatically the first time the project is opened, and again from
+    /// the menu: Orthea > Build Hearthfield Ford scene.
+    /// </summary>
+    [InitializeOnLoad]
+    public static class HearthfieldFordBuilder
+    {
+        private const string Root = "Assets/Orthea/Areas/HearthfieldFord";
+        private const string ScenePath = Root + "/HearthfieldFord.unity";
+        private const string LayoutPath = Root + "/hearthfield_ford.json";
+        private const string MaterialsDir = Root + "/Materials";
+        private const string TexturesDir = Root + "/Textures";
+        private const string MeshesDir = Root + "/Meshes";
+        private const string AutoBuildKey = "Orthea.HearthfieldFord.AutoBuilt";
+
+        private static int _autoBuildTries;
+
+        static HearthfieldFordBuilder()
+        {
+            EditorApplication.delayCall += AutoBuildOnce;
+        }
+
+        private static void AutoBuildOnce()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (File.Exists(ScenePath) || SessionState.GetBool(AutoBuildKey, false)) return;
+            if (!File.Exists(LayoutPath)) return;
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating ||
+                AssetDatabase.LoadAssetAtPath<Mesh>(MeshesDir + "/Terrain.omesh") == null)
+            {
+                // the meshes may still be importing on the very first open
+                if (++_autoBuildTries < 60) EditorApplication.delayCall += AutoBuildOnce;
+                return;
+            }
+            SessionState.SetBool(AutoBuildKey, true);
+            Build();
+        }
+
+        [MenuItem("Orthea/Open Hearthfield Ford scene", priority = 1)]
+        public static void Open()
+        {
+            if (!File.Exists(ScenePath))
+            {
+                Build();
+                return;
+            }
+            if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                EditorSceneManager.OpenScene(ScenePath);
+        }
+
+        [MenuItem("Orthea/Build Hearthfield Ford scene", priority = 2)]
+        public static void Build()
+        {
+            if (!File.Exists(LayoutPath))
+            {
+                EditorUtility.DisplayDialog("Hearthfield Ford", "Missing " + LayoutPath +
+                    ". Run art/hearthfield-ford/export_unity.py first.", "OK");
+                return;
+            }
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+            try
+            {
+                EditorUtility.DisplayProgressBar("Hearthfield Ford", "Project settings", 0.05f);
+                ConfigureProject();
+                EditorUtility.DisplayProgressBar("Hearthfield Ford", "Textures", 0.15f);
+                ConfigureTextures();
+                var layout = JObject.Parse(File.ReadAllText(LayoutPath));
+                EditorUtility.DisplayProgressBar("Hearthfield Ford", "Materials", 0.35f);
+                var materials = BuildMaterials(layout);
+                EditorUtility.DisplayProgressBar("Hearthfield Ford", "Scene", 0.55f);
+                BuildScene(layout, materials);
+            }
+            finally
+            {
+                EditorUtility.ClearProgressBar();
+            }
+        }
+
+        // ------------------------------------------------------------------ project
+
+        private static void ConfigureProject()
+        {
+            // physically based lighting needs linear colour space
+            if (PlayerSettings.colorSpace != ColorSpace.Linear) PlayerSettings.colorSpace = ColorSpace.Linear;
+            QualitySettings.shadows = ShadowQuality.All;
+            QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
+            QualitySettings.shadowDistance = 90f;
+            QualitySettings.shadowCascades = 4;
+            QualitySettings.pixelLightCount = 16;
+            QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
+            QualitySettings.lodBias = 2f;
+            QualitySettings.softParticles = true;
+        }
+
+        private static void ConfigureTextures()
+        {
+            EnsurePuffTexture();
+            foreach (var path in Directory.GetFiles(TexturesDir, "*.png"))
+            {
+                var assetPath = path.Replace('\\', '/');
+                if (!(AssetImporter.GetAtPath(assetPath) is TextureImporter ti)) continue;
+                var name = Path.GetFileNameWithoutExtension(assetPath);
+                var changed = false;
+                void Set<T>(T current, T wanted, System.Action<T> apply)
+                {
+                    if (EqualityComparer<T>.Default.Equals(current, wanted)) return;
+                    apply(wanted);
+                    changed = true;
+                }
+                var isNormal = name.EndsWith("_normal");
+                var isData = name.EndsWith("_rough") || name.EndsWith("_mask");
+                Set(ti.textureType, isNormal ? TextureImporterType.NormalMap : TextureImporterType.Default, v => ti.textureType = v);
+                Set(ti.sRGBTexture, !isNormal && !isData, v => ti.sRGBTexture = v);
+                Set(ti.anisoLevel, 8, v => ti.anisoLevel = v);
+                if (name == "sky_pano")
+                {
+                    Set(ti.maxTextureSize, 4096, v => ti.maxTextureSize = v);
+                    Set(ti.mipmapEnabled, false, v => ti.mipmapEnabled = v);
+                    Set(ti.wrapModeU, TextureWrapMode.Repeat, v => ti.wrapModeU = v);
+                    Set(ti.wrapModeV, TextureWrapMode.Clamp, v => ti.wrapModeV = v);
+                    Set(ti.textureCompression, TextureImporterCompression.CompressedHQ, v => ti.textureCompression = v);
+                }
+                else
+                {
+                    Set(ti.maxTextureSize, 2048, v => ti.maxTextureSize = v);
+                    Set(ti.wrapMode, name == "puff" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat, v => ti.wrapMode = v);
+                }
+                if (name.StartsWith("spruce") || name == "puff")
+                {
+                    Set(ti.alphaIsTransparency, true, v => ti.alphaIsTransparency = v);
+                    Set(ti.mipMapsPreserveCoverage, name.StartsWith("spruce"), v => ti.mipMapsPreserveCoverage = v);
+                    Set(ti.alphaTestReferenceValue, 0.45f, v => ti.alphaTestReferenceValue = v);
+                }
+                if (changed) ti.SaveAndReimport();
+            }
+        }
+
+        /// <summary>A soft round puff used by the snow, mist and smoke particles.</summary>
+        private static void EnsurePuffTexture()
+        {
+            var path = TexturesDir + "/puff.png";
+            if (File.Exists(path)) return;
+            const int size = 128;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var px = new Color32[size * size];
+            for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+            {
+                var dx = (x + 0.5f) / size * 2f - 1f;
+                var dy = (y + 0.5f) / size * 2f - 1f;
+                var r = Mathf.Sqrt(dx * dx + dy * dy);
+                var a = Mathf.Clamp01(1f - r);
+                a = a * a * (3f - 2f * a);
+                px[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255));
+            }
+            tex.SetPixels32(px);
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path);
+        }
+
+        // ------------------------------------------------------------------ materials
+
+        private static Texture2D Tex(string file)
+        {
+            if (string.IsNullOrEmpty(file)) return null;
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(TexturesDir + "/" + file);
+        }
+
+        private static Color Linear(JToken arr, float alpha = 1f)
+        {
+            if (arr == null || arr.Type != JTokenType.Array || !arr.Any()) return Color.black;
+            return new Color((float)arr[0], (float)arr[1], (float)arr[2], alpha);
+        }
+
+        /// <summary>Colours in the layout file are linear; material colours are authored in sRGB.</summary>
+        private static Color ToGamma(Color linear)
+        {
+            return new Color(Mathf.LinearToGammaSpace(linear.r), Mathf.LinearToGammaSpace(linear.g),
+                Mathf.LinearToGammaSpace(linear.b), linear.a);
+        }
+
+        private static Material LoadOrCreate(string path, Shader shader)
+        {
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else
+            {
+                mat.shader = shader;
+            }
+            return mat;
+        }
+
+        private static Dictionary<string, Material> BuildMaterials(JObject layout)
+        {
+            Directory.CreateDirectory(MaterialsDir);
+            var standard = Shader.Find("Standard");
+            var result = new Dictionary<string, Material>();
+            foreach (var spec in (JArray)layout["materials"])
+            {
+                var name = (string)spec["name"];
+                var mat = LoadOrCreate($"{MaterialsDir}/{name}.mat", standard);
+                mat.shaderKeywords = new string[0];
+                mat.enableInstancing = true;
+
+                var tint = Linear(spec["tint"]);
+                var transmission = (float?)spec["transmission"] ?? 0f;
+                var albedo = Tex((string)spec["albedo"]);
+                var normal = Tex((string)spec["normal"]);
+                mat.SetTexture("_MainTex", albedo);
+                mat.SetTexture("_BumpMap", normal);
+                if (normal != null)
+                {
+                    mat.EnableKeyword("_NORMALMAP");
+                    mat.SetFloat("_BumpScale", (float?)spec["normal_strength"] ?? 1f);
+                }
+                mat.SetFloat("_Metallic", (float?)spec["metal"] ?? 0f);
+                mat.SetFloat("_Glossiness", 1f - ((float?)spec["rough"] ?? 0.8f));
+                mat.SetFloat("_GlossMapScale", 1f);
+
+                var emissionStrength = (float?)spec["emission_strength"] ?? 0f;
+                var emission = spec["emission"];
+                if (emissionStrength > 0f && emission != null && emission.HasValues)
+                {
+                    // same radiance as in the Blender render; the camera applies the same exposure
+                    var e = Linear(emission) * emissionStrength;
+                    mat.SetColor("_EmissionColor", ToGamma(e));
+                    mat.EnableKeyword("_EMISSION");
+                    mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                }
+                else
+                {
+                    mat.SetColor("_EmissionColor", Color.black);
+                    mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+                }
+
+                if ((bool?)spec["alpha"] == true)
+                {
+                    // spruce needle cards: alpha cutout
+                    mat.SetFloat("_Mode", 1);
+                    mat.SetOverrideTag("RenderType", "TransparentCutout");
+                    mat.SetInt("_SrcBlend", (int)BlendMode.One);
+                    mat.SetInt("_DstBlend", (int)BlendMode.Zero);
+                    mat.SetInt("_ZWrite", 1);
+                    mat.SetFloat("_Cutoff", 0.45f);
+                    mat.EnableKeyword("_ALPHATEST_ON");
+                    mat.renderQueue = (int)RenderQueue.AlphaTest;
+                    mat.SetColor("_Color", ToGamma(tint));
+                }
+                else if (transmission > 0.01f)
+                {
+                    // ice: premultiplied transparency keeps a glassy highlight
+                    mat.SetFloat("_Mode", 3);
+                    mat.SetOverrideTag("RenderType", "Transparent");
+                    mat.SetInt("_SrcBlend", (int)BlendMode.One);
+                    mat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+                    mat.SetInt("_ZWrite", 0);
+                    mat.EnableKeyword("_ALPHAPREMULTIPLY_ON");
+                    mat.renderQueue = (int)RenderQueue.Transparent;
+                    mat.SetColor("_Color", ToGamma(new Color(tint.r, tint.g, tint.b, 1f - transmission * 0.55f)));
+                }
+                else
+                {
+                    mat.SetFloat("_Mode", 0);
+                    mat.SetOverrideTag("RenderType", "");
+                    mat.SetInt("_SrcBlend", (int)BlendMode.One);
+                    mat.SetInt("_DstBlend", (int)BlendMode.Zero);
+                    mat.SetInt("_ZWrite", 1);
+                    mat.renderQueue = -1;
+                    mat.SetColor("_Color", ToGamma(tint));
+                }
+
+                if (name == "RiverWater")
+                {
+                    // a dark mirror with two scrolling ripple layers (AreaShowcase scrolls them)
+                    mat.SetTexture("_DetailNormalMap", normal);
+                    mat.SetTextureScale("_DetailNormalMap", new Vector2(2.7f, 2.3f));
+                    mat.SetFloat("_DetailNormalMapScale", 0.5f);
+                    mat.EnableKeyword("_DETAIL_MULX2");
+                    mat.SetFloat("_Glossiness", 0.94f);
+                }
+                EditorUtility.SetDirty(mat);
+                result[name] = mat;
+            }
+
+            var sky = LoadOrCreate($"{MaterialsDir}/SkyDome.mat", Shader.Find("Orthea/SkyDome"));
+            sky.SetTexture("_MainTex", Tex("sky_pano.png"));
+            // the Blender camera sees the sky at its world strength, then the scene exposure
+            sky.SetFloat("_Intensity", (float?)layout["sky_strength"] ?? 1f);
+            result["SkyDome"] = sky;
+
+            var puff = Shader.Find("Orthea/SoftParticle");
+            result["SnowParticle"] = ParticleMaterial("SnowParticle", puff, new Color(0.92f, 0.94f, 1f, 0.9f), 0.2f);
+            result["MistParticle"] = ParticleMaterial("MistParticle", puff, new Color(0.62f, 0.66f, 0.84f, 0.16f), 3f);
+            result["SmokeParticle"] = ParticleMaterial("SmokeParticle", puff, new Color(0.5f, 0.5f, 0.62f, 0.22f), 1.5f);
+            AssetDatabase.SaveAssets();
+            return result;
+        }
+
+        private static Material ParticleMaterial(string name, Shader shader, Color tint, float softness)
+        {
+            var mat = LoadOrCreate($"{MaterialsDir}/{name}.mat", shader);
+            mat.SetTexture("_MainTex", Tex("puff.png"));
+            mat.SetColor("_Tint", tint);
+            mat.SetFloat("_Softness", softness);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        // ------------------------------------------------------------------ scene
+
+        private static Vector3 V3(JToken t) => new Vector3((float)t[0], (float)t[1], (float)t[2]);
+
+        private static void BuildScene(JObject layout, Dictionary<string, Material> materials)
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var root = new GameObject(AreaShowcase.RootName);
+            var showcase = root.AddComponent<AreaShowcase>();
+            var groups = new Dictionary<string, Transform>();
+            Transform Group(string name)
+            {
+                if (groups.TryGetValue(name, out var t)) return t;
+                t = new GameObject(name).transform;
+                t.SetParent(root.transform, false);
+                groups[name] = t;
+                return t;
+            }
+
+            var meshMaterials = new Dictionary<string, Material[]>();
+            foreach (var m in (JArray)layout["meshes"])
+            {
+                meshMaterials[(string)m["name"]] = m["materials"]
+                    .Select(n => materials.TryGetValue((string)n, out var mat) ? mat : materials.Values.First())
+                    .ToArray();
+            }
+
+            GameObject wanderer = null;
+            foreach (var o in (JArray)layout["objects"])
+            {
+                var meshName = (string)o["mesh"];
+                var mesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{MeshesDir}/{meshName}.omesh");
+                if (mesh == null)
+                {
+                    Debug.LogWarning($"Hearthfield Ford: mesh {meshName} is missing");
+                    continue;
+                }
+                var group = (string)o["group"];
+                var go = new GameObject((string)o["name"]);
+                go.transform.SetParent(Group(group), false);
+                go.transform.localPosition = V3(o["pos"]);
+                var q = o["rot"];
+                go.transform.localRotation = new Quaternion((float)q[0], (float)q[1], (float)q[2], (float)q[3]);
+                go.transform.localScale = V3(o["scale"]);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterials = meshMaterials.TryGetValue(meshName, out var mats) ? mats : new[] { materials.Values.First() };
+                if (meshName == "RiverWater")
+                {
+                    mr.shadowCastingMode = ShadowCastingMode.Off;
+                    showcase.water = mr.sharedMaterial;
+                }
+                if (meshName == "Moon") mr.shadowCastingMode = ShadowCastingMode.Off;
+                if ((bool?)o["collider"] == true) go.AddComponent<MeshCollider>().sharedMesh = mesh;
+                if (group == "Character")
+                {
+                    wanderer = go;
+                }
+                else
+                {
+                    GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic |
+                                                               StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
+                }
+            }
+
+            // ---- player
+            var playerData = layout["player"];
+            var player = new GameObject("Player");
+            player.transform.SetParent(root.transform, false);
+            player.transform.position = V3(playerData["pos"]);
+            player.transform.rotation = Quaternion.Euler(0, (float)playerData["yaw_deg"], 0);
+            var cc = player.AddComponent<CharacterController>();
+            cc.height = 1.8f;
+            cc.radius = 0.3f;
+            cc.center = new Vector3(0, 0.92f, 0);
+            cc.stepOffset = 0.4f;
+            cc.slopeLimit = 50f;
+            cc.skinWidth = 0.03f;
+            if (wanderer != null) wanderer.transform.SetParent(player.transform, true);
+            showcase.player = player.transform;
+
+            // ---- camera
+            var camData = layout["camera"];
+            var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
+            camGo.transform.SetParent(root.transform, false);
+            var cam = camGo.AddComponent<Camera>();
+            var camPos = V3(camData["pos"]);
+            var fwd = V3(camData["forward"]).normalized;
+            camGo.transform.SetPositionAndRotation(camPos, Quaternion.LookRotation(fwd, V3(camData["up"])));
+            cam.fieldOfView = (float)camData["fov"];
+            cam.nearClipPlane = 0.08f;
+            cam.farClipPlane = 1400f;
+            cam.renderingPath = RenderingPath.DeferredShading;
+            cam.allowHDR = true;
+            cam.allowMSAA = false;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.03f, 0.03f, 0.06f);
+            cam.depthTextureMode = DepthTextureMode.Depth;
+            camGo.AddComponent<AudioListener>();
+            var post = camGo.AddComponent<OrtheaPostFX>();
+            post.shader = Shader.Find("Hidden/Orthea/PostFX");
+            var wl = layout["white_level"];
+            if (wl != null && wl.HasValues)
+                post.whiteBalance = new Color(1f / (float)wl[0], 1f / (float)wl[1], 1f / (float)wl[2]);
+            post.exposure = (float?)layout["exposure"] ?? 0f;
+            var bloom = layout["bloom"];
+            if (bloom != null)
+            {
+                // Blender's threshold is before exposure; ours is after it
+                post.bloomThreshold = (float)bloom["threshold"] * Mathf.Pow(2f, post.exposure);
+                post.bloomIntensity = (float)bloom["strength"] * 1.5f;
+            }
+            showcase.viewCamera = cam;
+
+            // start the follow camera exactly where the Blender camera was
+            var pivot = player.transform.position + showcase.lookOffset;
+            var e = Quaternion.LookRotation(fwd).eulerAngles;
+            showcase.yaw = e.y;
+            showcase.pitch = e.x > 180 ? e.x - 360 : e.x;
+            showcase.distance = Mathf.Max(showcase.minDistance, Vector3.Dot(pivot - camPos, fwd));
+            var rot = Quaternion.Euler(showcase.pitch, showcase.yaw, 0);
+            showcase.framingOffset = Quaternion.Inverse(rot) * (camPos + fwd * showcase.distance - pivot);
+
+            // ---- sky
+            var sky = new GameObject("SkyDome");
+            sky.transform.SetParent(root.transform, false);
+            sky.AddComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(MeshesDir + "/SkyDome.omesh");
+            var skyRenderer = sky.AddComponent<MeshRenderer>();
+            skyRenderer.sharedMaterial = materials["SkyDome"];
+            skyRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            skyRenderer.receiveShadows = false;
+            skyRenderer.lightProbeUsage = LightProbeUsage.Off;
+            skyRenderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            showcase.skyDome = sky.transform;
+
+            // ---- lights
+            var lightsGroup = Group("Lights");
+            var windowLights = new List<Light>();
+            foreach (var l in (JArray)layout["lights"])
+            {
+                var go = new GameObject((string)l["name"]);
+                go.transform.SetParent(lightsGroup, false);
+                var light = go.AddComponent<Light>();
+                light.color = Linear(l["color"]).gamma;
+                light.intensity = (float)l["intensity"];
+                if ((string)l["kind"] == "directional")
+                {
+                    light.type = LightType.Directional;
+                    go.transform.rotation = Quaternion.LookRotation(V3(l["dir"]));
+                    var main = go.name == "Moonlight";
+                    light.shadows = main ? LightShadows.Soft : LightShadows.None;
+                    light.shadowStrength = 0.85f;
+                    light.shadowBias = 0.03f;
+                    light.shadowNormalBias = 0.3f;
+                }
+                else
+                {
+                    light.type = LightType.Point;
+                    go.transform.position = V3(l["pos"]);
+                    light.range = (float)l["range"];
+                    var shadows = (bool?)l["shadows"] == true;
+                    light.shadows = shadows ? LightShadows.Soft : LightShadows.None;
+                    light.renderMode = shadows ? LightRenderMode.ForcePixel : LightRenderMode.Auto;
+                    if (go.name == "LanternLight") showcase.lantern = light;
+                    else windowLights.Add(light);
+                }
+                light.lightmapBakeType = LightmapBakeType.Realtime;
+            }
+            showcase.windowLights = windowLights.ToArray();
+
+            // ---- ambient, fog, reflections
+            var amb = layout["ambient"];
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            // ambient colours are HDR linear values; Unity stores them in gamma space
+            RenderSettings.ambientSkyColor = ToGamma(Linear(amb["sky"]));
+            RenderSettings.ambientEquatorColor = ToGamma(Linear(amb["equator"]));
+            RenderSettings.ambientGroundColor = ToGamma(Linear(amb["ground"]));
+            RenderSettings.ambientIntensity = 1f;
+            RenderSettings.skybox = null;
+            RenderSettings.sun = GameObject.Find("Moonlight")?.GetComponent<Light>();
+            var fog = layout["fog"];
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = ToGamma(Linear(fog["color"]));
+            RenderSettings.fogDensity = (float)fog["density"];
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+
+            var probeGo = new GameObject("Reflection Probe");
+            probeGo.transform.SetParent(root.transform, false);
+            probeGo.transform.position = new Vector3(4f, 2.5f, 12f);
+            var probe = probeGo.AddComponent<ReflectionProbe>();
+            probe.mode = ReflectionProbeMode.Realtime;
+            probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
+            probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.AllFacesAtOnce;
+            probe.size = new Vector3(140f, 60f, 140f);
+            probe.resolution = 256;
+            probe.hdr = true;
+            probe.boxProjection = false;
+            probe.farClipPlane = 1400f;
+            probe.importance = 1;
+
+            // ---- particles
+            var fx = Group("Effects");
+            showcase.snowfall = Snowfall(fx, materials["SnowParticle"]).transform;
+            var mist = layout["mist"];
+            Mist(fx, materials["MistParticle"], V3(mist["center"]), V3(mist["size"]));
+            var i = 0;
+            foreach (var s in (JArray)layout["smoke"])
+                Smoke(fx, materials["SmokeParticle"], V3(s["p"]), i++);
+
+            // ---- lighting settings: everything is realtime, nothing to bake
+            var lighting = new LightingSettings { name = "HearthfieldFord Lighting", bakedGI = false, realtimeGI = false };
+            var lightingPath = Root + "/HearthfieldFordLighting.lighting";
+            AssetDatabase.DeleteAsset(lightingPath);
+            AssetDatabase.CreateAsset(lighting, lightingPath);
+            Lightmapping.lightingSettings = lighting;
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AddToBuildSettings();
+            Selection.activeGameObject = root;
+            Debug.Log("Hearthfield Ford scene built: " + ScenePath + ". Press Play, then walk with WASD.");
+        }
+
+        private static void AddToBuildSettings()
+        {
+            var scenes = EditorBuildSettings.scenes.Where(s => s.path != ScenePath).ToList();
+            scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
+            EditorBuildSettings.scenes = scenes.ToArray();
+        }
+
+        // ------------------------------------------------------------------ particles
+
+        private static ParticleSystem NewSystem(Transform parent, string name, Material material, Vector3 position)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = position;
+            var ps = go.AddComponent<ParticleSystem>();
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = material;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            r.sortMode = ParticleSystemSortMode.Distance;
+            var main = ps.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.playOnAwake = true;
+            main.loop = true;
+            main.prewarm = true;
+            return ps;
+        }
+
+        private static ParticleSystem Snowfall(Transform parent, Material material)
+        {
+            var ps = NewSystem(parent, "Snowfall", material, Vector3.zero);
+            var main = ps.main;
+            main.startLifetime = 9f;
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.015f, 0.04f);
+            main.maxParticles = 9000;
+            main.gravityModifier = 0f;
+            var emission = ps.emission;
+            emission.rateOverTime = 900f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(44f, 1f, 44f);
+            var vel = ps.velocityOverLifetime;
+            vel.enabled = true;
+            vel.space = ParticleSystemSimulationSpace.World;
+            vel.x = new ParticleSystem.MinMaxCurve(0.15f, 0.45f);
+            vel.y = new ParticleSystem.MinMaxCurve(-1.1f, -0.7f);
+            vel.z = new ParticleSystem.MinMaxCurve(-0.1f, 0.1f);
+            var noise = ps.noise;
+            noise.enabled = true;
+            noise.strength = 0.35f;
+            noise.frequency = 0.4f;
+            return ps;
+        }
+
+        private static void Mist(Transform parent, Material material, Vector3 center, Vector3 size)
+        {
+            var ps = NewSystem(parent, "River mist", material, center);
+            var main = ps.main;
+            main.startLifetime = 18f;
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(5f, 11f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.maxParticles = 600;
+            var emission = ps.emission;
+            emission.rateOverTime = 22f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(size.x, size.y * 0.6f, size.z);
+            var vel = ps.velocityOverLifetime;
+            vel.enabled = true;
+            vel.space = ParticleSystemSimulationSpace.World;
+            vel.x = new ParticleSystem.MinMaxCurve(0.15f, 0.35f);
+            vel.y = new ParticleSystem.MinMaxCurve(0.0f, 0.05f);
+            vel.z = new ParticleSystem.MinMaxCurve(-0.25f, -0.1f);
+            FadeInOut(ps);
+        }
+
+        private static void Smoke(Transform parent, Material material, Vector3 position, int index)
+        {
+            var ps = NewSystem(parent, "Chimney smoke " + index, material, position);
+            var main = ps.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(7f, 10f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.5f, 0.8f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.7f, 1.1f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.maxParticles = 200;
+            var emission = ps.emission;
+            emission.rateOverTime = 7f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 6f;
+            shape.radius = 0.15f;
+            shape.rotation = new Vector3(-90f, 0f, 0f);
+            var vel = ps.velocityOverLifetime;
+            vel.enabled = true;
+            vel.space = ParticleSystemSimulationSpace.World;
+            vel.x = new ParticleSystem.MinMaxCurve(0.2f, 0.5f);
+            vel.y = new ParticleSystem.MinMaxCurve(0f, 0f);
+            vel.z = new ParticleSystem.MinMaxCurve(-0.1f, 0.1f);
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 4.5f));
+            var rot = ps.rotationOverLifetime;
+            rot.enabled = true;
+            rot.z = new ParticleSystem.MinMaxCurve(-0.3f, 0.3f);
+            FadeInOut(ps);
+        }
+
+        private static void FadeInOut(ParticleSystem ps)
+        {
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.2f), new GradientAlphaKey(0.8f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            col.color = g;
+        }
+    }
+}

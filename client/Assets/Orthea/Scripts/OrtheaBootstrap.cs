@@ -12,6 +12,8 @@ namespace Orthea.Client
         private static void Create()
         {
             if (Object.FindFirstObjectByType<OrtheaClient>() != null) return;
+            // offline art showcases (see Assets/Orthea/Areas) run without the realm client
+            if (GameObject.Find("Orthea Showcase") != null) return;
             var go = new GameObject("Orthea Client");
             Object.DontDestroyOnLoad(go);
             go.AddComponent<OrtheaClient>();
