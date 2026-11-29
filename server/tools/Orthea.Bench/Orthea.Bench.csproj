@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Server cost test: measures what today's rules cost on full-size zones. Measurement only, no game rules here. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Orthea.Protocol/Orthea.Protocol.csproj" />
+    <ProjectReference Include="../../src/Orthea.Sim/Orthea.Sim.csproj" />
+  </ItemGroup>
+</Project>
