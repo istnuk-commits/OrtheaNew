@@ -38,7 +38,8 @@ SKIP_COLLECTIONS = {"Atmosphere", "Lights", "TreeProtos"}
 # The foam sheet on the rapids is for the Blender picture: in Unity the river is Crest water, which moves
 # and makes its own foam, and a flat sheet would cut through its waves.
 SKIP_OBJECTS = {"RapidsFoam"}
-NO_COLLIDER = {"RiverWater", "IceShards"}
+# rimed bushes and twigs are no obstacle: the player walks through them
+NO_COLLIDER = {"RiverWater", "IceShards", "Shrubs"}
 COOKIE = 256            # a spot light's cookie is this many pixels square
 
 
@@ -416,11 +417,12 @@ def main():
             if f.endswith((".omesh", ".png")):
                 os.remove(os.path.join(d, f))
 
-    # The rune stone's carving is finer than its mesh: in Unity the stone keeps its dressed face, and the
-    # carving is drawn on it by the material's detail maps (the "Carving" UV set goes along in the mesh).
+    # The rune stone's carving is finer than its mesh: in Unity the stone keeps its rough face, lumps and
+    # grain included, and the carving is drawn on it by the material's detail maps (the "Carving" UV set goes
+    # along in the mesh).
     for ob in bpy.data.objects:
         for mod in ob.modifiers:
-            if mod.type == "DISPLACE":
+            if mod.type == "DISPLACE" and mod.name == "Carve":
                 mod.show_viewport = False
     bpy.context.view_layer.update()
 
@@ -464,6 +466,9 @@ def main():
         # wrapped in objects because Unity's JsonUtility cannot read nested arrays
         smoke=[dict(p=u_vec(p)) for p in LAYOUT["smoke"]],
         mist=dict(center=u_vec(MIST_CENTER), size=u_vec(MIST_SIZE)),
+        # the thinner mist over the pool below the village: strength is its density beside the river mist's
+        pool_mist=dict(center=u_vec(POOL_MIST_CENTER), size=u_vec(POOL_MIST_SIZE),
+                       strength=round(POOL_MIST_DENSITY / MIST_DENSITY, 3)),
         river=[dict(p=u_vec((x, y, 0.0))) for x, y in RIVER],
         meshes=list(exported_meshes.values()),
         materials=[dict(name=k, **{kk: (vv if vv is not None else ([] if kk == "emission" else ""))
