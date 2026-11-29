@@ -4,12 +4,14 @@
 
 Writes into client/Assets/Orthea/Areas/HearthfieldFord/:
   Meshes/*.omesh        one binary mesh per unique Blender mesh (see OMeshImporter.cs)
-  Textures/*.png        the generated textures
-  hearthfield_ford.json scene layout: objects, materials, lights, camera, effects
+  Textures/*.png        the textures the materials use (not every texture texgen.py makes)
+  hearthfield_ford.json scene layout: objects, materials, lights, camera, effects, and a stamp
+                        that changes whenever any of the above changes
 
 Coordinates are converted from Blender (right-handed, Z up) to Unity (left-handed, Y up)
 by swapping Y and Z. That swap is a mirror, so triangle winding is reversed as well.
 """
+import hashlib
 import json
 import math
 import os
@@ -151,6 +153,26 @@ def sky_dome(path, radius=950.0, seg_u=96, seg_v=48):
         fh.write(struct.pack("<%dI" % len(idx), *idx))
 
 
+def used_textures():
+    """The textures the Unity scene refers to: every material's maps, and the sky."""
+    names = {"sky_pano.png"}
+    for spec in MATSPEC.values():
+        names.update(spec[key] for key in ("albedo", "normal", "detail_mask") if spec.get(key))
+    return sorted(names)
+
+
+def stamp(layout, folders):
+    """A short fingerprint of everything exported. The Unity builder remembers the stamp it built the scene
+    from, and offers to rebuild the scene when the files carry another one."""
+    h = hashlib.sha1(json.dumps(layout, sort_keys=True).encode("utf-8"))
+    for folder, names in folders:
+        for name in sorted(names):
+            h.update(name.encode("utf-8"))
+            with open(os.path.join(folder, name), "rb") as fh:
+                h.update(fh.read())
+    return h.hexdigest()[:12]
+
+
 def main():
     meshes_dir = os.path.join(OUT, "Meshes")
     tex_dir = os.path.join(OUT, "Textures")
@@ -159,9 +181,9 @@ def main():
         for f in os.listdir(d):
             if f.endswith((".omesh", ".png")):
                 os.remove(os.path.join(d, f))
-    for f in os.listdir(os.path.join(HERE, "textures")):
-        if f.endswith(".png"):
-            shutil.copy(os.path.join(HERE, "textures", f), os.path.join(tex_dir, f))
+    textures = used_textures()
+    for f in textures:
+        shutil.copy(os.path.join(HERE, "textures", f), os.path.join(tex_dir, f))
 
     exported = {}
     objects = []
@@ -238,9 +260,11 @@ def main():
                      ground=[c * AMBIENT_STRENGTH * 0.35 for c in AMBIENT]),
         bloom=dict(threshold=1.6, strength=0.28),
     )
+    layout["stamp"] = stamp(layout, ((tex_dir, textures), (meshes_dir, [m + ".omesh" for m in exported] + ["SkyDome.omesh"])))
     with open(os.path.join(OUT, "hearthfield_ford.json"), "w") as fh:
         json.dump(layout, fh, indent=1)
-    print("wrote layout with", len(objects), "objects,", len(exported), "meshes,", len(lights), "lights")
+    print("wrote layout with", len(objects), "objects,", len(exported), "meshes,", len(lights), "lights,",
+          len(textures), "textures, stamp", layout["stamp"])
 
 
 main()

@@ -4,6 +4,24 @@ These textures were generated with the Astra image model (GPT-6.2 Astra in ChatG
 
 `texgen.py` copies every `astra_*.png` here into the texture folder after it paints the code-made textures, so these override or add to that set. Files starting with `src_` are untouched sources and are not copied.
 
+## Several versions of every tile
+
+One tile repeated over a snowfield or a wall shows: the same boot prints or the same knot come round every few metres. So the materials in the table below no longer repeat their `astra_*` texture. `tileset.py` cuts several versions of each tile out of the paintings in `src/` and puts them on a **tile sheet** (`tiles_<name>_albedo.png` and `tiles_<name>_normal.png` in the texture folder). All versions of a sheet share one thin border, so any version fits against any other, and every tile cell of a surface shows a different one.
+
+| Painting in `src/` | Gives |
+|---|---|
+| `snow_*.png` | 4 snow versions each (its four quarters) |
+| `granite_*.png`, `bark_*.png` | 4 versions each, plus mirrored copies while a sheet has room |
+| `logwall_*.png` | one long version per log course (6 in the first painting) |
+
+To add versions, save another 1024 x 1024 painting of the same kind here as the next letter (`snow_c.png`, `logwall_b.png`), then run `python3 texgen.py textures` and `export_unity.py`. Nothing else needs changing: the sheet grows and `tilesets.json` tells Blender and Unity its new layout. `python3 tileset.py <folder> --check <folder>` writes test pictures of the mixed tiles and prints how well the borders fit.
+
+The `astra_*` textures stay as the plain version: a few materials still use them directly (the rune stone), `tileset.py` matches the versions to their colour, and `build_scene.py --plain-tiles` renders with them for comparison.
+
+The paintings in `src/` were put together from four screen captures each. A few pixels are missing where the captures meet (the middle column and row), which `tileset.py` keeps away from the tile borders.
+
+## The plain textures
+
 | File | Prompt subject | Used by |
 |---|---|---|
 | `astra_log_*` | one course of a weathered log-cabin wall, turned so the grain runs along the log | `TarredLog` (house walls) |

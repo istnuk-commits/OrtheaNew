@@ -18,6 +18,9 @@ import bpy  # noqa: E402  (must come before bmesh/mathutils when running as the 
 import bmesh
 from mathutils import Euler, Matrix, Vector, noise
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tilevariants  # noqa: E402
+
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 ap = argparse.ArgumentParser()
 ap.add_argument("--textures", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "textures"))
@@ -27,10 +30,18 @@ ap.add_argument("--samples", type=int, default=64)
 ap.add_argument("--save", default=None)
 ap.add_argument("--plan", action="store_true", help="render a top-down plan view for layout work")
 ap.add_argument("--layout", default=None, help="write the instance layout JSON used by the Unity builder")
+ap.add_argument("--plain-tiles", action="store_true",
+                help="repeat one tile everywhere instead of mixing the versions from the tile sheets (for comparison)")
 ARGS = ap.parse_args(argv)
 TEX = os.path.abspath(ARGS.textures)
 
 random.seed(7)
+
+# tile sheets made by tileset.py: several versions of a tile that fit next to each other in any order
+TILESETS = {}
+if os.path.exists(os.path.join(TEX, "tilesets.json")) and not ARGS.plain_tiles:
+    with open(os.path.join(TEX, "tilesets.json")) as _fh:
+        TILESETS = json.load(_fh)
 
 # ============================================================== scene reset
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -64,14 +75,29 @@ def image(name, color=True):
     return img
 
 
+def tile_cells(mat):
+    """Tile cells per UV unit of a material that mixes tile versions; 0 for a plain repeating texture."""
+    spec = MATSPEC.get(mat.name) if mat is not None else None
+    sheet = spec.get("tiles") if spec else None
+    return sheet["cells"] if sheet else 0
+
+
 def material(name, albedo=None, normal=None, tint=(1, 1, 1), rough=0.8, metal=0.0, normal_strength=1.0,
              emission=None, emission_strength=0.0, alpha=False, transmission=0.0, ior=1.45, spec=0.5,
-             rough_map=None, coat=0.0):
+             rough_map=None, coat=0.0, tiles=None, tile_seed=0):
+    """tiles names a tile sheet from tileset.py ("snow", "granite", ...). The material then mixes the
+    sheet's versions of the tile instead of repeating albedo/normal, which stay as the fallback for a
+    texture folder without sheets."""
     if name in _MATS:
         return _MATS[name]
+    sheet = TILESETS.get(tiles) if tiles else None
+    if sheet:
+        albedo, normal = sheet["albedo"], sheet.get("normal")
     MATSPEC[name] = dict(albedo=albedo, normal=normal, tint=list(tint), rough=rough, metal=metal,
                          normal_strength=normal_strength, emission=list(emission) if emission else None,
-                         emission_strength=emission_strength, alpha=alpha, transmission=transmission)
+                         emission_strength=emission_strength, alpha=alpha, transmission=transmission,
+                         tiles=dict(cols=sheet["cols"], rows=sheet["rows"], cells=sheet["cells"], seed=tile_seed)
+                         if sheet else None)
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -85,10 +111,18 @@ def material(name, albedo=None, normal=None, tint=(1, 1, 1), rough=0.8, metal=0.
     if coat:
         bsdf.inputs["Coat Weight"].default_value = coat
     uv = nodes.new("ShaderNodeUVMap")
+    uv_out = uv.outputs["UV"]
+    if sheet:
+        pick = nodes.new("ShaderNodeGroup")
+        pick.node_tree = tilevariants.uv_node_group()
+        for label, value in (("Cols", sheet["cols"]), ("Rows", sheet["rows"]), ("Cells", sheet["cells"]), ("Seed", tile_seed)):
+            pick.inputs[label].default_value = value
+        links.new(uv.outputs["UV"], pick.inputs["UV"])
+        uv_out = pick.outputs["UV"]
     if albedo:
         t = nodes.new("ShaderNodeTexImage")
         t.image = image(albedo)
-        links.new(uv.outputs["UV"], t.inputs["Vector"])
+        links.new(uv_out, t.inputs["Vector"])
         mix = nodes.new("ShaderNodeMix")
         mix.data_type = "RGBA"
         mix.blend_type = "MULTIPLY"
@@ -103,7 +137,7 @@ def material(name, albedo=None, normal=None, tint=(1, 1, 1), rough=0.8, metal=0.
     if normal:
         tn = nodes.new("ShaderNodeTexImage")
         tn.image = image(normal, color=False)
-        links.new(uv.outputs["UV"], tn.inputs["Vector"])
+        links.new(uv_out, tn.inputs["Vector"])
         nm = nodes.new("ShaderNodeNormalMap")
         nm.inputs["Strength"].default_value = normal_strength
         links.new(tn.outputs["Color"], nm.inputs["Color"])
@@ -111,7 +145,7 @@ def material(name, albedo=None, normal=None, tint=(1, 1, 1), rough=0.8, metal=0.
     if rough_map:
         tr = nodes.new("ShaderNodeTexImage")
         tr.image = image(rough_map, color=False)
-        links.new(uv.outputs["UV"], tr.inputs["Vector"])
+        links.new(uv.outputs["UV"], tr.inputs["Vector"])     # a plain texture, not a tile sheet
         links.new(tr.outputs["Color"], bsdf.inputs["Roughness"])
     if emission:
         bsdf.inputs["Emission Color"].default_value = (*emission, 1)
@@ -135,27 +169,32 @@ M = {}
 
 
 def build_materials():
+    # tiles="..." mixes several versions of the tile (see tileset.py); the named textures are the fallback
     M["snow"] = material("Snow", "astra_snow_albedo.png", "astra_snow_normal.png", tint=(0.03, 0.058, 0.21), rough=0.6,
-                         normal_strength=0.6, rough_map=None, spec=0.35)
-    M["snowfar"] = material("SnowVillage", "astra_snow_albedo.png", "astra_snow_normal.png", tint=(0.125, 0.1, 0.15),
-                            rough=0.6, normal_strength=0.6, spec=0.35)
+                         normal_strength=0.6, rough_map=None, spec=0.35, tiles="snow")
+    M["snowfar"] = material("SnowVillage", "astra_snow_albedo.png", "astra_snow_normal.png", tint=(0.15, 0.105, 0.12),
+                            rough=0.6, normal_strength=0.6, spec=0.35, tiles="snow")
     M["snowcap"] = material("SnowCap", "astra_snow_albedo.png", "astra_snow_normal.png", tint=lin("5a6a9a"), rough=0.55,
-                            normal_strength=0.4, spec=0.35)
+                            normal_strength=0.4, spec=0.35, tiles="snow")
     M["logwall"] = material("TarredLog", "astra_log_albedo.png", "astra_log_normal.png", tint=(0.42, 0.36, 0.3), rough=0.8,
-                            normal_strength=1.0)
-    M["logend"] = material("LogEnd", "endgrain_albedo.png", None, tint=lin("7a6a5c"), rough=0.85)
+                            normal_strength=1.0, tiles="log")
+    M["logend"] = material("LogEnd", "endgrain_albedo.png", None, tint=lin("7a6a5c"), rough=0.85, tiles="endgrain")
     M["roof"] = material("RoofThatch", "astra_roofsnow_albedo.png", "astra_roofsnow_normal.png", tint=lin("6a78a4"), rough=0.7,
-                         normal_strength=1.0)
-    M["bark"] = material("Bark", "astra_bark_albedo.png", "astra_bark_normal.png", tint=(0.53, 0.46, 0.35), rough=0.9)
-    M["firewood"] = material("Firewood", "astra_bark_albedo.png", "astra_bark_normal.png", tint=(0.28, 0.21, 0.14), rough=0.9)
+                         normal_strength=1.0, tiles="roofsnow")
+    M["bark"] = material("Bark", "astra_bark_albedo.png", "astra_bark_normal.png", tint=(0.53, 0.46, 0.35), rough=0.9,
+                         tiles="bark")
+    M["firewood"] = material("Firewood", "astra_bark_albedo.png", "astra_bark_normal.png", tint=(0.28, 0.21, 0.14), rough=0.9,
+                             tiles="bark")
     M["planks"] = material("Planks", "planks_albedo.png", "planks_normal.png", tint=lin("a89a8a"), rough=0.85)
     M["darkwood"] = material("DarkWood", "planks_albedo.png", "planks_normal.png", tint=lin("5e4c3e"), rough=0.8)
     M["stone"] = material("Stone", "astra_granite_albedo.png", "astra_granite_normal.png", tint=lin("a5a39d"), rough=0.85,
-                          normal_strength=1.2)
+                          normal_strength=1.2, tiles="granite")
+    M["wallstone"] = material("WallStone", "astra_granite_albedo.png", "astra_granite_normal.png", tint=(0.85, 0.85, 0.95),
+                              rough=0.85, normal_strength=1.4, tiles="granite")
     M["runestone"] = material("RuneStone", "astra_granite_albedo.png", "astra_granite_normal.png", tint=(0.026, 0.019, 0.016), rough=0.85,
                               normal_strength=1.4)
     M["wetstone"] = material("WetStone", "astra_granite_albedo.png", "astra_granite_normal.png", tint=lin("4a5262"), rough=0.35,
-                             normal_strength=1.0)
+                             normal_strength=1.0, tiles="granite")
     M["wool"] = material("CloakWool", "wool_albedo.png", "wool_normal.png", tint=lin("1a1c24"), rough=0.95, spec=0.04)
     M["fur"] = material("FurTrim", "fur_albedo.png", "fur_normal.png", tint=(0.12, 0.11, 0.1), rough=1.0, spec=0.05)
     M["leather"] = material("Leather", "wool_albedo.png", "wool_normal.png", tint=lin("2a1d15"), rough=0.6, spec=0.2)
@@ -163,11 +202,11 @@ def build_materials():
     M["hair"] = material("Hair", "fur_albedo.png", None, tint=lin("0e0c0b"), rough=0.7, spec=0.04)
     M["iron"] = material("Iron", None, None, tint=lin("2a2a2c"), rough=0.45, metal=1.0)
     M["steel"] = material("Steel", None, None, tint=lin("b9bec4"), rough=0.22, metal=1.0)
-    M["ice"] = material("Ice", "ice_albedo.png", "ice_normal.png", tint=lin("7fa6c0"), rough=0.12,
-                        transmission=0.9, ior=1.31, normal_strength=0.8, emission=lin("8fe0ff"), emission_strength=0.08)
+    M["ice"] = material("Ice", "ice_albedo.png", "ice_normal.png", tint=lin("5a7f9a"), rough=0.3,
+                        transmission=0.45, ior=1.31, normal_strength=0.8, emission=lin("8fe0ff"), emission_strength=0.04)
     M["iceshelf"] = material("IceShelf", "ice_albedo.png", "ice_normal.png", tint=lin("2c4a5c"), rough=0.15,
                              transmission=0.5, ior=1.31, normal_strength=0.8)
-    M["water"] = material("RiverWater", None, "water_normal.png", tint=lin("1c3040"), rough=0.04, spec=0.8, emission=lin("1c3c60"), emission_strength=1.1,
+    M["water"] = material("RiverWater", None, "water_normal.png", tint=lin("1c3040"), rough=0.04, spec=0.8, emission=lin("1a3a5c"), emission_strength=0.7,
                           normal_strength=0.35)
     M["window"] = material("WindowGlow", "window_albedo.png", None, tint=(1, 1, 1), rough=0.4,
                            emission=lin("ffb35c"), emission_strength=45.0)
@@ -186,6 +225,16 @@ def build_materials():
 
 
 # ============================================================== mesh building helpers
+_UV_SEQ = [0]
+
+
+def uv_rng():
+    """Random numbers for UV offsets. They come from their own sequence, so adding or removing an
+    offset never changes where anything in the scene is placed."""
+    _UV_SEQ[0] += 1
+    return random.Random(7919 * _UV_SEQ[0])
+
+
 class Builder:
     """Accumulates geometry into one bmesh with per-face materials and UVs."""
 
@@ -193,6 +242,10 @@ class Builder:
         self.bm = bmesh.new()
         self.uv = self.bm.loops.layers.uv.new("UVMap")
         self.mats = []
+        # every object starts its box-mapped UVs a whole number of tiles away from the others, so two
+        # houses built from the same code still get different tile versions on their roofs and stones
+        r = uv_rng()
+        self.uv_off = (r.randrange(64), r.randrange(64))
 
     def mi(self, mat):
         if mat not in self.mats:
@@ -217,7 +270,12 @@ class Builder:
 
     # -- primitives ---------------------------------------------------------
     def cylinder(self, p0, p1, r0, r1=None, segs=12, side=None, cap=None, tile=1.0, jitter=0.0, seed=0,
-                 rings=1):
+                 rings=1, face=None):
+        """face: for a lying log whose side texture is a picture of a log seen from the side (a course
+        of a log wall). The picture is laid on both sides of the log from its top line down to its
+        bottom line, the way a slide falls on a wall, so the moss gaps at the picture's edges end up
+        where the logs touch. face is the length of log that one picture covers, in metres. It only
+        applies to materials that mix tile versions; others keep the plain wrap-around mapping."""
         r1 = r0 if r1 is None else r1
         p0 = Vector(p0)
         p1 = Vector(p1)
@@ -225,6 +283,20 @@ class Builder:
         length = axis.length
         z = axis.normalized()
         x = z.orthogonal().normalized()
+        around = (2 * math.pi * r0) / tile
+        u0 = v0 = 0.0
+        cells = tile_cells(side)
+        face = face if cells and abs(z.z) < 0.9 else None
+        if cells:
+            # a material that mixes tile versions: the texture closes around the log on a cell border,
+            # and every log starts in a different cell and at a different place along its length
+            around = max(1, round(around * cells)) / cells
+            start = uv_rng()
+            u0 = float(start.randrange(64))
+            v0 = start.randrange(64) + start.random()
+        if face:
+            x = (Vector((0, 0, 1)) - z * z.z).normalized()     # the first corner is the top line of the log
+            tile = face
         y = z.cross(x)
         rng = random.Random(seed)
         ring_verts = []
@@ -244,8 +316,13 @@ class Builder:
                 j = (i + 1) % segs
                 f = self.bm.faces.new((ring_verts[k][i], ring_verts[k][j], ring_verts[k + 1][j], ring_verts[k + 1][i]))
                 f.material_index = sm
+                back = 1.0 if (i + 0.5) / segs >= 0.5 else 0.0      # the far side shows the next tile cell
                 for loop, (ii, kk) in zip(f.loops, ((i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1))):
-                    loop[self.uv].uv = (ii / segs * (2 * math.pi * r0) / tile, kk / rings * length / tile)
+                    if face:
+                        u = u0 + back + 0.5 * (1 - math.cos(2 * math.pi * ii / segs))   # 0 at the top, 1 at the bottom
+                    else:
+                        u = u0 + ii / segs * around
+                    loop[self.uv].uv = (u, v0 + kk / rings * length / tile)
         if cap is not None:
             cm = self.mi(cap)
             for k, flip in ((0, True), (rings, False)):
@@ -253,10 +330,15 @@ class Builder:
                 f = self.bm.faces.new(list(reversed(ring)) if flip else ring)
                 f.material_index = cm
                 f.smooth = False
+                ou = ov = turn = 0.0
+                if tile_cells(cap):
+                    # a material that mixes tile versions: every log end shows another version, turned another way
+                    end = uv_rng()
+                    ou, ov, turn = float(end.randrange(64)), float(end.randrange(64)), end.random() * 2 * math.pi
                 for loop in f.loops:
                     i = ring.index(loop.vert)
-                    a = 2 * math.pi * i / segs
-                    loop[self.uv].uv = (0.5 + 0.48 * math.cos(a), 0.5 + 0.48 * math.sin(a))
+                    a = 2 * math.pi * i / segs + turn
+                    loop[self.uv].uv = (ou + 0.5 + 0.48 * math.cos(a), ov + 0.5 + 0.48 * math.sin(a))
         return ring_verts
 
     def box(self, center, size, mat, rot=(0, 0, 0), tile=1.0, bevel=0.0):
@@ -274,7 +356,7 @@ class Builder:
         verts = list({v for f in faces for v in f.verts})
         for f in faces:
             f.material_index = mat_i
-        box_uv(self.bm, self.uv, faces, tile)
+        box_uv(self.bm, self.uv, faces, tile, self.uv_off)
         return verts
 
     def blob(self, center, radii, mat, subdiv=3, rough=0.15, seed=0, flat_bottom=False, tile=1.0, nscale=1.6):
@@ -293,7 +375,7 @@ class Builder:
         faces = list({f for v in verts for f in v.link_faces})
         for f in faces:
             f.material_index = mat_i
-        box_uv(self.bm, self.uv, faces, tile)
+        box_uv(self.bm, self.uv, faces, tile, self.uv_off)
         return verts
 
     def quad_strip(self, pts, widths, normals, mat, v_len=None, tile_u=1.0):
@@ -316,7 +398,7 @@ class Builder:
         return left, right
 
 
-def box_uv(bm, uvl, faces, tile=1.0):
+def box_uv(bm, uvl, faces, tile=1.0, off=(0, 0)):
     for f in faces:
         n = f.normal if f.normal.length > 0 else Vector((0, 0, 1))
         ax = max(range(3), key=lambda i: abs(n[i]))
@@ -328,7 +410,7 @@ def box_uv(bm, uvl, faces, tile=1.0):
                 uv = (c.x, c.z)
             else:
                 uv = (c.x, c.y)
-            loop[uvl].uv = (uv[0] / tile, uv[1] / tile)
+            loop[uvl].uv = (uv[0] / tile + off[0], uv[1] / tile + off[1])
 
 
 # ============================================================== terrain
@@ -378,7 +460,7 @@ def ground_height(x, y):
     far = side > 0
     if far:
         # a raised snow shelf held by the dry-stone wall, then the gentle rise to the forest
-        base += 1.15 * smoothstep(w - 0.7, w + 0.3, d) + 0.35 * smoothstep(w + 0.3, w + 4.0, d) + 0.4 * smoothstep(w + 9, w + 26, d)
+        base += 1.9 * smoothstep(w - 0.7, w + 0.3, d) + 0.35 * smoothstep(w + 0.3, w + 4.0, d) + 0.4 * smoothstep(w + 9, w + 26, d)
         base += (max(0.0, (y - 58)) * 0.22 + max(0.0, (y - 85)) * 0.25) * smoothstep(8, 40, x)
     else:
         base += max(0.0, (y - 28)) * 0.25 * smoothstep(-6, -16, x)
@@ -759,7 +841,7 @@ def build_bridge():
     return b.finish("BrokenBridge", "Props")
 
 
-def build_ice_shards(path, count=200):
+def build_ice_shards(path, count=150):
     b = Builder()
     rng = random.Random(31)
     pts = [Vector((p[0], p[1], 0.02)) for p in path]
@@ -778,7 +860,7 @@ def build_ice_shards(path, count=200):
         base = base + out * rng.uniform(-0.25, 0.3) + Vector((0, 0, 0.0))
         size = 0.85 * math.exp(rng.gauss(0.0, 0.45))
         mi = b.mi(M["ice"])
-        if rng.random() < 0.3:
+        if rng.random() < 0.0:
             # a broken plate of shelf ice: an irregular slab lying almost flat, a few tipped up
             mi = b.mi(M["iceshelf"])
             k = rng.randint(5, 7)
@@ -827,10 +909,11 @@ def build_ice_shards(path, count=200):
         k = min(j + 1, len(fine) - 1)
         tg = (fine[k] - fine[max(j - 1, 0)]).normalized()
         out = Vector((tg.y, -tg.x, 0))
-        h = 0.14 + 0.22 * abs(noise.noise(Vector((j * 0.21, 0.5, 0.0)))) + (rng.uniform(0.1, 0.32) if rng.random() < 0.25 else 0.0)
+        h = 0.16 + 0.3 * abs(noise.noise(Vector((j * 0.17, 0.5, 0.0)))) + (rng.uniform(0.1, 0.35) if rng.random() < 0.3 else 0.0)
         base = c + out * 0.45
-        ring = (b.bm.verts.new(base - out * 0.07), b.bm.verts.new(base + out * 0.06),
-                b.bm.verts.new(base + out * rng.uniform(0.02, 0.12) + Vector((0, 0, h))))
+        wob = out * (0.18 * noise.noise(Vector((j * 0.33, 3.0, 0.0))))
+        ring = (b.bm.verts.new(base + wob - out * rng.uniform(0.16, 0.3)), b.bm.verts.new(base + wob + out * rng.uniform(0.14, 0.28)),
+                b.bm.verts.new(base + wob + out * rng.uniform(-0.1, 0.16) + Vector((0, 0, h))))
         if prev is not None:
             for a0, a1 in ((0, 2), (2, 1), (1, 0)):
                 b.bm.faces.new((prev[a0], ring[a0], ring[a1], prev[a1])).material_index = mi
@@ -850,8 +933,8 @@ def build_ice_shards(path, count=200):
             for k in range(3):
                 b.bm.faces.new((ring[k], ring[(k + 1) % 3], tip)).material_index = mi
             b.bm.faces.new(list(reversed(ring))).material_index = mi
-    # a shelf of rim ice along the bank
-    for p, q in segs:
+    # a shelf of rim ice along the bank (left out: the reference shows open dark water up to the crest)
+    for p, q in segs[:0]:
         L = (q - p).length
         n = max(2, int(L / 0.6))
         for j in range(n):
@@ -961,6 +1044,9 @@ def build_character(pos, yaw):
 
 
 # ============================================================== houses
+LOG_PICTURE = 1.8     # metres of log covered by one picture of a log course (the paintings show 0.3 m thick logs)
+
+
 def build_house(name, W=6.0, D=8.0, wall_h=2.6, pitch=40, dragon=False, balcony=False, chimney=True,
                 windows=((0, 1.3),), door=True, seed=0):
     """Norwegian log house. Ridge runs along local Y; the front gable faces local -Y."""
@@ -970,32 +1056,31 @@ def build_house(name, W=6.0, D=8.0, wall_h=2.6, pitch=40, dragon=False, balcony=
     step = 2 * r * 0.9
     over = 0.32
     n = int(wall_h / step)
-    # eave walls (along Y at x=+-W/2) and gable walls (along X at y=+-D/2), alternate courses
+    # eave walls (along Y at x=+-W/2) and gable walls (along X at y=+-D/2). The courses of the gable walls sit
+    # half a log higher than those of the eave walls, so the logs cross at the corners like a notched log house
     for k in range(n):
         z = r + k * step
         for sx in (-1, 1):
-            if k % 2 == 0:
-                b.cylinder((sx * W / 2, -D / 2 - over, z), (sx * W / 2, D / 2 + over, z), r * rng.uniform(0.92, 1.05),
-                           segs=10, side=M["logwall"], cap=M["logend"], tile=1.2, jitter=0.05, seed=rng.randint(0, 9999))
+            b.cylinder((sx * W / 2, -D / 2 - over, z), (sx * W / 2, D / 2 + over, z), r * rng.uniform(0.92, 1.05),
+                       segs=10, side=M["logwall"], cap=M["logend"], tile=1.2, jitter=0.05, seed=rng.randint(0, 9999),
+                       face=LOG_PICTURE)
         for sy in (-1, 1):
-            if k % 2 == 1 or k == 0:
-                zz = z + (step / 2 if k % 2 == 1 else 0)
-                b.cylinder((-W / 2 - over, sy * D / 2, zz), (W / 2 + over, sy * D / 2, zz), r * rng.uniform(0.92, 1.05),
-                           segs=10, side=M["logwall"], cap=M["logend"], tile=1.2, jitter=0.05, seed=rng.randint(0, 9999))
-        if k % 2 == 1:
-            for sx in (-1, 1):
-                b.cylinder((sx * W / 2, -D / 2 - over, z + step / 2), (sx * W / 2, D / 2 + over, z + step / 2),
-                           r * 0.98, segs=10, side=M["logwall"], cap=M["logend"], tile=1.2, seed=rng.randint(0, 9999))
+            b.cylinder((-W / 2 - over, sy * D / 2, z + step / 2), (W / 2 + over, sy * D / 2, z + step / 2),
+                       r * rng.uniform(0.92, 1.05), segs=10, side=M["logwall"], cap=M["logend"], tile=1.2, jitter=0.05,
+                       seed=rng.randint(0, 9999), face=LOG_PICTURE)
+    for sy in (-1, 1):      # sill logs under the gable walls, half sunk into the footing
+        b.cylinder((-W / 2 - over, sy * D / 2, r - step / 2), (W / 2 + over, sy * D / 2, r - step / 2), r,
+                   segs=10, side=M["logwall"], cap=M["logend"], tile=1.2, seed=rng.randint(0, 9999), face=LOG_PICTURE)
     top = r + n * step
-    # gable triangles: shortening logs
+    # gable triangles: shortening logs, in step with the gable walls below them
     tanp = math.tan(math.radians(pitch))
     ridge_h = top + (W / 2) * tanp
-    z = top
+    z = top + step / 2
     while z < ridge_h - 0.2:
         half = (ridge_h - z) / tanp
         for sy in (-1, 1):
             b.cylinder((-half, sy * D / 2, z), (half, sy * D / 2, z), r * 0.95, segs=10, side=M["logwall"],
-                       cap=M["logend"], tile=1.2, seed=rng.randint(0, 9999))
+                       cap=M["logend"], tile=1.2, seed=rng.randint(0, 9999), face=LOG_PICTURE)
         z += step
     # roof slabs (thatch/turf under a thick snow blanket)
     eave = 0.65
@@ -1303,7 +1388,7 @@ def build_far_bank_props():
     # snow-covered stones and drifts on the slope below the fence
     for k in range(22):
         s = rng.uniform(0.36, 0.63)
-        q = bank(s, rng.uniform(-1.0, 0.4), False)
+        q = bank(s, rng.uniform(-2.6, -1.4), False)
         z = ground_height(q.x, q.y)
         r = rng.uniform(0.25, 0.7)
         b.blob((q.x, q.y, z - r * 0.25), (r, r * 0.8, r * 0.45), M["stone"], subdiv=2, rough=0.3, seed=rng.randint(0, 999))
@@ -1342,13 +1427,14 @@ def build_bank_wall(s0=0.3, s1=0.8):
     prev = None
     for i in range(n + 1):
         s = s0 + (s1 - s0) * i / n
-        q = bank(s, 0.6, False)
+        q = bank(s, 0.25, False)
         if prev is None:
             prev = q
             continue
         d = q - prev
         ang = math.atan2(d.y, d.x)
-        top = ground_height(q.x, q.y) + 0.3
+        shelf = bank(s, -0.9, False)
+        top = ground_height(shelf.x, shelf.y) + 0.12
         z = -0.6
         course = 0
         while z < top:
@@ -1356,12 +1442,19 @@ def build_bank_wall(s0=0.3, s1=0.8):
             L = d.length * rng.uniform(1.0, 1.25)
             c = prev.lerp(q, 0.5) + Vector((0, 0, z + h / 2))
             off = Vector((-d.y, d.x, 0)).normalized() * (course * 0.06)
-            b.box(c + off, (L, 0.55, h), M["stone"], rot=(0, 0, ang + rng.uniform(-0.05, 0.05)), tile=0.9, bevel=0.05)
+            b.box(c + off, (L, 0.55, h), M["wallstone"], rot=(0, 0, ang + rng.uniform(-0.05, 0.05)), tile=0.9, bevel=0.05)
             z += h
             course += 1
         b.blob(prev.lerp(q, 0.5) + Vector((0, 0, z + 0.02)), (d.length * 0.7, 0.35, 0.08), M["snowcap"], subdiv=2,
                rough=0.2, seed=i, flat_bottom=True)
         prev = q
+    # drifts banked against the foot of the wall, so the face reads as a snowy slope with stone showing through
+    for i in range(46):
+        s = s0 + (s1 - s0) * (i + rng.uniform(-0.3, 0.3)) / 46
+        q = bank(s, rng.uniform(0.7, 1.1), False)
+        r = rng.uniform(0.9, 1.7)
+        b.blob((q.x, q.y, rng.uniform(-0.15, 0.2)), (r, r * 0.75, rng.uniform(0.5, 1.15)), M["snowfar"], subdiv=3,
+               rough=0.25, seed=900 + i)
     # steps down to the water below the grand house
     s = 0.5
     q = bank(s, 0.6, False)
@@ -1636,12 +1729,12 @@ def setup_lights(lantern_light):
                                  rot=list(so2.rotation_euler)))
     point_light("LanternLight", lantern_light, 1000.0, (1.0, 0.5, 0.16), 0.08)
     # village glow on the far bank: a broad warm spot standing in for all the windows and door lamps
-    target = Vector((15.0, 21.0, 0.5))
-    src = Vector((11.0, 9.0, 9.0))
+    target = Vector((13.0, 15.5, 0.0))
+    src = Vector((9.0, 3.0, 7.0))
     ld = bpy.data.lights.new("BankGlow", "SPOT")
-    ld.energy = 35000.0
+    ld.energy = 34000.0
     ld.color = (1.0, 0.78, 0.6)
-    ld.spot_size = math.radians(75)
+    ld.spot_size = math.radians(62)
     ld.spot_blend = 0.8
     ld.shadow_soft_size = 2.0
     ob = bpy.data.objects.new("BankGlow", ld)
@@ -1651,7 +1744,7 @@ def setup_lights(lantern_light):
     ob["throw"] = (target - src).length
     coll("Lights").objects.link(ob)
     LAYOUT["lights"].append(dict(name="BankGlow", kind="spot", energy=ld.energy, color=list(ld.color),
-                                 pos=list(src), dir=list((target - src).normalized()), angle=75.0))
+                                 pos=list(src), dir=list((target - src).normalized()), angle=62.0))
 
 
 def setup_camera():

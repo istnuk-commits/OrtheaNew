@@ -3,12 +3,16 @@
 The ford below Hearthfield at winter dusk, built entirely with code in Blender: geometry with `bmesh`, textures with NumPy.
 
 ```
-pip install bpy==5.3.* numpy pillow     # Blender 5.3 as a Python module (Python 3.13)
-python texgen.py                        # paints textures/ (deterministic)
+pip install bpy==5.3.* numpy pillow scipy   # Blender 5.3 as a Python module (Python 3.13)
+python texgen.py                        # paints textures/ and builds the tile sheets (deterministic)
 python build_scene.py --textures textures --render out.png --res 960 --samples 32
 python build_scene.py --textures textures --save hearthfield_ford.blend   # open in Blender
+python check_tiles.py                   # checks that Blender and Unity show the same tile versions
+python check_shader.py                  # compiles and runs the Unity tile shader without Unity (see the file for what it needs)
 python export_unity.py                  # writes meshes, textures and layout into the Unity client
 ```
+
+Snow, log walls, log ends, bark, granite and roof snow mix several versions of their tile, so no stretch of them repeats. `tileset.py` builds the tile sheets (`python tileset.py <folder> --check <folder>` also writes test pictures), `tilevariants.py` decides which version goes where, and `astra/README.md` says how to add versions. `build_scene.py --plain-tiles` repeats one tile everywhere, for comparison.
 
 `--plan` renders a top-down plan for layout work. The camera, the reference framing and every placement live in `build_scene.py` (`cam_place`, `HOUSES`, `RIVER`, `place_forest`).
 

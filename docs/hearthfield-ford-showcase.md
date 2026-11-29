@@ -19,6 +19,8 @@ Follow steps 1 to 3 of [getting-started.md](getting-started.md): install Unity H
 
 If the scene did not open by itself, use the menu bar at the top of Unity: **Orthea → Open Hearthfield Ford scene**.
 
+**After an update:** when you get a newer version of the project, Unity asks "The models and textures of Hearthfield Ford have been updated since this scene was built. Rebuild the scene now?" Click **Rebuild** and wait about a minute. If you clicked **Not now**, use **Orthea → Build Hearthfield Ford scene** when you are ready.
+
 ## 3. Press Play
 
 1. Click the **▶ Play** button at the top centre of the Unity window.
@@ -41,6 +43,7 @@ The first frame shows the same view as the reference shot: the wanderer looking 
 
 - **The Orthea menu is missing:** there is a script error. Open **Window → General → Console**, copy the first red line and send it to Claude.
 - **Everything is pink:** a shader failed to load. Use **Orthea → Build Hearthfield Ford scene** once. If it stays pink, send Claude the first red line from the Console.
+- **Walls, snow or bark look stretched or smeared after an update:** the scene was built from the older files. Use **Orthea → Build Hearthfield Ford scene** once.
 - **The picture looks washed out or too bright:** check **Edit → Project Settings → Player → Other Settings → Color Space**. It should say **Linear**.
 - **The river is missing or looks like flat blue glass:** the river uses Crest water (in `Assets/Crest`). If the Console shows red lines that mention Crest, send Claude the first one. To go back to the plain river for now, delete the **Crest River** object in the Hierarchy and enable the **RiverWater** object's Mesh Renderer.
 - **You want to start fresh:** delete `Assets/Orthea/Areas/HearthfieldFord/HearthfieldFord.unity` in the Project window, then use **Orthea → Build Hearthfield Ford scene**.
@@ -51,6 +54,8 @@ The first frame shows the same view as the reference shot: the wanderer looking 
 - `art/hearthfield-ford/build_scene.py` builds the whole place in Blender and can render it with Cycles.
 - `art/hearthfield-ford/export_unity.py` writes the meshes (`.omesh`), textures and `hearthfield_ford.json` into `client/Assets/Orthea/Areas/HearthfieldFord/`.
 - Some textures (log walls, granite, snow, bark, snowy roofs) were painted by the Astra image model; see `art/hearthfield-ford/astra/README.md`.
+- Snow, log walls, log ends, bark, granite and roof snow do not repeat one picture. `art/hearthfield-ford/tileset.py` builds **tile sheets**: several versions of each tile that fit against each other in any order, because they all share one thin border. Every tile cell then shows one of the versions. `tilevariants.py` decides which, and Blender (a node group) and Unity (`Shaders/TileVariants.shader`) follow it exactly, so both show the same version in the same place. `check_tiles.py` checks that they agree. To add versions, put another painting in `astra/src/` and run `texgen.py` and `export_unity.py` again.
+- If the tile shader cannot be used on a computer, the builder says so in the Console and uses the Standard shader with the same sheets. The versions then come round in a fixed order.
 - The river surface is [Crest](https://github.com/wave-harmonic/crest) 4.23 for the built-in render pipeline (MIT licence), copied into `client/Assets/Crest`. `Editor/CrestRiver.cs` sets it up: Crest normally draws an endless sea, so it clips the water to the river mesh, keeps the waves small and points them downstream, and adds a depth cache so the shallows and shore foam read correctly.
 - In Unity, `Editor/OMeshImporter.cs` imports the meshes, and `Editor/HearthfieldFordBuilder.cs` builds the scene: materials, lights, fog, sky dome, snowfall, river mist, chimney smoke, the camera and its post effects.
 - `Scripts/AreaShowcase.cs` is the walk-around controller. The scene's root object is named **Orthea Showcase**, which tells the normal client to stay out of it.

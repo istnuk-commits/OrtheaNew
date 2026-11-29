@@ -15,20 +15,28 @@ namespace Orthea.Areas.Editor
     /// art/hearthfield-ford/export_unity.py (meshes, textures and hearthfield_ford.json).
     ///
     /// The scene is built automatically the first time the project is opened, and again from
-    /// the menu: Orthea > Build Hearthfield Ford scene.
+    /// the menu: Orthea > Build Hearthfield Ford scene. When newer models or textures arrive
+    /// (the stamp in hearthfield_ford.json changes), the builder offers to rebuild the scene.
     /// </summary>
     [InitializeOnLoad]
     public static class HearthfieldFordBuilder
     {
         private const string Root = "Assets/Orthea/Areas/HearthfieldFord";
         private const string ScenePath = Root + "/HearthfieldFord.unity";
-        private const string LayoutPath = Root + "/hearthfield_ford.json";
+        internal const string LayoutPath = Root + "/hearthfield_ford.json";
         // an unnamed user layer; only the wanderer uses it
         private const int WandererLayer = 8;
         private const string MaterialsDir = Root + "/Materials";
         private const string TexturesDir = Root + "/Textures";
         private const string MeshesDir = Root + "/Meshes";
         private const string AutoBuildKey = "Orthea.HearthfieldFord.AutoBuilt";
+        // the stamp of the export the scene was built from (kept with the project's user settings, not in git)
+        private const string BuiltFromKey = "Orthea.HearthfieldFord.BuiltFrom";
+        // the stamp this Unity session has already asked about, so the question comes once
+        private const string AskedKey = "Orthea.HearthfieldFord.AskedAbout";
+        // raise this when a change to the builder itself should rebuild scenes that were built before it
+        private const string BuilderVersion = "2";
+        private const string TileShaderName = "Orthea/TileVariants";
 
         private static int _autoBuildTries;
 
@@ -37,11 +45,45 @@ namespace Orthea.Areas.Editor
             EditorApplication.delayCall += AutoBuildOnce;
         }
 
+        /// <summary>Called when hearthfield_ford.json changes while Unity is open.</summary>
+        internal static void LayoutChanged()
+        {
+            _autoBuildTries = 0;
+            AutoBuildOnce();
+        }
+
+        /// <summary>The stamp of the exported files, together with this builder's version.</summary>
+        private static string Stamp(JObject layout)
+        {
+            return ((string)layout["stamp"] ?? "") + "/" + BuilderVersion;
+        }
+
+        private static string StampOnDisk()
+        {
+            try
+            {
+                return Stamp(JObject.Parse(File.ReadAllText(LayoutPath)));
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
+        }
+
         private static void AutoBuildOnce()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
-            if (File.Exists(ScenePath) || SessionState.GetBool(AutoBuildKey, false)) return;
             if (!File.Exists(LayoutPath)) return;
+            var sceneExists = File.Exists(ScenePath);
+            if (!sceneExists && SessionState.GetBool(AutoBuildKey, false)) return;
+            string stamp = null;
+            if (sceneExists)
+            {
+                // nothing to do while the scene was built from the files that are on disk now
+                stamp = StampOnDisk();
+                if (stamp == null || stamp == EditorUserSettings.GetConfigValue(BuiltFromKey) ||
+                    stamp == SessionState.GetString(AskedKey, "")) return;
+            }
             if (EditorApplication.isCompiling || EditorApplication.isUpdating ||
                 AssetDatabase.LoadAssetAtPath<Mesh>(MeshesDir + "/Terrain.omesh") == null)
             {
@@ -49,8 +91,20 @@ namespace Orthea.Areas.Editor
                 if (++_autoBuildTries < 60) EditorApplication.delayCall += AutoBuildOnce;
                 return;
             }
-            SessionState.SetBool(AutoBuildKey, true);
-            Build();
+            if (!sceneExists)
+            {
+                SessionState.SetBool(AutoBuildKey, true);
+                Build();
+                return;
+            }
+            // the scene was built from older models and textures than the ones on disk now
+            SessionState.SetString(AskedKey, stamp);
+            if (Application.isBatchMode) return;
+            if (EditorUtility.DisplayDialog("Hearthfield Ford",
+                    "The models and textures of Hearthfield Ford have been updated since this scene was built.\n\n" +
+                    "Rebuild the scene now? It takes about a minute. Anything you changed in the scene by hand is replaced.",
+                    "Rebuild", "Not now"))
+                Build();
         }
 
         [MenuItem("Orthea/Open Hearthfield Ford scene", priority = 1)]
@@ -87,6 +141,7 @@ namespace Orthea.Areas.Editor
                 var materials = BuildMaterials(layout);
                 EditorUtility.DisplayProgressBar("Hearthfield Ford", "Scene", 0.55f);
                 BuildScene(layout, materials);
+                EditorUserSettings.SetConfigValue(BuiltFromKey, Stamp(layout));
             }
             finally
             {
@@ -213,34 +268,74 @@ namespace Orthea.Areas.Editor
             return mat;
         }
 
+        /// <summary>
+        /// The shader that shows a different version of a tile in every tile cell (TileVariants.shader),
+        /// or null when it cannot be used here. The materials then fall back to the Standard shader.
+        /// </summary>
+        private static Shader TileShader()
+        {
+            var shader = Shader.Find(TileShaderName);
+            if (shader != null && shader.isSupported && !ShaderUtil.ShaderHasError(shader)) return shader;
+            Debug.LogWarning("Hearthfield Ford: the shader " + TileShaderName +
+                             (shader == null ? " was not found" : " does not work on this computer") +
+                             ". Snow, walls, bark and stone use the Standard shader instead and repeat their tile versions in a fixed order.");
+            return null;
+        }
+
         private static Dictionary<string, Material> BuildMaterials(JObject layout)
         {
             Directory.CreateDirectory(MaterialsDir);
             var standard = Shader.Find("Standard");
+            var tileShader = TileShader();
             var result = new Dictionary<string, Material>();
             foreach (var spec in (JArray)layout["materials"])
             {
                 var name = (string)spec["name"];
-                var mat = LoadOrCreate($"{MaterialsDir}/{name}.mat", standard);
+                // "tiles" is set when the material's textures are tile sheets: several versions of one tile
+                // side by side (made by art/hearthfield-ford/tileset.py)
+                var sheet = spec["tiles"] as JObject;
+                var tint = Linear(spec["tint"]);
+                var transmission = (float?)spec["transmission"] ?? 0f;
+                var emissionStrength = (float?)spec["emission_strength"] ?? 0f;
+                var cutout = (bool?)spec["alpha"] == true;
+                // the tile shader is plain and opaque; a see-through or glowing material keeps the Standard shader
+                var mixesTiles = sheet != null && tileShader != null && !cutout && transmission <= 0.01f &&
+                                 emissionStrength <= 0f;
+                var mat = LoadOrCreate($"{MaterialsDir}/{name}.mat", mixesTiles ? tileShader : standard);
                 mat.shaderKeywords = new string[0];
                 mat.enableInstancing = true;
 
-                var tint = Linear(spec["tint"]);
-                var transmission = (float?)spec["transmission"] ?? 0f;
                 var albedo = Tex((string)spec["albedo"]);
                 var normal = Tex((string)spec["normal"]);
                 mat.SetTexture("_MainTex", albedo);
                 mat.SetTexture("_BumpMap", normal);
-                if (normal != null)
-                {
-                    mat.EnableKeyword("_NORMALMAP");
-                    mat.SetFloat("_BumpScale", (float?)spec["normal_strength"] ?? 1f);
-                }
+                mat.mainTextureScale = Vector2.one;
+                mat.SetFloat("_BumpScale", (float?)spec["normal_strength"] ?? 1f);
                 mat.SetFloat("_Metallic", (float?)spec["metal"] ?? 0f);
                 mat.SetFloat("_Glossiness", 1f - ((float?)spec["rough"] ?? 0.8f));
+                if (mixesTiles)
+                {
+                    // the shader picks a version per tile cell; it has none of the Standard shader's other settings
+                    mat.SetVector("_Sheet", new Vector4((float)sheet["cols"], (float)sheet["rows"],
+                        (float)sheet["cells"], (float)sheet["seed"]));
+                    mat.SetColor("_Color", ToGamma(tint));
+                    mat.SetOverrideTag("RenderType", "");
+                    mat.renderQueue = -1;
+                    mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+                    EditorUtility.SetDirty(mat);
+                    result[name] = mat;
+                    continue;
+                }
+                if (sheet != null)
+                {
+                    // Without the tile shader the whole sheet repeats: the versions come round in a fixed
+                    // order. They still fit together, and the picture still repeats far less than one tile.
+                    mat.mainTextureScale = new Vector2((float)sheet["cells"] / (float)sheet["cols"],
+                        (float)sheet["cells"] / (float)sheet["rows"]);
+                }
+                if (normal != null) mat.EnableKeyword("_NORMALMAP");
                 mat.SetFloat("_GlossMapScale", 1f);
 
-                var emissionStrength = (float?)spec["emission_strength"] ?? 0f;
                 var emission = spec["emission"];
                 if (emissionStrength > 0f && emission != null && emission.HasValues)
                 {
@@ -256,7 +351,7 @@ namespace Orthea.Areas.Editor
                     mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
                 }
 
-                if ((bool?)spec["alpha"] == true)
+                if (cutout)
                 {
                     // spruce needle cards: alpha cutout
                     mat.SetFloat("_Mode", 1);
@@ -689,6 +784,19 @@ namespace Orthea.Areas.Editor
             g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
                 new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.2f), new GradientAlphaKey(0.8f, 0.6f), new GradientAlphaKey(0f, 1f) });
             col.color = g;
+        }
+    }
+
+    /// <summary>
+    /// Notices when newer exported files arrive while Unity is open (for example after pulling from
+    /// GitHub), so the builder can offer to rebuild the scene without waiting for a restart.
+    /// </summary>
+    internal sealed class HearthfieldFordWatcher : AssetPostprocessor
+    {
+        private static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
+        {
+            if (System.Array.IndexOf(imported, HearthfieldFordBuilder.LayoutPath) >= 0)
+                EditorApplication.delayCall += HearthfieldFordBuilder.LayoutChanged;
         }
     }
 }

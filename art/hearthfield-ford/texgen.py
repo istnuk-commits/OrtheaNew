@@ -1,6 +1,6 @@
 """Generates the tileable textures for the Hearthfield Ford mood scene.
 
-Run with plain Python 3 (numpy + Pillow):  python texgen.py <out_dir>
+Run with plain Python 3 (numpy + Pillow + scipy):  python texgen.py <out_dir>
 Every texture is periodic (built in the frequency domain or with np.roll),
 so it tiles without seams in Blender and in Unity. Normal maps use the
 OpenGL convention (+Y up), which both Blender and Unity expect.
@@ -169,20 +169,63 @@ def bark():
 
 
 # ---------------------------------------------------------------- end grain (log ends, one disc per texture)
-def endgrain():
-    n = 512
-    yy, xx = (np.mgrid[0:n, 0:n] - n / 2) / (n / 2)
+ENDGRAIN_VERSIONS = 8
+
+
+def endgrain_version(seed, n):
+    """One log end: growth rings around an off-centre pith, darker heartwood, a few drying cracks and
+    faint saw marks. Every seed is a different log."""
+    rng = np.random.default_rng(1000 + seed)
+    yy, xx = (np.mgrid[0:n, 0:n] + 0.5 - n / 2) / (n / 2)
     r = np.sqrt(xx * xx + yy * yy)
-    wob = fbm(n, n, 2.5, 41, lo=2) * 0.08
-    rings = np.sin((r + wob) * 60) * 0.5 + 0.5
-    cr = fbm(n, n, 1.5, 42, lo=10)
-    ang = np.arctan2(yy, xx)
-    split = smooth(np.abs(np.sin(ang * 2 + 0.7)) , 0.985, 1.0) * smooth(r, 0.1, 0.5)
-    c = lerp(srgb("6e6153"), srgb("a3927c"), rings * 0.6 + cr * 0.4)
-    c = lerp(c, srgb("5a3f26"), smooth(r, 0.82, 0.9))  # sapwood/bark ring
+    # rings grow around the pith, which is rarely in the middle; they are a little oval and wavy
+    px, py = rng.uniform(-0.16, 0.16, 2)
+    squash = rng.uniform(0.86, 1.0)
+    turn = rng.uniform(0, np.pi)
+    ax = (xx - px) * np.cos(turn) + (yy - py) * np.sin(turn)
+    ay = -(xx - px) * np.sin(turn) + (yy - py) * np.cos(turn)
+    rr = np.sqrt(ax * ax + (ay / squash) ** 2)
+    ang = np.arctan2(yy - py, xx - px)
+    wob = (fbm(n, n, 2.6, 300 + seed, lo=2) - 0.5) * rng.uniform(0.05, 0.11)
+    count = rng.uniform(13, 22)
+    late = np.clip(np.sin((rr + wob) * count * 2 * np.pi) * 0.5 + 0.5, 0, 1) ** rng.uniform(1.6, 3.0)   # thin dark latewood
+    fine = fbm(n, n, 1.4, 400 + seed, lo=12)
+    light = np.array(srgb("b09c82"), float) * rng.uniform(0.9, 1.08)
+    dark = np.array(srgb("6f5f4f"), float) * rng.uniform(0.88, 1.05)
+    c = lerp(light, dark, late * 0.75 + fine * 0.25)
+    # heartwood: the middle of the log is darker and warmer
+    heart = 1 - smooth(rr, rng.uniform(0.25, 0.4), rng.uniform(0.5, 0.7))
+    c = lerp(c, c * np.array([0.82, 0.72, 0.62]), heart * rng.uniform(0.35, 0.8))
+    # weathering: grey patches on some logs
+    grey = smooth(fbm(n, n, 2.2, 500 + seed, lo=2), 0.45, 0.8) * rng.uniform(0.0, 0.5)
+    c = lerp(c, c.mean(-1, keepdims=True) * np.array([0.98, 1.0, 1.04]), grey)
+    # saw marks: faint parallel lines
+    saw_dir = rng.uniform(0, np.pi)
+    saw = np.sin((xx * np.cos(saw_dir) + yy * np.sin(saw_dir)) * rng.uniform(55, 90) + fbm(n, n, 2.0, 600 + seed, lo=2) * 4)
+    c = c * (1 + 0.035 * saw[..., None])
+    # drying cracks run from near the pith towards the bark, widest part-way out
+    crack = np.zeros((n, n))
+    for _ in range(int(rng.choice([0, 1, 1, 2, 2, 3]))):
+        a0 = rng.uniform(-np.pi, np.pi)
+        reach = rng.uniform(0.45, 0.95)
+        start = rng.uniform(0.0, 0.12)
+        width = rng.uniform(0.012, 0.03)
+        bend = (fbm(n, n, 2.4, int(rng.integers(1, 9999)), lo=2) - 0.5) * 0.5
+        d = np.abs(np.angle(np.exp(1j * (ang - a0 - bend * rr)))) * rr           # distance from the crack line
+        along = smooth(rr, start, start + 0.08) * (1 - smooth(rr, reach * 0.75, reach))
+        w = width * (0.35 + 0.65 * np.sin(np.clip((rr - start) / max(reach - start, 1e-3), 0, 1) * np.pi))
+        crack = np.maximum(crack, (1 - smooth(d, w * 0.4, w)) * along)
+    c = lerp(c, srgb("241a12"), crack)
+    # sapwood stain, bark, and the dark surround that every version shares
+    c = lerp(c, srgb("5a3f26"), smooth(r, 0.80, 0.9) * rng.uniform(0.75, 1.0))
     c = lerp(c, srgb("2b2019"), smooth(r, 0.9, 0.95))
-    c = lerp(c, srgb("2a1d12"), split)
-    save_rgb("endgrain_albedo.png", c)
+    return c
+
+
+def endgrain():
+    save_rgb("endgrain_albedo.png", endgrain_version(0, 512))       # the plain texture: one log end for every log
+    for v in range(ENDGRAIN_VERSIONS):                              # the versions tileset.py puts on a sheet
+        save_rgb("endgrain_v%d.png" % v, endgrain_version(v, 256))
 
 
 # ---------------------------------------------------------------- weathered planks (grain along U)
@@ -361,16 +404,16 @@ def sky():
     # afterglow sits towards lon = sun_lon, low on the horizon
     sun_lon = -0.28
     dl = np.angle(np.exp(1j * (lon - sun_lon)))
-    glow = np.exp(-(dl ** 2) / 0.5) * np.exp(-np.clip(el - 0.05, 0, None) / 0.07)
+    glow = np.exp(-(dl ** 2) / 0.6) * np.exp(-np.clip(el - 0.06, 0, None) / 0.07)
     glow2 = np.exp(-(dl ** 2) / 1.0) * np.exp(-np.clip(el, 0, None) / 0.16)
     t = np.clip(el / (np.pi / 2), 0, 1)
-    zen = np.array(srgb("15122a"), float)
-    mid = np.array(srgb("3a2d5c"), float)
-    hor = np.array(srgb("6a4f7c"), float)
+    zen = np.array(srgb("141634"), float)
+    mid = np.array(srgb("2a2e66"), float)
+    hor = np.array(srgb("584c88"), float)
     c = lerp(hor, mid, smooth(t, 0.0, 0.18))
     c = lerp(c, zen, smooth(t, 0.15, 0.75))
-    c = lerp(c, srgb("7a4a63"), glow2 * 0.55)
-    c = lerp(c, srgb("f08a5e"), np.clip(glow * 3.4, 0, 1))
+    c = lerp(c, srgb("8a4f70"), glow2 * 0.35)
+    c = lerp(c, srgb("ff9a70"), np.clip(glow * 3.4, 0, 1))
     c = lerp(c, srgb("ffb565"), np.clip(glow * 2.0 - 1.0, 0, 1))
     # streaky clouds
     cl = fbm(512, 1024, 2.3, 131, lo=2, aniso=(0.25, 1.0))
@@ -433,3 +476,6 @@ if __name__ == "__main__":
         if f.endswith(".png") and not f.startswith("src_"):
             shutil.copy(os.path.join(here, f), os.path.join(OUT, f))
             print("copied", f)
+    # tile sheets: several versions of each tile that fit next to each other (see tileset.py)
+    import tileset
+    tileset.build(OUT)
