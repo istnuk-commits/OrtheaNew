@@ -42,6 +42,14 @@ namespace Orthea.Areas
         public Vector4[] lampPositions = new Vector4[0];
         [Tooltip("For each lamp, its glow in the haze: power and colour, over 16 pi squared.")]
         public Vector4[] lampColors = new Vector4[0];
+        [Tooltip("Whether the haze thins across the hero view, as in the Blender scene: thick over the pool on the left, thin in front of the forest behind the village.")]
+        public bool thins;
+        [Tooltip("The hero camera's place and the way it looks and its right: the thinning goes by where a point shows in its picture.")]
+        public Vector3 thinEye;
+        public Vector3 thinForward = Vector3.forward;
+        public Vector3 thinRight = Vector3.right;
+        [Tooltip("Where the thinning starts and ends, as the tangent of a point's angle right of the hero view, and the share of the haze left beyond its end.")]
+        public Vector3 thinning = new Vector3(-0.15f, 0.045f, 0.27f);
 
         private Material _material;
         private Camera _camera;
@@ -98,6 +106,10 @@ namespace Orthea.Areas
                 _positions[i] = i < count ? lampPositions[i] : Vector4.zero;
                 _colors[i] = i < count ? lampColors[i] : Vector4.zero;
             }
+            _material.SetVector("_HazeThinEye", thinEye);
+            _material.SetVector("_HazeThinForward", thinForward.normalized);
+            _material.SetVector("_HazeThinRight", thinRight.normalized);
+            _material.SetVector("_HazeThin", new Vector4(thinning.x, thinning.y, thinning.z, thins ? 1f : 0f));
             _material.SetFloat("_HazeLampCount", count);
             _material.SetVectorArray("_HazeLampPositions", _positions);
             _material.SetVectorArray("_HazeLampColors", _colors);

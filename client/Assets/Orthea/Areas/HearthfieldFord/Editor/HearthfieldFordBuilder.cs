@@ -41,7 +41,7 @@ namespace Orthea.Areas.Editor
         // the stamp this Unity session has already asked about, so the question comes once
         private const string AskedKey = "Orthea.HearthfieldFord.AskedAbout";
         // raise this when a change to the builder itself should rebuild scenes that were built before it
-        private const string BuilderVersion = "9";
+        private const string BuilderVersion = "10";
         private const string TileShaderName = "Orthea/TileVariants";
         internal const string TileShaderPath = Root + "/Shaders/TileVariants.shader";
 
@@ -258,11 +258,15 @@ namespace Orthea.Areas.Editor
                 {
                     // a sheet of tile versions can be 4096 on its long side (16 log courses of 256 x 1024),
                     // and the rune stone's carving is a band six times as tall as it is wide
-                    var tall = name.StartsWith("tiles_") || name.StartsWith("runes_");
+                    // and the mountain is one picture of the whole wall, 4096 wide so its trees keep their strokes
+                    var tall = name.StartsWith("tiles_") || name.StartsWith("runes_") || name.StartsWith("mountain_");
                     Set(ti.maxTextureSize, tall ? 4096 : 2048, v => ti.maxTextureSize = v);
                     // the carving and the cookies are single pictures: nothing of them may show beyond their border
                     var clamp = name == "puff" || name.StartsWith("runes_") || isCookie;
-                    Set(ti.wrapMode, clamp ? TextureWrapMode.Clamp : TextureWrapMode.Repeat, v => ti.wrapMode = v);
+                    // the mountain and the roof slopes are laid on once from foot to top, and repeat only across
+                    var once = name.StartsWith("mountain_") || name.StartsWith("roofslope_");
+                    Set(ti.wrapModeU, clamp ? TextureWrapMode.Clamp : TextureWrapMode.Repeat, v => ti.wrapModeU = v);
+                    Set(ti.wrapModeV, clamp || once ? TextureWrapMode.Clamp : TextureWrapMode.Repeat, v => ti.wrapModeV = v);
                 }
                 if (isCookie)
                 {
@@ -782,6 +786,16 @@ namespace Orthea.Areas.Editor
             haze.noise = HazeNoise(fog["noise"]);
             haze.anisotropy = (float?)fog["anisotropy"] ?? 0f;
             HazeLights(haze, (JArray)layout["lights"], (float?)fog["lamp_glow"] ?? 0f);
+            // it thins across the hero view: thick over the pool, thin in front of the forest behind the village
+            var thin = fog["thin"];
+            haze.thins = thin != null;
+            if (thin != null)
+            {
+                haze.thinEye = V3(thin["eye"]);
+                haze.thinForward = V3(thin["forward"]);
+                haze.thinRight = V3(thin["right"]);
+                haze.thinning = new Vector3((float)thin["start"], (float)thin["end"], (float)thin["rest"]);
+            }
             showcase.viewCamera = cam;
 
             // start the follow camera exactly where the Blender camera was

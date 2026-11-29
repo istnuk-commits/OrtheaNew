@@ -12,6 +12,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy.ndimage import gaussian_filter, label
+from scipy.special import ndtri
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from grade import EXPOSURE, SKY_STRENGTH, WHITE_LEVEL  # noqa: E402
@@ -93,6 +94,7 @@ def smooth(t, a, b):
 
 
 S = 1024
+SNOW_LIFT = 0.6    # how far the normals of the snow on a roof are tipped up its slope (the tangent of the angle)
 
 # ---------------------------------------------------------------- snow
 def snow():
@@ -140,26 +142,97 @@ def logwall():
     save_gray("logwall_rough.png", 0.82 + 0.1 * gap - 0.1 * prof)
 
 
-# ---------------------------------------------------------------- roof: snow over dark thatch/turf
-def roof():
-    """Thatch under snow: the snow lies thick on the upper part of every course and thins towards its
-    lower edge, where the straw shows through in streaks that run down the slope (V)."""
-    yy, xx = np.mgrid[0:S, 0:S] / S
-    straw = fbm(S, S, 1.5, 21, lo=8, aniso=(1.0, 0.06))            # streaks run down the slope
-    fine = fbm(S, S, 1.2, 24, lo=40, aniso=(1.0, 0.1))
-    rows = (yy * 8 + 0.9 * fbm(S, S, 2.0, 25, lo=3)) % 1.0          # courses of thatch, with wavy edges
-    gaps = smooth(fbm(S, S, 2.0, 26, lo=5), 0.42, 0.62)             # the edges show in stretches, not all along
-    edge = smooth(rows, 0.72, 0.98) * gaps                           # the lower edge of a course
-    thatch_h = straw * 0.5 + fine * 0.2 + edge * 0.3
-    snowh = fbm(S, S, 2.4, 22, lo=2) * 0.7 + fbm(S, S, 1.8, 23, lo=16) * 0.3
-    cover = smooth(snowh * 0.8 + 0.16 - 0.3 * edge - 0.3 * smooth(straw, 0.5, 0.85) - 0.2 * smooth(fine, 0.55, 0.8), 0.3, 0.5)
-    thatch = lerp(srgb("1e1711"), srgb("54432f"), smooth(straw * 0.7 + fine * 0.3, 0.3, 0.9))
-    snowc = lerp(srgb("b4c0d6"), srgb("eef2fa"), smooth(snowh, 0.35, 0.9))
-    c = lerp(thatch, snowc, cover)
-    h = thatch_h * (1 - cover) + (0.7 + snowh * 0.3) * cover
-    save_rgb("roof_albedo.png", c)
-    save_rgb("roof_normal.png", normal_from_height(h, 5.0))
-    save_gray("roof_rough.png", 0.9 - cover * 0.2)
+# ---------------------------------------------------------------- roofs: thatch dusted with snow
+def roofslope():
+    """One whole slope of a thatched roof under a dusting of snow: the ridge is at the top of the picture, the
+    eave at the bottom, and along the ridge (U) it repeats. The picture is as long as the hall's slope; a
+    shorter slope shows its upper part (build_scene.py, ROOF_PICTURE), so the small houses show more straw.
+    The thatch is laid in courses of bundles. On the upper half the snow lies in clumps on some of the
+    bundles, with dark straw between, frosted pale in streaks down the slope, and the wind has swept most of
+    it from a band under the ridge; lower down the clumps run together into a blue sheet that the straw pokes
+    through in dashes, and above the eave the sheet ends in tongues over a band of dark, bare thatch. Also
+    paints the bare thatch of the roofs' edges and undersides."""
+    yy, xx = np.mgrid[0:S, 0:S] / S                         # yy: 0 at the ridge, 1 at the eave
+
+    def unit(n):
+        return (n - n.mean()) / n.std()
+
+    def hash01(*keys):
+        """A value in 0..1 that is the same for equal keys and unrelated between different ones."""
+        h = np.zeros_like(keys[0], dtype=float)
+        for i, k in enumerate(keys):
+            h = h + k * (12.9898 + 65.71 * i)
+        return (np.sin(h) * 43758.5453) % 1.0
+
+    # 22 courses down the slope (a third of a metre each on the hall); their lines rise and fall along the ridge
+    rows_f = yy * 22 + 0.5 * unit(fbm(S, S, 3.0, 67, lo=1, hi=7)) + 0.12 * unit(fbm(S, S, 1.0, 73, lo=6, hi=20))
+    rows = rows_f % 1.0
+    course = np.floor(rows_f)
+    # every course is laid in bundles about three quarters of a metre wide, staggered from one course to the
+    # next; each bundle holds its own share of snow, so the snow lies in separate clumps and not in long stripes
+    bundles = 10
+    bx = xx * bundles + hash01(course) * bundles + 0.3 * unit(fbm(S, S, 1.0, 74, lo=4, hi=16))
+    bundle = np.floor(bx) % bundles
+    share = hash01(course, bundle + 7.0)
+    inb = bx % 1.0
+    ends = smooth(inb, 0.0, 0.25) * (1 - smooth(inb, 0.75, 1.0))      # a clump thins out towards its ends
+    lump = unit(fbm(S, S, 2.2, 63, lo=2, hi=6))                         # patches a few metres across
+    dash = unit(fbm(S, S, 0.5, 61, lo=10, hi=24, aniso=(1.0, 0.35)))   # tufts, longer down the slope
+    strand = fbm(S, S, 1.5, 62, lo=8, aniso=(1.0, 0.07))                # the straw itself
+    grain = fbm(S, S, 1.0, 65, lo=70)
+    pale = smooth(unit(fbm(S, S, 0.8, 75, lo=12, hi=48, aniso=(1.0, 0.25))), 0.0, 1.2)
+    # the butt ends of a course are a step that holds no snow and shows as a dark line, deeper under some
+    # bundles than others; the snow lies on the course just above it
+    butt = smooth(rows, 0.76, 0.84) * (1 - smooth(rows, 0.92, 0.98)) * (0.5 + 0.5 * ends)
+    butt = butt * (0.35 + 0.65 * hash01(course, bundle + 19.0))
+    line = smooth(rows, 0.22, 0.36) * (1 - smooth(rows, 0.66, 0.78))
+    # how much snow a place holds, measured so that it lies wherever this is above nought: least under the
+    # ridge, more down the slope, and on the lowest third a sheet over the courses
+    sheet = smooth(yy, 0.56, 0.74)
+    swept = 1 - smooth(yy, 0.06, 0.18)                                  # the band under the ridge
+    depth = -0.35 + 0.5 * smooth(yy, 0.05, 0.5) + 1.9 * sheet + 0.4 * lump - 0.8 * swept
+    q = depth + line * ends * (2.2 * share - 0.2) - (1.0 - 0.8 * sheet) * butt
+    # straw tufts poke through the snow in dark dashes, most of them at the butt ends of a course
+    tuft = smooth(dash + 0.5 * butt, 1.1, 1.4) * (0.3 + 0.7 * sheet)
+    cover = smooth(q, -0.1, 0.1) * (1 - tuft)
+    # the bare straw is frosted pale in streaks down the slope, and most of all next to the snow
+    frost = np.clip(0.7 * pale + 0.3 * smooth(q + 0.4, 0.0, 0.4), 0, 0.7) * (1 - 0.8 * butt) * (1 - tuft)
+    frost = frost * (1 - 0.6 * swept)
+    # the eave: the sheet ends in tongues some way above the edge, over a band of dark, bare thatch
+    tongues = fbm(S, S, 1.8, 68, lo=4)[7][None, :]
+    edge_y = 0.93 + 0.035 * tongues
+    hang = 1 - smooth(yy, edge_y - 0.008, edge_y + 0.003)
+    cover, frost = cover * hang, frost * (0.3 + 0.7 * hang)
+    # under the snow roll on the ridge
+    cover = np.maximum(cover, 1 - smooth(yy, 0.008, 0.016))
+    tip = smooth(yy, 0.975, 1.0)
+    # the light on the slopes is warmer than the sky's (the lamps reach them), so the straw is painted a
+    # neutral dark that shows grey-brown, wetter and darker where it pokes through the sheet
+    thatch = lerp(lerp(srgb("0a0a0b"), srgb("0a0b0e"), sheet), lerp(srgb("2a2827"), srgb("262a30"), sheet),
+                  smooth(strand * 0.7 + 0.15 + 0.1 * grain, 0.3, 0.9))
+    thatch = thatch * (1 - 0.6 * butt[..., None]) * (1 - 0.4 * tip[..., None])
+    thatch = lerp(thatch, srgb("bcbcc0"), frost)
+    # the snow of the clumps is a cold white that shows lilac-grey, the sheet's a blue that shows blue-white
+    thick = smooth(q, 0.1, 1.2)
+    thin_c = lerp(srgb("d0dae6"), srgb("7cbcec"), sheet)
+    thick_c = lerp(srgb("f2f6ff"), srgb("a8e6ff"), sheet)
+    c = lerp(thatch, lerp(thin_c, thick_c, np.clip(0.75 * thick + 0.25 * grain, 0, 1)), cover)
+    h = (strand * 0.6 + 0.2 - 0.3 * butt) * 0.5 * (1 - cover) + (0.55 + 0.2 * thick) * cover
+    save_rgb("roofslope_albedo.png", c)
+    # the snow lies in steps on the courses, its upper faces flatter than the roof: its normals are tipped up
+    # the slope (+V), so that it takes the light of the sky as the snow on the ground does
+    n = normal_from_height(h, 7.0) / 127.5 - 1.0
+    n[..., 1] += SNOW_LIFT * np.maximum(cover, frost) * n[..., 2]
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    save_rgb("roofslope_normal.png", (n * 0.5 + 0.5) * 255)
+    # bare thatch for the edges and the underside of the roofs: a small tile of dark straw, the strands along V
+    n = S // 2
+    strand = fbm(n, n, 1.5, 161, lo=6, aniso=(1.0, 0.07))
+    fine = fbm(n, n, 1.0, 162, lo=30, aniso=(1.0, 0.12))
+    wisp = fbm(n, n, 2.2, 163, lo=2, aniso=(1.0, 0.5))      # bundles that have weathered lighter or darker
+    c = lerp(srgb("211a14"), srgb("6a5846"), smooth(strand * 0.6 + fine * 0.4, 0.25, 0.9))
+    save_rgb("thatch_albedo.png", c * (0.7 + 0.6 * wisp[..., None]))
+    save_rgb("thatch_normal.png", normal_from_height(strand * 0.6 + fine * 0.4, 2.5))
 
 
 # ---------------------------------------------------------------- bark (fibres run along V)
@@ -293,23 +366,31 @@ def fur():
 
 
 def cloak():
-    """The wanderer's cloak, unrolled: U runs round the body (the picture goes round three times), V from the
+    """The wanderer's cloak, unrolled: U runs round the body (the picture goes round twice), V from the
     hem at the bottom to the shoulders. The cloth hangs in folds that are deep at the hem and die out at the
-    shoulders; the folds are painted where build_scene.py pleats the cloak, so light and shape agree."""
+    shoulders; the folds are painted where build_scene.py pleats the cloak (fold in build_character), so
+    light and shape agree. A sewn border runs round the cloak a hand's breadth above the hem."""
     yy, xx = np.mgrid[0:S, 0:S]
     u = xx / float(S)
     v = 1.0 - yy / (S - 1.0)                                  # 0 at the hem
     felt = fbm(S, S, 1.4, 71, lo=8)
     blot = fbm(S, S, 2.6, 72, lo=2)
-    wander = 0.02 * (fbm(S, S, 2.4, 73, lo=1, hi=6) - 0.5)   # a fold does not hang quite straight
-    ph = 2 * np.pi * 3 * (u + wander) + 0.5
-    fold = 0.62 * np.sin(ph) + 0.3 * np.sin(2 * ph + 0.8) + 0.16 * np.sin(4 * ph + 2.0)
-    ridge = smooth(fold, -0.35, 0.95)                         # 1 on the back of a fold
-    depth = 1.0 - 0.7 * smooth(v, 0.2, 0.95)
-    light = 1.0 - depth * (1.0 - (0.12 + 0.88 * ridge ** 2.2))
-    base = lerp(srgb("1b1c18"), srgb("5c5e55"), smooth(felt * 0.7 + blot * 0.3, 0.2, 0.9))
+    wander = 0.008 * (fbm(S, S, 2.4, 73, lo=1, hi=6) - 0.5)  # a fold does not hang quite straight
+    ph = 2 * np.pi * 6 * (u + wander) + 0.5                   # six folds to the picture, twelve round the body
+    fold = 0.72 * np.sin(ph) + 0.22 * np.sin(ph / 2 + 1.9) + 0.18 * np.sin(ph / 3 + 4.0)
+    ridge = smooth(fold, -0.75, 0.8)                          # 1 on the back of a fold, which is broad and soft
+    depth = 1.0 - 0.55 * smooth(v, 0.25, 1.0)
+    light = 1.0 - depth * (1.0 - (0.1 + 0.9 * ridge ** 1.6))
+    # dark olive brown, mottled where the felt is worn: the dusk light is blue, so the wool is painted warmer
+    # than it shows
+    base = lerp(srgb("2a2519"), srgb("7a6a48"), smooth(felt * 0.55 + blot * 0.45, 0.2, 0.9))
     c = base * light[..., None]
-    c = c * (0.7 + 0.3 * smooth(v, 0.0, 0.1))[..., None]      # the hem is wet and dark
+    # the border: a band of paler, tighter cloth between two seams, with a row of stitches along its middle
+    band = smooth(v, 0.027, 0.031) * (1.0 - smooth(v, 0.043, 0.047))
+    seam = np.maximum(1.0 - np.abs(v - 0.026) / 0.003, 1.0 - np.abs(v - 0.048) / 0.003).clip(0, 1)
+    stitch = ((u * S) % 16 < 9) * (np.abs(v - 0.037) < 0.0022)
+    c = c * (1.0 + 0.45 * band * (0.6 + 0.4 * felt))[..., None] * (1.0 - 0.55 * seam)[..., None]
+    c = lerp(c, srgb("a39c7c"), stitch * 0.4 * light)
     save_rgb("cloak_albedo.png", c)
     save_rgb("cloak_normal.png", normal_from_height(0.5 * (fold * depth * 0.25 + 0.5) + 0.3 * felt, 4.0))
 
@@ -583,7 +664,7 @@ def sky():
     c = to_srgb(to_linear(c) * grade)
     rng = np.random.default_rng(132)
     st = np.zeros((h, w))
-    n = 3600
+    n = 1450                    # few stars: the dusk is still light, and the snowfall is in front of them
     sy = rng.integers(0, int(h * 0.47), n)
     sx = rng.integers(0, w, n)
     st[sy, sx] = rng.uniform(0.3, 1.0, n) ** 3
@@ -599,14 +680,135 @@ def moon():
     n = 256
     yy, xx = (np.mgrid[0:n, 0:n] - n / 2) / (n / 2)
     r1 = np.sqrt(xx ** 2 + yy ** 2)
-    r2 = np.sqrt((xx - 0.35) ** 2 + (yy + 0.2) ** 2)
-    a = smooth(1 - r1, 0.0, 0.06) * smooth(r2, 0.85, 0.92)
+    # a thin crescent, its horns reaching far round: the dark disc is nearly as big as the moon's own
+    r2 = np.sqrt((xx - 0.45) ** 2 + (yy + 0.15) ** 2)
+    a = smooth(1 - r1, 0.0, 0.06) * smooth(r2, 1.08, 1.14)
     img = np.zeros((n, n, 4))
     img[..., 0] = 255
     img[..., 1] = 244
     img[..., 2] = 220
     img[..., 3] = a * 255
     Image.fromarray(img.astype(np.uint8), "RGBA").save(os.path.join(OUT, "moon.png"))
+
+
+# ---------------------------------------------------------------- the mountain behind the village
+# One picture for the whole mountain wall of build_scene.py (build_mountains), laid out for the hero camera: U
+# runs along the skyline, V up the slope as that camera sees it, from eye level (0) to the crest
+# (MOUNTAIN_CREST_V), and above the crest lies the far side. The skyline is build_scene.py's SKYLINE, (place
+# across the hero picture, height of the ridge in the picture): keep the two tables and the two crest values
+# the same.
+MOUNTAIN_SKYLINE = [(-0.7, 0.24), (0.0, 0.232), (0.22, 0.226), (0.30, 0.217), (0.34, 0.206), (0.38, 0.186), (0.44, 0.132),
+                    (0.48, 0.107), (0.52, 0.100), (0.56, 0.094), (0.70, 0.07), (0.9, 0.06), (1.7, 0.10)]
+MOUNTAIN_CREST_V = 0.875
+MOUNTAIN_EYE_LEVEL = 0.30       # where eye level lies in the hero picture
+# Two tables by place across the hero picture, read off the reference. How brightly the snow there catches
+# the last light: the long left flank, the bright summit, the face beyond it that turns away, and the snow face
+# right of the tall spruces. And how far down the dark fringe of trees on the crest reaches (picture heights).
+MOUNTAIN_LIGHT = [(0.36, 0.25), (0.40, 0.3), (0.435, 0.4), (0.455, 0.75), (0.465, 0.95), (0.48, 1.0), (0.488, 0.95),
+                  (0.50, 0.5), (0.515, 0.4), (0.535, 0.45), (0.545, 0.9), (0.562, 0.85), (0.575, 0.35), (0.62, 0.3)]
+MOUNTAIN_FRINGE = [(0.30, 0.010), (0.42, 0.010), (0.45, 0.008), (0.47, 0.005), (0.49, 0.004), (0.505, 0.0035),
+                   (0.52, 0.005), (0.545, 0.003), (0.56, 0.004), (0.60, 0.006)]
+
+
+def table_at(points, x):
+    """The value of a table of (place, value) pairs at x, with a soft step from one pair to the next (as
+    build_scene.py reads its SKYLINE)."""
+    xs, ys = np.array(points).T
+    k = np.clip(np.searchsorted(xs, x) - 1, 0, len(xs) - 2)
+    return ys[k] + (ys[k + 1] - ys[k]) * smooth(x, xs[k], xs[k + 1])
+
+
+def mountain():
+    """The far mountain at dusk, painted for the hero camera. A dark fringe of trees runs along the crest.
+    Below it the slope is snow between trees: open under the crest and down chutes that follow the fall line,
+    most of all under the bright summit, and closing up towards a ragged tree line, below which the forest is
+    dark. Seen from the village the trees break the snow into short dashes down the slope. The low hills on
+    the left carry no snow. The last light comes from the left and the scene's own light is too even to show
+    it, so it is painted in (MOUNTAIN_LIGHT). The colours are those of daylight: white snow, blue-grey snow in
+    shade, nearly black forest; the material's tint turns them to dusk."""
+    w, h = 4096, 1024
+    n = int(h * MOUNTAIN_CREST_V)                               # rows of the slope the camera sees, crest first
+    x0, x1 = MOUNTAIN_SKYLINE[0][0], MOUNTAIN_SKYLINE[-1][0]
+    fx = (x0 + (x1 - x0) * (np.arange(w) + 0.5) / w)[None, :]
+    sky = table_at(MOUNTAIN_SKYLINE, fx)
+    d = (np.arange(n) + 0.5)[:, None] / n * (MOUNTAIN_EYE_LEVEL - sky)     # depth below the crest, picture heights
+    cols = np.arange(w)[None, :]
+
+    def field(beta, seed, lo, hi, aniso):
+        """Noise laid out in picture units, so that a shape keeps its size in the hero shot wherever it lies:
+        its 1024 rows span a depth of 0.25 picture heights, its columns are the picture's."""
+        f = fbm(1024, w, beta, seed, lo=lo, hi=hi, aniso=aniso)
+        f = (f - f.mean()) / f.std()
+        return f[(d * 4096).astype(int) % 1024, cols]
+
+    wander = field(2.5, 312, 4, 40, (1.0, 0.1))                 # chutes bend a little on their way down
+    patch = field(2.0, 313, 6, 80, (1.0, 0.15))                 # the outline of the open snow
+    jag = field(0.5, 315, 30, 400, (0.02, 0.03))[0:1]           # the ragged foot of the fringe, along the crest
+    rag = field(1.0, 316, 10, 200, (1.0, 0.05))                 # the ragged edges of the chutes
+    mottle = field(1.5, 317, 8, 160, (1.0, 0.1))                # snow caught in the forest
+    snowy = field(2.5, 318, 1, 12, (1.0, 0.1))[0:1]             # stretches of the crest where the chutes run together
+    stripe = field(1.0, 319, 6, 120, (1.0, 0.02))               # stripes of denser trees down the slope
+    dash = field(1.0, 320, 6, 24, (1.0, 0.025))                 # the trees as the village sees them: dark strokes
+
+    # how deep the snow reaches below the crest: further on the high summit and the lit faces, nothing on the
+    # low hills
+    light = table_at(MOUNTAIN_LIGHT, fx + 0.004 * patch.clip(-2, 2))
+    reach = (0.15 * np.clip(0.205 - sky, 0, None) + 0.04) * smooth(sky, 0.194, 0.178) * (0.6 + 0.6 * light)
+    fringe = table_at(MOUNTAIN_FRINGE, fx) * (1 + 0.3 * jag.clip(-2, 2))
+    under = d - fringe                                          # depth below the foot of the fringe
+    tl = np.clip(under / np.maximum(reach, 1e-4), -1, 2)        # 0 at the fringe, 1 at the tree line
+
+    # the chutes: about one every 0.0055 of the picture's width, each with its own width, length and
+    # brightness, wider where the crest is snowy and on the lit faces, where they run together; on the left
+    # flank they lean a little with the fall line
+    rng = np.random.default_rng(311)
+    gap = 0.0055
+    cx = np.arange(x0, x1, gap)
+    m = len(cx)
+    cx = cx + rng.uniform(-0.45, 0.45, m) * gap
+    half = rng.uniform(0.0010, 0.0026, m) * (rng.random(m) > 0.2)    # half width at the top; a fifth are missing
+    length = rng.uniform(0.25, 1.15, m)                          # as a share of the snow's reach there
+    start = rng.uniform(0.0, 0.004, m)                           # how far below the fringe it begins
+    shine = rng.uniform(0.0, 1.0, m)
+    lean = -0.05 * (1 - smooth(fx, 0.44, 0.48))
+    xs = fx + lean * d + 0.0007 * wander
+    k = np.clip(np.searchsorted(cx, xs), 1, m - 1)
+    k = np.where(np.abs(xs - cx[k - 1]) < np.abs(xs - cx[k]), k - 1, k)
+    t = (under - start[k]) / np.maximum(length[k] * reach, 1e-4)  # 0 at the head of its chute, 1 at its foot
+    width = half[k] * (0.4 + 0.5 * smooth(snowy, -1.0, 1.0) + 0.6 * smooth(light, 0.5, 1.0))
+    width = width * (1 + 0.3 * rag.clip(-2, 2))
+    chute = (1 - smooth(np.abs(xs - cx[k]) / np.maximum(width, 1e-6), 0.3, 1.0)) * smooth(t, -0.08, 0.0)
+    chute = chute * (1 - smooth(t, 0.5, 1.0))
+
+    # how much of the ground between the trees lies open: most under the crest and down the chutes, less on
+    # the ribs between them, none past the tree line. Trees stand wherever the strokes run below the level
+    # that leaves that share of the ground open.
+    gone = 1 - smooth(tl + 0.25 * patch.clip(-2, 2), 0.95, 1.2)
+    share = (0.12 + 0.4 * smooth(light, 0.5, 1.0)) * (1 - smooth(tl, 0.0, 1.0))
+    share = share + 0.45 * chute * (1 + 0.5 * smooth(light, 0.7, 1.0))
+    share = share - 0.35 * smooth(stripe, 0.3, 1.5) + 0.1 * patch.clip(-2, 2)
+    share = np.clip(share * gone, 0, 1) * smooth(under, 0.0, 0.0012) * (reach > 0)
+    level = ndtri(np.clip(1 - share, 0.005, 0.995))
+    snow = smooth(dash, level - 0.4, level + 0.4) * smooth(share, 0.0, 0.05)
+    bright = light * (0.55 + 0.45 * shine[k]) * (1 - 0.4 * smooth(tl, 0.0, 1.0)) * (0.8 + 0.2 * chute)
+
+    shade_snow, sun_snow = to_linear(np.array(srgb("79979a"), float)), to_linear(np.array(srgb("f4f4f7"), float))
+    dark, dusted = to_linear(np.array(srgb("1c272b"), float)), to_linear(np.array(srgb("3d5357"), float))
+    dusting = (0.6 * smooth(mottle, 0.3, 2.2) + 0.4 * smooth(stripe, 0.8, 2.2)) * smooth(under, -0.002, 0.002)
+    forest = lerp(dark, dusted, dusting)                         # the fringe on the crest is the darkest
+    snow_col = lerp(shade_snow, sun_snow, np.clip(bright, 0, 1))
+    slope = gaussian_filter(lerp(forest, snow_col, snow), (1.5, 0.5, 0))   # a little soft, as the distance makes it
+
+    # the same shapes as relief: faces turned to the light rise to the right, the chutes are grooves and the
+    # trees stand up from the snow
+    face = light - light.mean(axis=1, keepdims=True)
+    big = np.cumsum(face, axis=1) * 0.036
+    big = big - big[:, -1:] * (np.arange(w)[None, :] + 1) / w                  # no step where the picture ends
+    hgt = big - 0.04 * chute + 0.02 * (1 - snow)
+    # the far side, above the crest row: the same slope seen from behind, squeezed into the rows that are left
+    rows = np.concatenate([np.linspace(n - 1, 0, h - n).round().astype(int), np.arange(n)])
+    save_rgb("mountain_albedo.png", to_srgb(slope[rows]))
+    save_rgb("mountain_normal.png", normal_from_height(hgt[rows], 1.0))
 
 
 def snowbranch():
@@ -625,8 +827,8 @@ def snowbranch():
 
 
 if __name__ == "__main__":
-    for fn in (snow, logwall, roof, bark, endgrain, planks, stone, wool, cloak, fur, ice, ice_clear, foam, water, needles,
-               snowbranch, runes, runestone, reflection, window, sky, moon):
+    for fn in (snow, logwall, roofslope, bark, endgrain, planks, stone, wool, cloak, fur, ice, ice_clear, foam, water, needles,
+               snowbranch, runes, runestone, reflection, window, sky, moon, mountain):
         fn()
         print("made", fn.__name__)
     # textures painted by the Astra image model (see astra/README.md) override or add to the code-painted set

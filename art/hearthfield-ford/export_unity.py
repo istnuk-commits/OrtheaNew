@@ -480,7 +480,9 @@ def haze_layout(tex_dir):
     out evenly from the foot of the box to the top of its fade. The light it scatters is its share of the
     ambient (HAZE_SKY_SHARE), the moon's light, which it throws forwards (`anisotropy`), and the glow of the
     lamps around it (HAZE_LAMP_GLOW, and each lamp's power and openness in the lights). `density` is the
-    average, for Unity's own fog on the water, the mist and the snowfall."""
+    average, for Unity's own fog on the water, the mist and the snowfall. The haze also thins across the hero
+    view (HAZE_THINS): `thin` gives the hero camera's place and axes, where the thinning starts and ends (as the
+    tangent of a point's angle right of the view) and the share of the haze that is left beyond."""
     ob = bpy.data.objects["DistanceHaze"]
     nodes = ob.active_material.node_tree.nodes
     volume = next(n for n in nodes if n.bl_idname == "ShaderNodeVolumeScatter")
@@ -492,13 +494,18 @@ def haze_layout(tex_dir):
     # the box: a cube of size one, scaled
     lo, hi = ob.location - ob.scale / 2, ob.location + ob.scale / 2
     haze_noise(ob, os.path.join(tex_dir, "haze_noise.bytes"))
+    eye, forward = frame_ray(0.5, 0.5)
+    right = (frame_ray(1.0, 0.5)[1] - frame_ray(0.0, 0.5)[1]).normalized()
+    thin = dict(eye=u_vec(eye), right=u_vec(right), forward=u_vec(forward),
+                start=round((HAZE_THINS[0] - 0.5) * CAM_SENSOR / CAM_LENS, 5),
+                end=round((HAZE_THINS[1] - 0.5) * CAM_SENSOR / CAM_LENS, 5), rest=HAZE_THINS[2])
     return dict(color=[round(c * AMBIENT_STRENGTH * k, 5) for c, k in zip(AMBIENT, HAZE_SKY_SHARE)],
                 scatter=[round(HAZE_DENSITY * c, 7) for c in scatter[:3]],
                 density=[round(HAZE_DENSITY * 0.5 * c, 7) for c in scatter[:3]],
                 foot=round(foot, 3), top=round(top, 3), box_min=u_vec(lo), box_max=u_vec(hi),
                 anisotropy=round(volume.inputs["Anisotropy"].default_value, 3),
                 noise=dict(file="haze_noise.bytes", size=list(HAZE_NOISE_SIZE)),
-                lamp_glow=HAZE_LAMP_GLOW)
+                lamp_glow=HAZE_LAMP_GLOW, thin=thin)
 
 
 def used_textures(materials):
