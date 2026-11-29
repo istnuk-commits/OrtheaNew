@@ -14,6 +14,8 @@ client/[Bb]uild/
 client/[Bb]uilds/
 client/[Ll]ogs/
 client/[Uu]ser[Ss]ettings/
+# pictures taken with Orthea > Capture Hearthfield Ford hero shot
+client/[Cc]aptures/
 client/*.csproj
 client/*.sln
 client/.vsconfig

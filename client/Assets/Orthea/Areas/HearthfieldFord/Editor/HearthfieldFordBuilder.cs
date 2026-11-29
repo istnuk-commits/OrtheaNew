@@ -37,7 +37,7 @@ namespace Orthea.Areas.Editor
         // the stamp this Unity session has already asked about, so the question comes once
         private const string AskedKey = "Orthea.HearthfieldFord.AskedAbout";
         // raise this when a change to the builder itself should rebuild scenes that were built before it
-        private const string BuilderVersion = "3";
+        private const string BuilderVersion = "4";
         private const string TileShaderName = "Orthea/TileVariants";
         internal const string TileShaderPath = Root + "/Shaders/TileVariants.shader";
 
@@ -752,7 +752,12 @@ namespace Orthea.Areas.Editor
             var fx = Group("Effects");
             showcase.snowfall = Snowfall(fx, materials["SnowParticle"]).transform;
             var mist = layout["mist"];
-            Mist(fx, materials["MistParticle"], V3(mist["center"]), V3(mist["size"]));
+            Mist(fx, "River mist", materials["MistParticle"], V3(mist["center"]), V3(mist["size"]), 1f);
+            // a thinner mist nearer by, over the pool below the village
+            var poolMist = layout["pool_mist"];
+            if (poolMist != null)
+                Mist(fx, "Pool mist", materials["MistParticle"], V3(poolMist["center"]), V3(poolMist["size"]),
+                    (float)poolMist["strength"]);
             var i = 0;
             foreach (var s in (JArray)layout["smoke"])
                 Smoke(fx, materials["SmokeParticle"], V3(s["p"]), i++);
@@ -826,9 +831,13 @@ namespace Orthea.Areas.Editor
             return ps;
         }
 
-        private static void Mist(Transform parent, Material material, Vector3 center, Vector3 size)
+        /// <summary>
+        /// Mist drifting in a box over the water. The river mist's box (58 by 22 m) carries 22 puffs a second;
+        /// another box gets as many for its area, times strength (how thick its mist is beside the river's).
+        /// </summary>
+        private static void Mist(Transform parent, string name, Material material, Vector3 center, Vector3 size, float strength)
         {
-            var ps = NewSystem(parent, "River mist", material, center);
+            var ps = NewSystem(parent, name, material, center);
             var main = ps.main;
             main.startLifetime = 18f;
             main.startSpeed = 0f;
@@ -836,7 +845,7 @@ namespace Orthea.Areas.Editor
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
             main.maxParticles = 600;
             var emission = ps.emission;
-            emission.rateOverTime = 22f;
+            emission.rateOverTime = 22f * strength * (size.x * size.z) / (58f * 22f);
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
             shape.scale = new Vector3(size.x, size.y * 0.6f, size.z);
