@@ -21,6 +21,8 @@ The plan is in [docs/build-plan.md](docs/build-plan.md). The architecture is des
 
 All you need is Unity. A beginner's step-by-step guide for Windows is in [docs/getting-started.md](docs/getting-started.md).
 
+To walk around the finished-looking **Hearthfield Ford** art showcase, see [docs/hearthfield-ford-showcase.md](docs/hearthfield-ford-showcase.md).
+
 Short version: open the `client` folder in Unity Hub with Unity 6, press Play, then choose **Host a world on this computer and play**. The client runs the realm itself and saves it between sessions.
 
 Things to try:
