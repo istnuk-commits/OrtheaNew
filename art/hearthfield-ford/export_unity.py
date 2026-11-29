@@ -40,6 +40,9 @@ SKIP_COLLECTIONS = {"Atmosphere", "Lights", "TreeProtos"}
 SKIP_OBJECTS = {"RapidsFoam"}
 # rimed bushes and twigs are no obstacle: the player walks through them
 NO_COLLIDER = {"RiverWater", "IceShards", "Shrubs"}
+# Things that in the Blender scene only mirrors see (the dark wall of forest that the fast water mirrors). In
+# Unity they are in the group "Mirrors", which only the reflection probe sees.
+MIRROR_ONLY = {"ForestShade"}
 COOKIE = 256            # a spot light's cookie is this many pixels square
 
 
@@ -67,7 +70,7 @@ def link_collections():
 def exported(ob):
     """Whether an object goes to Unity as a model."""
     return (ob.type == "MESH" and ob.name not in SKIP_OBJECTS
-            and not {c.name for c in ob.users_collection} & SKIP_COLLECTIONS)
+            and (ob.name in MIRROR_ONLY or not {c.name for c in ob.users_collection} & SKIP_COLLECTIONS))
 
 
 def write_omesh(path, ob):
@@ -391,9 +394,11 @@ def haze_layout():
     # the fade is set in the box's own coordinates, which run from -0.5 to 0.5
     foot = ob.location.z + ob.scale.z * fade.inputs["From Min"].default_value
     top = ob.location.z + ob.scale.z * fade.inputs["From Max"].default_value
+    # the box: a cube of size one, scaled
+    lo, hi = ob.location - ob.scale / 2, ob.location + ob.scale / 2
     return dict(color=[round(c * AMBIENT_STRENGTH, 5) for c in AMBIENT],
                 density=[round(HAZE_DENSITY * 0.5 * c, 7) for c in scatter[:3]],
-                foot=round(foot, 3), top=round(top, 3))
+                foot=round(foot, 3), top=round(top, 3), box_min=u_vec(lo), box_max=u_vec(hi))
 
 
 def used_textures(materials):
@@ -448,7 +453,7 @@ def main():
             exported_meshes[key] = dict(name=key, verts=vcount, tris=tris, materials=mats)
             print("exported", key, vcount, "verts", tris, "tris")
         loc, rot, scl = ob.matrix_world.decompose()
-        group = sorted({c.name for c in ob.users_collection} - links)[0]
+        group = "Mirrors" if ob.name in MIRROR_ONLY else sorted({c.name for c in ob.users_collection} - links)[0]
         objects.append(dict(name=ob.name, mesh=key, group=group, pos=u_vec(loc), rot=u_quat(rot),
                             scale=[round(scl.x, 5), round(scl.z, 5), round(scl.y, 5)],
                             collider=group in ("Terrain", "Props", "Village") and key not in NO_COLLIDER))
@@ -485,6 +490,8 @@ def main():
         exposure=SCENE.view_settings.exposure,
         white_level=list(SCENE.view_settings.curve_mapping.white_level),
         sky_strength=SCENE.world.node_tree.nodes["Background"].inputs["Strength"].default_value,
+        # what mirrors see of the sky's strength (glossy rays in the Blender world)
+        water_sky=WATER_SKY,
         # all values are linear and before exposure, like the Blender render; Unity applies the same exposure
         fog=haze_layout(),
         ambient=dict(sky=[c * AMBIENT_STRENGTH for c in AMBIENT], equator=[c * AMBIENT_STRENGTH * 0.8 for c in AMBIENT],

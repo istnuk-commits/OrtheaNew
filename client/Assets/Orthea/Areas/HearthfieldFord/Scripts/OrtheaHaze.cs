@@ -20,6 +20,9 @@ namespace Orthea.Areas
         public float foot = -5f;
         [Tooltip("The height where the haze ends.")]
         public float top = 55f;
+        [Tooltip("The corners of the box the haze fills: there is none outside it.")]
+        public Vector3 boxMin = new Vector3(-200f, -5f, 10f);
+        public Vector3 boxMax = new Vector3(200f, 55f, 230f);
 
         private Material _material;
         private Camera _camera;
@@ -49,6 +52,8 @@ namespace Orthea.Areas
             _material.SetVector("_HazeDensity", density);
             _material.SetFloat("_HazeFoot", foot);
             _material.SetFloat("_HazeTop", top);
+            _material.SetVector("_HazeBoxMin", boxMin);
+            _material.SetVector("_HazeBoxMax", boxMax);
             Graphics.Blit(source, destination, _material);
         }
     }

@@ -1,3 +1,4 @@
+using System.Linq;
 using Crest;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
@@ -18,7 +19,7 @@ namespace Orthea.Areas.Editor
         private const string RiverMaterialPath = "Assets/Orthea/Areas/HearthfieldFord/Materials/CrestRiver.mat";
 
         // an unnamed user layer that the cameras never draw: only Crest reads the clip mesh
-        private const int CrestInputLayer = 9;
+        internal const int CrestInputLayer = 9;
 
         public static bool Build(Transform root, GameObject water, Camera camera, Light moon, JObject layout)
         {
@@ -33,12 +34,20 @@ namespace Orthea.Areas.Editor
             var bounds = water.GetComponent<MeshRenderer>().bounds;
             var seaLevel = bounds.max.y;
 
-            // ---- the river's look: dark teal-navy, as in the reference shot
+            // ---- the river's look: the Blender water's own colour
             AssetDatabase.DeleteAsset(RiverMaterialPath);
             var material = new Material(oceanMaterial) { name = "CrestRiver" };
-            SetColor(material, "_Diffuse", new Color(0.02f, 0.05f, 0.09f));
-            SetColor(material, "_DiffuseGrazing", new Color(0.03f, 0.06f, 0.1f));
+            // Crest draws the water's body in this colour without lighting it, so it is the Blender water's
+            // colour as the dusk ambient lights it: its tint times the ambient, which the banks and the trees
+            // cut down by about a sixth
+            var body = BodyColour(layout);
+            SetColor(material, "_Diffuse", body.gamma);
+            SetColor(material, "_DiffuseGrazing", body.gamma);
             SetColor(material, "_SubSurfaceColour", new Color(0.05f, 0.22f, 0.28f));
+            // The Blender water is opaque. Crest's is clear, and through it the snow under the river showed
+            // as a milky teal: the river bed now fades out within a few centimetres of water.
+            if (material.HasProperty("_DepthFogDensity"))
+                material.SetVector("_DepthFogDensity", new Vector4(10f, 8.5f, 7.5f, 1f));
             AssetDatabase.CreateAsset(material, RiverMaterialPath);
 
             // ---- the water itself
@@ -101,6 +110,17 @@ namespace Orthea.Areas.Editor
             // the old flat plane stays in the scene, hidden, in case Crest is removed later
             water.GetComponent<MeshRenderer>().enabled = false;
             return true;
+        }
+
+        /// <summary>The colour of the Blender water ("RiverWater") under the dusk ambient, linear.</summary>
+        private static Color BodyColour(JObject layout)
+        {
+            var water = (layout["materials"] as JArray)?.FirstOrDefault(m => (string)m["name"] == "RiverWater");
+            var tint = water?["tint"] as JArray;
+            var sky = layout["ambient"]?["sky"] as JArray;
+            if (tint == null || sky == null) return new Color(0.0047f, 0.015f, 0.033f);
+            return new Color((float)tint[0] * (float)sky[0], (float)tint[1] * (float)sky[1],
+                (float)tint[2] * (float)sky[2]) * 0.85f;
         }
 
         /// <summary>Heading of the river's flow in degrees, measured from +X towards +Z.</summary>

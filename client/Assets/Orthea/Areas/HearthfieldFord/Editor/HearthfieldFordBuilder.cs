@@ -27,6 +27,10 @@ namespace Orthea.Areas.Editor
         // Unnamed user layers for the things that some lamp leaves alone or lights alone (the wanderer, the
         // lantern's own iron): Unity sorts what a light reaches by layer. Layer 9 is CrestRiver's.
         private static readonly int[] LinkLayers = { 8, 10, 11, 12 };
+        // The sky as the camera sees it, and the dimmer sky and the things that only mirrors see (the
+        // reflection probe's view). Two more unnamed user layers.
+        internal const int SkyLayer = 13;
+        internal const int MirrorLayer = 14;
         private const string MaterialsDir = Root + "/Materials";
         private const string TexturesDir = Root + "/Textures";
         private const string MeshesDir = Root + "/Meshes";
@@ -37,7 +41,7 @@ namespace Orthea.Areas.Editor
         // the stamp this Unity session has already asked about, so the question comes once
         private const string AskedKey = "Orthea.HearthfieldFord.AskedAbout";
         // raise this when a change to the builder itself should rebuild scenes that were built before it
-        private const string BuilderVersion = "6";
+        private const string BuilderVersion = "7";
         private const string TileShaderName = "Orthea/TileVariants";
         internal const string TileShaderPath = Root + "/Shaders/TileVariants.shader";
 
@@ -488,6 +492,17 @@ namespace Orthea.Areas.Editor
             // the Blender camera sees the sky at its world strength, then the scene exposure
             sky.SetFloat("_Intensity", (float?)layout["sky_strength"] ?? 1f);
             result["SkyDome"] = sky;
+            // in the Blender world, whatever mirrors the sky sees it at a fraction of its strength: the
+            // reference's water is darker than its sky
+            var mirrorSky = LoadOrCreate($"{MaterialsDir}/SkyDomeMirror.mat", Shader.Find("Orthea/SkyDome"));
+            mirrorSky.SetTexture("_MainTex", Tex("sky_pano.png"));
+            mirrorSky.SetFloat("_Intensity", ((float?)layout["sky_strength"] ?? 1f) * ((float?)layout["water_sky"] ?? 1f));
+            // drawn just before the camera's dome, so that where a view shows both (the Scene view), the
+            // camera's dome covers it
+            mirrorSky.renderQueue = sky.shader.renderQueue - 1;
+            EditorUtility.SetDirty(sky);
+            EditorUtility.SetDirty(mirrorSky);
+            result["SkyDomeMirror"] = mirrorSky;
 
             var puff = Shader.Find("Orthea/SoftParticle");
             result["SnowParticle"] = ParticleMaterial("SnowParticle", puff, new Color(0.92f, 0.94f, 1f, 0.9f), 0.2f);
@@ -600,6 +615,13 @@ namespace Orthea.Areas.Editor
                 if (meshName == "Moon") mr.shadowCastingMode = ShadowCastingMode.Off;
                 if ((bool?)o["collider"] == true) go.AddComponent<MeshCollider>().sharedMesh = mesh;
                 if (linkLayer.TryGetValue(go.name, out var linkedLayer)) go.layer = linkedLayer;
+                if (group == "Mirrors")
+                {
+                    // seen only in reflections, as in the Blender scene
+                    go.layer = MirrorLayer;
+                    mr.shadowCastingMode = ShadowCastingMode.Off;
+                    mr.receiveShadows = false;
+                }
                 if (group == "Character")
                 {
                     wanderer = go;
@@ -667,6 +689,8 @@ namespace Orthea.Areas.Editor
             haze.density = V3(fog["density"]);
             haze.foot = (float)fog["foot"];
             haze.top = (float)fog["top"];
+            haze.boxMin = V3(fog["box_min"]);
+            haze.boxMax = V3(fog["box_max"]);
             showcase.viewCamera = cam;
 
             // start the follow camera exactly where the Blender camera was
@@ -689,6 +713,19 @@ namespace Orthea.Areas.Editor
             skyRenderer.lightProbeUsage = LightProbeUsage.Off;
             skyRenderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
             showcase.skyDome = sky.transform;
+            // the camera sees this dome; the reflection probe sees a dimmer one in the same place, and so do
+            // the water and everything else that mirrors the sky
+            sky.layer = SkyLayer;
+            var mirrorSky = new GameObject("SkyDome (mirrored)") { layer = MirrorLayer };
+            mirrorSky.transform.SetParent(sky.transform, false);
+            mirrorSky.AddComponent<MeshFilter>().sharedMesh = sky.GetComponent<MeshFilter>().sharedMesh;
+            var mirrorRenderer = mirrorSky.AddComponent<MeshRenderer>();
+            mirrorRenderer.sharedMaterial = materials["SkyDomeMirror"];
+            mirrorRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            mirrorRenderer.receiveShadows = false;
+            mirrorRenderer.lightProbeUsage = LightProbeUsage.Off;
+            mirrorRenderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            cam.cullingMask &= ~(1 << MirrorLayer);
 
             // ---- lights
             var lightsGroup = Group("Lights");
@@ -776,6 +813,8 @@ namespace Orthea.Areas.Editor
             probe.boxProjection = false;
             probe.farClipPlane = 1400f;
             probe.importance = 1;
+            // the probe sees the dimmer sky, and never Crest's clip mesh
+            probe.cullingMask &= ~(1 << SkyLayer | 1 << CrestRiver.CrestInputLayer);
 
             // ---- particles
             var fx = Group("Effects");

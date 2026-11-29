@@ -1,7 +1,7 @@
 // Distance haze over everything solid, for a camera that renders with deferred shading (Hearthfield Ford).
-// Driven by Scripts/OrtheaHaze.cs. It follows the haze volume of the Blender scene: the haze scatters the
-// dusk ambient and swallows nothing, it is thickest at its foot and thins out evenly up to its top, and it
-// dims blue a little more than red.
+// Driven by Scripts/OrtheaHaze.cs. It follows the haze volume of the Blender scene: a box, in which the haze
+// scatters the dusk ambient and swallows nothing, is thickest at its foot and thins out evenly up to its top,
+// and dims blue a little more than red. Outside the box there is none.
 Shader "Hidden/Orthea/Haze"
 {
     Properties { _MainTex ("Source", 2D) = "black" {} }
@@ -25,6 +25,8 @@ Shader "Hidden/Orthea/Haze"
             float3 _HazeDensity;        // per metre at the foot, for red, green and blue
             float _HazeFoot;
             float _HazeTop;
+            float3 _HazeBoxMin;
+            float3 _HazeBoxMax;
 
             struct v2f
             {
@@ -66,14 +68,24 @@ Shader "Hidden/Orthea/Haze"
                 // nothing solid here: the painted sky, which has its haze painted in
                 if (Linear01Depth(raw) > 0.9999) return c;
                 float depth = LinearEyeDepth(raw);
+                // the world point at eye depth t is the camera's position plus ray * t
                 float3 ray = mul((float3x3)_HazeViewToWorld, i.viewRay);
-                float from = _WorldSpaceCameraPos.y;
-                float to = from + ray.y * depth;
+                // the stretch of the ray inside the haze box (slabs), up to the thing this pixel shows
+                float3 safeRay = ray + 1e-6 * (step(0, ray) * 2 - 1);
+                float3 tA = (_HazeBoxMin - _WorldSpaceCameraPos) / safeRay;
+                float3 tB = (_HazeBoxMax - _WorldSpaceCameraPos) / safeRay;
+                float3 tNear = min(tA, tB);
+                float3 tFar = max(tA, tB);
+                float enter = max(max(tNear.x, tNear.y), max(tNear.z, 0));
+                float leave = min(min(tFar.x, tFar.y), min(tFar.z, depth));
+                if (leave <= enter) return c;
+                float from = _WorldSpaceCameraPos.y + ray.y * enter;
+                float to = _WorldSpaceCameraPos.y + ray.y * leave;
                 float climb = to - from;
                 float thickness = abs(climb) > 0.01
                     ? (ThicknessUpTo(to) - ThicknessUpTo(from)) / climb
                     : saturate((_HazeTop - from) / max(_HazeTop - _HazeFoot, 0.01));
-                float3 seen = exp(-_HazeDensity * (thickness * depth * length(i.viewRay)));
+                float3 seen = exp(-_HazeDensity * (thickness * (leave - enter) * length(i.viewRay)));
                 c.rgb = lerp(_HazeColor, c.rgb, seen);
                 return c;
             }
