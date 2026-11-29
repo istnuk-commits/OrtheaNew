@@ -17,7 +17,7 @@ The document describes a large world, but the parts that drive the engineering a
 1. **One authoritative shared world that keeps running.** Every occupied zone and its direct neighbours run a full simulation. Zones nobody is in keep changing through a simpler regional model (ch. 28 "Bounded simulation", ch. 30).
 2. **Persistence comes first.** Creatures, deposits, items and their histories must never be duplicated or lost when a zone wakes up, goes to sleep or a server crashes (ch. 30 "Lost or duplicated rewards").
 3. **Readable action combat.** Attacks have preparation, commitment, contact and recovery, plus stamina and balance, and the server is meant to run at about 20 to 30 updates per second (ch. 10, ch. 30).
-4. **Generated content stored as data.** Glyph-driven events, generated delves and weather are saved as committed specifications with a generator version. They are not re-rolled from a seed (ch. 30 "Generator updates").
+4. **Generated content stored as data.** Generated events, delves and weather are saved as committed specifications with a generator version. They are not re-rolled from a seed (ch. 30 "Generator updates").
 5. **PC, stylized art, long views.** Vistas up to 34 km wide in the Great Descent (ch. 29, ch. 30).
 
 Points 1, 2 and 4 matter far more than which renderer we use. **The world simulation has to live outside the game engine**, as an ordinary server program that owns the truth. The client only shows it.
@@ -71,7 +71,7 @@ Adjacency in a straight line (1–2–3–4) lets us prove that being present in
 | Crafting loop | Mine ore, smelt a bloom, forge a blade or tool, use it, wear it down, repair it. Material quality varies by batch. Two professions: Mining and Smithing. | The other 17 professions, enchanting and alchemy |
 | Co-op | Parties, shared kills, shared loot under one simple loot mode, and a two-person smelting job | Commissions, contracts, expeditions |
 | **Rival clans** | Create a clan that can mix humans and monsters, invite members and name ranks. Clanmates cannot harm each other. Clans can **stake a claim on a storm-exposed seam** on the Ridge for a limited time. Rival clans can contest it with open PvP and no loot loss. The claim is marked on the ground and recorded. | Land ownership, sieges, clan wars outside the Ridge |
-| Emergent world | **One storm family.** It builds over the Ridge, strikes, and exposes a temporary infused seam with better ore. Lake fish and Ridge wolves are cohorts that grow, migrate and get depleted whether or not anyone is watching. | Glyphs, rifts, Fading Delves, other weather |
+| Emergent world | **One storm family.** It builds over the Ridge, strikes, and exposes a temporary infused seam with better ore. Lake fish and Ridge wolves are cohorts that grow, migrate and get depleted whether or not anyone is watching. | Rifts, Fading Delves, other weather |
 | Remembering enemy | **One exceptional creature**, a Ridge troll-wolf or a draugr-like Marrow Stalker. It survives fights, gains scars and preferences, remembers who wounded it, and grows stronger in the regional simulation. | General creature evolution |
 | Persistence | Everything survives a server restart. Logging out leaves your body in the world for 30 seconds, which is a proposed placeholder rule. | The full logout and recovery specification |
 | Art | Greybox everywhere, plus **one finished mood scene** (the ford at dusk in winter) to agree on the dark Nordic fairytale look | Final art |
@@ -92,7 +92,7 @@ Each stage maps to the document's own prototype sequence (ch. 30, stages 1 to 7)
 | 0 | **Technical spike.** Server, client and database skeleton, synchronised movement, four greybox zones, activation, restart. SpacetimeDB compared against Postgres. | The architecture holds | 3–4 weeks |
 | 1 | **The Frozen Ford** (the first playable above) | The core fantasy is fun | 2–3 months |
 | 2 | **Living watershed.** Longer unattended runs, regional encounter resolution, failure and restart tests, bots | Stages 1 and 4 of the document | 1–2 months |
-| 3 | **First mystery.** About 30 executable glyphs (rising toward the document's 200), one Fading Delve and one sealed rift, with complete closure | Stages 2 and 3 | 2–3 months |
+| 3 | **First temporary adventure.** One Fading Delve and one sealed rift, with complete closure | Stage 3 (stage 2, the glyph subset, is dropped) | 2–3 months |
 | 4 | **Breadth.** Magic spheres and spellcasting, 2 to 3 more races with first evolutions, 4 to 6 more professions, companions, player buildings | The development order in ch. 28 | 4–6 months |
 | 5 | **Scale and vista.** Load tests at 25, 50, 100 and 200 players plus the world-coverage test; a 34 km Descent vista | Stages 5 and 6 | 2 months |
 | 6 | **Closed alpha.** The Merevale continent, sustained economy and operations tooling | Stage 7 | open |
@@ -106,7 +106,7 @@ Each stage maps to the document's own prototype sequence (ch. 30, stages 1 to 7)
 5. **No targets for population, hardware or budget.** Ch. 30 says this openly. The architecture differs a great deal between 100 players per world and 10,000.
 6. **Mandated cost scaling.** The document requires budgeting for all 257 zones running fully at once. That is a legitimate design choice, but it makes server cost grow with how spread out players are, not how many there are. It deserves a deliberate yes once Milestone 5 measures it.
 7. **The numbers are placeholders.** Attribute curves, technique costs, prices and timings are explicitly illustrative. We will use placeholder values in the slice and tune them through play.
-8. **Size of the specification compared with the team.** The document has 257 zones, 3,500 glyphs, 19 professions and 12 races with 14 forms each. Without a large team, the plan has to grow outward from one region, which matches what the document itself recommends.
+8. **Size of the specification compared with the team.** The document has 257 zones, 19 professions and 12 races with 14 forms each. Without a large team, the plan has to grow outward from one region, which matches what the document itself recommends.
 
 ## 6. Decisions (answered by André, 28 November 2026)
 
@@ -125,6 +125,7 @@ Each stage maps to the document's own prototype sequence (ch. 30, stages 1 to 7)
 5. **First races:** **Trolls and Skeletons**. The other ten come later.
 6. **Team and time:** the work is done by Claude and other AI models, and time is not a constraint. The durations in section 4 are only relative sizes.
 7. **Engine:** a Unity client with a separate C# server, as recommended.
+8. **No ancient glyphs (decided 29 November 2026).** The ancient glyph system is removed from the game: no 3,500-glyph vocabulary, no rare player-found inscriptions that trigger events, and no Ancient Runology skill. Do not build anything from the design document's glyph chapters (ch. 20 "Ancient runes and event discovery", "Rare glyph discoveries and Descent depth", "Investigating and testing ancient glyphs", ch. 30 "Make the glyph language executable and bounded"), and ignore glyph references in other chapters. Events, delves, rifts and creature changes still happen, through their ordinary chance and cause rules. The background generator builds content from **hidden internal recipes** that players never see. Nothing in the game is called a glyph (André, 29 November 2026).
 
 ### Rules this implies (my proposals, open to change)
 
