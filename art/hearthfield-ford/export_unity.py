@@ -141,32 +141,23 @@ def write_omesh(path, ob):
 
 
 def sky_dome(path, radius=950.0, seg_u=96, seg_v=48):
-    """A UV sphere whose UVs reproduce Blender's equirectangular lookup (with the 90 degree mapping rotation)."""
+    """A UV sphere whose UVs reproduce the lookup of the sky picture in build_scene.setup_world(): Cycles'
+    equirectangular mapping after the world's mapping node, which turns the picture's middle to +Y."""
     pos, nrm, uvs, idx = [], [], [], []
     for j in range(seg_v + 1):
         el = math.pi / 2 - math.pi * j / seg_v
         for i in range(seg_u + 1):
             az = 2 * math.pi * i / seg_u
-            d = Vector((math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el)))
-            r = Matrix.Rotation(math.radians(-90), 3, "Z") @ d
-            u = math.atan2(r.y, -r.x) / (2 * math.pi) + 0.5
-            v = math.atan2(r.z, math.hypot(r.x, r.y)) / math.pi + 0.5
-            if i == seg_u:
-                u = 1.0 + (u if u < 0.5 else u - 1.0) if u < 0.5 else u
-            pos.append((d.x * radius, d.z * radius, d.y * radius))
-            nrm.append((-d.x, -d.z, -d.y))
+            x, y, z = math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el)
+            # Cycles reads the picture at u = 0.5 - angle / 360 degrees, the angle counted from +X towards
+            # +Y, and the mapping node turns the world's +Y onto that +X: straight ahead (+Y) is the
+            # picture's middle, and u falls as the ring goes round to the left. Past the back of the dome
+            # u runs on below zero, which the repeating texture takes as it is, so the ring has no seam.
+            u = 0.75 - i / seg_u
+            v = el / math.pi + 0.5
+            pos.append((x * radius, z * radius, y * radius))
+            nrm.append((-x, -z, -y))
             uvs.append((u, v))
-    # fix the texture seam: make u continuous along each ring
-    for j in range(seg_v + 1):
-        row = j * (seg_u + 1)
-        for i in range(1, seg_u + 1):
-            pu = uvs[row + i - 1][0]
-            u, v = uvs[row + i]
-            while u - pu > 0.5:
-                u -= 1.0
-            while pu - u > 0.5:
-                u += 1.0
-            uvs[row + i] = (u, v)
     for j in range(seg_v):
         for i in range(seg_u):
             a = j * (seg_u + 1) + i

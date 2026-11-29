@@ -3,8 +3,9 @@ using UnityEngine;
 namespace Orthea.Areas
 {
     /// <summary>
-    /// Small post-processing stack for the built-in render pipeline: bloom, exposure,
-    /// white balance, ACES tonemapping and vignette. Add it to an HDR camera.
+    /// Small post-processing stack for the built-in render pipeline: bloom, exposure and white level, the
+    /// same grade as the Blender render of the area. Vignette, saturation and lift are an optional look on
+    /// top; at their defaults they change nothing. Add it to an HDR camera.
     /// </summary>
     [ExecuteAlways, RequireComponent(typeof(Camera))]
     public sealed class OrtheaPostFX : MonoBehaviour
@@ -17,9 +18,12 @@ namespace Orthea.Areas
         public float bloomThreshold = 0.9f;
         [Range(0, 1)] public float bloomKnee = 0.5f;
         [Range(1, 8)] public int bloomIterations = 6;
-        [Range(0, 2)] public float vignette = 1.1f;
-        [Range(0, 2)] public float saturation = 0.92f;
-        public Color lift = new Color(0.012f, 0.014f, 0.03f);
+        [Tooltip("Darkens the corners. 0 leaves the picture as it is.")]
+        [Range(0, 2)] public float vignette = 0f;
+        [Tooltip("1 leaves the colours as they are.")]
+        [Range(0, 2)] public float saturation = 1f;
+        [Tooltip("A colour added to the shadows. Black leaves the picture as it is.")]
+        public Color lift = Color.black;
 
         private Material _material;
         private readonly RenderTexture[] _chain = new RenderTexture[8];

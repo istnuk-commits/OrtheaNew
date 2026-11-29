@@ -89,10 +89,13 @@ namespace Orthea.Areas.Editor
             var depth = new GameObject("River Depth Cache");
             depth.transform.SetParent(go.transform, false);
             depth.transform.position = new Vector3(bounds.center.x, seaLevel, bounds.center.z);
-            depth.transform.localScale = new Vector3(bounds.size.x + 10f, 1f, bounds.size.z + 10f);
+            // Crest's depth cache is a square: it takes one size for both X and Z, and reports an error when
+            // the two differ
+            var side = Mathf.Max(bounds.size.x, bounds.size.z) + 10f;
+            depth.transform.localScale = new Vector3(side, 1f, side);
             var cache = depth.AddComponent<OceanDepthCache>();
             cache._layers = 1; // Default: the terrain and the rocks
-            cache._resolution = 512;
+            cache._resolution = 1024;
             cache._cameraMaxTerrainHeight = 20f;
 
             // the old flat plane stays in the scene, hidden, in case Crest is removed later

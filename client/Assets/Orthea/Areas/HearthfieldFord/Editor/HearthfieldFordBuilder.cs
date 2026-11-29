@@ -37,7 +37,7 @@ namespace Orthea.Areas.Editor
         // the stamp this Unity session has already asked about, so the question comes once
         private const string AskedKey = "Orthea.HearthfieldFord.AskedAbout";
         // raise this when a change to the builder itself should rebuild scenes that were built before it
-        private const string BuilderVersion = "4";
+        private const string BuilderVersion = "5";
         private const string TileShaderName = "Orthea/TileVariants";
         internal const string TileShaderPath = Root + "/Shaders/TileVariants.shader";
 
@@ -205,6 +205,11 @@ namespace Orthea.Areas.Editor
         {
             // physically based lighting needs linear colour space
             if (PlayerSettings.colorSpace != ColorSpace.Linear) PlayerSettings.colorSpace = ColorSpace.Linear;
+            // The lamps' strengths in the layout are linear, as Blender counts them. A new project reads a
+            // lamp's colour times its strength as a gamma value instead: the lantern's 346 then came out
+            // about a thousand times too bright and whited out a third of the picture, and the moon came out
+            // seven times too weak.
+            GraphicsSettings.lightsUseLinearIntensity = true;
             QualitySettings.shadows = ShadowQuality.All;
             QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
             QualitySettings.shadowDistance = 90f;
