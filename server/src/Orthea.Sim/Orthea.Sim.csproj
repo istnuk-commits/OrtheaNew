@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Shared rules. No Unity and no network dependencies: runs on the server, in tests and inside the Unity client. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <RootNamespace>Orthea.Sim</RootNamespace>
+  </PropertyGroup>
+</Project>
