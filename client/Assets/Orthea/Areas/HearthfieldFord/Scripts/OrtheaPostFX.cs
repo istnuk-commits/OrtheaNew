@@ -14,10 +14,11 @@ namespace Orthea.Areas
         [Tooltip("Stops of exposure, as in Blender's Color Management panel.")]
         public float exposure = -1.35f;
         public Color whiteBalance = Color.white;
-        [Range(0, 3)] public float bloomIntensity = 0.6f;
+        [Tooltip("The glow is the average of the blur levels, as in Blender's Glare node (Bloom), so this is that node's Strength.")]
+        [Range(0, 3)] public float bloomIntensity = 0.28f;
         public float bloomThreshold = 0.9f;
-        [Range(0, 1)] public float bloomKnee = 0.5f;
-        [Range(1, 8)] public int bloomIterations = 6;
+        [Range(0, 1)] public float bloomKnee = 0.1f;
+        [Range(1, 8)] public int bloomIterations = 7;
         [Tooltip("Darkens the corners. 0 leaves the picture as it is.")]
         [Range(0, 2)] public float vignette = 0f;
         [Tooltip("1 leaves the colours as they are.")]
@@ -48,7 +49,6 @@ namespace Orthea.Areas
             m.SetFloat("_Exposure", Mathf.Pow(2f, exposure));
             m.SetFloat("_Threshold", bloomThreshold);
             m.SetFloat("_Knee", Mathf.Max(0.0001f, bloomThreshold * bloomKnee));
-            m.SetFloat("_BloomIntensity", bloomIntensity);
             m.SetVector("_WhiteBalance", new Vector4(whiteBalance.r, whiteBalance.g, whiteBalance.b, 0));
             m.SetFloat("_Vignette", vignette);
             m.SetFloat("_Saturation", saturation);
@@ -76,6 +76,10 @@ namespace Orthea.Areas
                 current = _chain[i];
             }
             m.SetTexture("_BloomTex", current);
+            // The blur levels were added up; Blender's bloom is their average. Measured on the same frame, a
+            // knee of 0.1 and seven levels then give Blender's glow around the lantern to within a tenth,
+            // where the plain sum was fourteen times too strong.
+            m.SetFloat("_BloomIntensity", bloomIntensity / count);
             Graphics.Blit(source, destination, m, 3);
             for (var i = 0; i < count; i++)
             {

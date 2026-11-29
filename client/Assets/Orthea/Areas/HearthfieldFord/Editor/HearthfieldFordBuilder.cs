@@ -37,7 +37,7 @@ namespace Orthea.Areas.Editor
         // the stamp this Unity session has already asked about, so the question comes once
         private const string AskedKey = "Orthea.HearthfieldFord.AskedAbout";
         // raise this when a change to the builder itself should rebuild scenes that were built before it
-        private const string BuilderVersion = "5";
+        private const string BuilderVersion = "6";
         private const string TileShaderName = "Orthea/TileVariants";
         internal const string TileShaderPath = Root + "/Shaders/TileVariants.shader";
 
@@ -536,6 +536,13 @@ namespace Orthea.Areas.Editor
 
             // Blender's light linking: a lamp can leave some things alone, or light one thing and nothing else.
             // Each thing a lamp names gets a layer of its own, and the lamps' culling masks do the rest.
+            //
+            // Under deferred shading Unity can keep lamps off at most four layers in all: it marks them in four
+            // stencil bits. So a lamp that lights one thing alone does not leave out the 31 other layers. It
+            // leaves out only the ones in use: the Default layer, where everything else is, and the other
+            // linked things. Default then counts as one of the four.
+            var lampsForOneThing = ((JArray)layout["lights"]).Any(l => (l["only"] as JArray)?.Count > 0);
+            var linkLayersFree = lampsForOneThing ? LinkLayers.Length - 1 : LinkLayers.Length;
             var linkLayer = new Dictionary<string, int>();
             foreach (var l in (JArray)layout["lights"])
             foreach (var key in new[] { "only", "skip" })
@@ -543,15 +550,23 @@ namespace Orthea.Areas.Editor
             {
                 var linked = (string)n;
                 if (linkLayer.ContainsKey(linked)) continue;
-                if (linkLayer.Count < LinkLayers.Length) linkLayer[linked] = LinkLayers[linkLayer.Count];
+                if (linkLayer.Count < linkLayersFree) linkLayer[linked] = LinkLayers[linkLayer.Count];
                 else Debug.LogWarning("Hearthfield Ford: no layer left for " + linked + ", so every lamp lights it.");
             }
+            var linkedLayers = linkLayer.Values.Aggregate(0, (mask, layer) => mask | 1 << layer);
             int LinkMask(JToken names)
             {
                 var mask = 0;
                 foreach (var n in names as JArray ?? new JArray())
                     if (linkLayer.TryGetValue((string)n, out var layer)) mask |= 1 << layer;
                 return mask;
+            }
+            int LampMask(JToken lamp)
+            {
+                var only = LinkMask(lamp["only"]);
+                var skip = LinkMask(lamp["skip"]);
+                if (only != 0) skip |= (1 | linkedLayers) & ~only;
+                return ~skip;
             }
 
             GameObject wanderer = null;
@@ -641,8 +656,17 @@ namespace Orthea.Areas.Editor
             {
                 // Blender's threshold is before exposure; ours is after it
                 post.bloomThreshold = (float)bloom["threshold"] * Mathf.Pow(2f, post.exposure);
-                post.bloomIntensity = (float)bloom["strength"] * 1.5f;
+                post.bloomIntensity = (float)bloom["strength"];
             }
+            // Under deferred shading Unity's fog leaves everything solid untouched: the scene's haze is laid
+            // over the solid things by this, with the Blender haze volume's own numbers.
+            var fog = layout["fog"];
+            var haze = camGo.AddComponent<OrtheaHaze>();
+            haze.shader = Shader.Find("Hidden/Orthea/Haze");
+            haze.color = V3(fog["color"]);
+            haze.density = V3(fog["density"]);
+            haze.foot = (float)fog["foot"];
+            haze.top = (float)fog["top"];
             showcase.viewCamera = cam;
 
             // start the follow camera exactly where the Blender camera was
@@ -677,8 +701,7 @@ namespace Orthea.Areas.Editor
                 var light = go.AddComponent<Light>();
                 light.color = Linear(l["color"]).gamma;
                 light.intensity = (float)l["intensity"];
-                var only = LinkMask(l["only"]);
-                light.cullingMask = (only != 0 ? only : ~0) & ~LinkMask(l["skip"]);
+                light.cullingMask = LampMask(l);
                 if ((string)l["kind"] == "directional")
                 {
                     light.type = LightType.Directional;
@@ -732,11 +755,12 @@ namespace Orthea.Areas.Editor
             RenderSettings.skybox = null;
             RenderSettings.sun = GameObject.Find("Moonlight")?.GetComponent<Light>();
             CrestRiver.Build(root.transform, riverWater, cam, RenderSettings.sun, layout);
-            var fog = layout["fog"];
+            // Unity's own fog is for what the haze pass does not reach: the water, the mist and the snowfall.
+            // It has one thickness for all colours and all heights: the haze's near the ground.
             RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogMode = FogMode.Exponential;
             RenderSettings.fogColor = ToGamma(Linear(fog["color"]));
-            RenderSettings.fogDensity = (float)fog["density"];
+            RenderSettings.fogDensity = (haze.density.x + haze.density.y + haze.density.z) / 3f;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
 
             var probeGo = new GameObject("Reflection Probe");
@@ -842,18 +866,23 @@ namespace Orthea.Areas.Editor
         /// </summary>
         private static void Mist(Transform parent, string name, Material material, Vector3 center, Vector3 size, float strength)
         {
-            var ps = NewSystem(parent, name, material, center);
+            // The mist lies low over the water: the Blender volume is thickest at its foot and gone at its
+            // top, size.y above. So the puffs are wide and low and stay level, and they start in the lower
+            // part of the box. Round puffs as wide as these stood five metres tall and hid the far bank.
+            var ps = NewSystem(parent, name, material, center + Vector3.down * (size.y * 0.2f));
             var main = ps.main;
             main.startLifetime = 18f;
             main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(5f, 11f);
-            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startSize3D = true;
+            main.startSizeX = new ParticleSystem.MinMaxCurve(5f, 11f);
+            main.startSizeY = new ParticleSystem.MinMaxCurve(size.y * 0.55f, size.y * 0.85f);
+            main.startSizeZ = 1f;
             main.maxParticles = 600;
             var emission = ps.emission;
             emission.rateOverTime = 22f * strength * (size.x * size.z) / (58f * 22f);
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(size.x, size.y * 0.6f, size.z);
+            shape.scale = new Vector3(size.x, size.y * 0.3f, size.z);
             var vel = ps.velocityOverLifetime;
             vel.enabled = true;
             vel.space = ParticleSystemSimulationSpace.World;

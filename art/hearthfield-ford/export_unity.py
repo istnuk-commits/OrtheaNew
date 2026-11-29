@@ -378,6 +378,24 @@ def export_lights(tex_dir):
     return lights, cookies
 
 
+def haze_layout():
+    """The distance haze for the Unity camera (Scripts/OrtheaHaze.cs), read off the Blender scene's haze
+    volume. The volume scatters the dusk ambient and swallows nothing, so whatever is seen through enough of it
+    takes the ambient's colour. How much it dims each colour per metre is its density times its scatter
+    colour, at half strength for the noise that breaks it up (the noise averages one half), and it thins out
+    evenly from the foot of the box to the top of its fade."""
+    ob = bpy.data.objects["DistanceHaze"]
+    nodes = ob.active_material.node_tree.nodes
+    scatter = next(n for n in nodes if n.bl_idname == "ShaderNodeVolumeScatter").inputs["Color"].default_value
+    fade = next(n for n in nodes if n.bl_idname == "ShaderNodeMapRange")
+    # the fade is set in the box's own coordinates, which run from -0.5 to 0.5
+    foot = ob.location.z + ob.scale.z * fade.inputs["From Min"].default_value
+    top = ob.location.z + ob.scale.z * fade.inputs["From Max"].default_value
+    return dict(color=[round(c * AMBIENT_STRENGTH, 5) for c in AMBIENT],
+                density=[round(HAZE_DENSITY * 0.5 * c, 7) for c in scatter[:3]],
+                foot=round(foot, 3), top=round(top, 3))
+
+
 def used_textures(materials):
     """The textures the Unity scene refers to: the maps of every material that is on a model, and the sky."""
     names = {"sky_pano.png"}
@@ -467,9 +485,8 @@ def main():
         exposure=SCENE.view_settings.exposure,
         white_level=list(SCENE.view_settings.curve_mapping.white_level),
         sky_strength=SCENE.world.node_tree.nodes["Background"].inputs["Strength"].default_value,
-        # all values are linear and before exposure, like the Blender render; Unity applies the same exposure.
-        # The fog is as thick as the haze in the Blender scene, in the colour the dusk sky gives that haze.
-        fog=dict(color=[0.2, 0.15, 0.3], density=HAZE_DENSITY),
+        # all values are linear and before exposure, like the Blender render; Unity applies the same exposure
+        fog=haze_layout(),
         ambient=dict(sky=[c * AMBIENT_STRENGTH for c in AMBIENT], equator=[c * AMBIENT_STRENGTH * 0.8 for c in AMBIENT],
                      ground=[c * AMBIENT_STRENGTH * 0.35 for c in AMBIENT]),
         bloom=dict(threshold=BLOOM_THRESHOLD, strength=BLOOM_STRENGTH),
