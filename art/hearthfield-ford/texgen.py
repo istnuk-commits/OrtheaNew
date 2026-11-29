@@ -370,7 +370,7 @@ def sky():
     c = lerp(hor, mid, smooth(t, 0.0, 0.18))
     c = lerp(c, zen, smooth(t, 0.15, 0.75))
     c = lerp(c, srgb("7a4a63"), glow2 * 0.55)
-    c = lerp(c, srgb("f07a36"), np.clip(glow * 2.8, 0, 1))
+    c = lerp(c, srgb("f08a5e"), np.clip(glow * 3.4, 0, 1))
     c = lerp(c, srgb("ffb565"), np.clip(glow * 2.0 - 1.0, 0, 1))
     # streaky clouds
     cl = fbm(512, 1024, 2.3, 131, lo=2, aniso=(0.25, 1.0))

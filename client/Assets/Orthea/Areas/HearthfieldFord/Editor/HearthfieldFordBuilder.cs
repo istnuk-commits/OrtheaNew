@@ -357,6 +357,7 @@ namespace Orthea.Areas.Editor
             }
 
             GameObject wanderer = null;
+            GameObject riverWater = null;
             foreach (var o in (JArray)layout["objects"])
             {
                 var meshName = (string)o["mesh"];
@@ -378,6 +379,7 @@ namespace Orthea.Areas.Editor
                 mr.sharedMaterials = meshMaterials.TryGetValue(meshName, out var mats) ? mats : new[] { materials.Values.First() };
                 if (meshName == "RiverWater")
                 {
+                    riverWater = go;
                     mr.shadowCastingMode = ShadowCastingMode.Off;
                     showcase.water = mr.sharedMaterial;
                 }
@@ -525,6 +527,7 @@ namespace Orthea.Areas.Editor
             RenderSettings.ambientIntensity = 1f;
             RenderSettings.skybox = null;
             RenderSettings.sun = GameObject.Find("Moonlight")?.GetComponent<Light>();
+            CrestRiver.Build(root.transform, riverWater, cam, RenderSettings.sun, layout);
             var fog = layout["fog"];
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;

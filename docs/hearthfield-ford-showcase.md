@@ -42,6 +42,7 @@ The first frame shows the same view as the reference shot: the wanderer looking 
 - **The Orthea menu is missing:** there is a script error. Open **Window → General → Console**, copy the first red line and send it to Claude.
 - **Everything is pink:** a shader failed to load. Use **Orthea → Build Hearthfield Ford scene** once. If it stays pink, send Claude the first red line from the Console.
 - **The picture looks washed out or too bright:** check **Edit → Project Settings → Player → Other Settings → Color Space**. It should say **Linear**.
+- **The river is missing or looks like flat blue glass:** the river uses Crest water (in `Assets/Crest`). If the Console shows red lines that mention Crest, send Claude the first one. To go back to the plain river for now, delete the **Crest River** object in the Hierarchy and enable the **RiverWater** object's Mesh Renderer.
 - **You want to start fresh:** delete `Assets/Orthea/Areas/HearthfieldFord/HearthfieldFord.unity` in the Project window, then use **Orthea → Build Hearthfield Ford scene**.
 
 ## How it is made (for developers)
@@ -49,6 +50,8 @@ The first frame shows the same view as the reference shot: the wanderer looking 
 - `art/hearthfield-ford/texgen.py` paints every texture with code (snow, logs, bark, stone, ice, spruce, runes, the dusk sky).
 - `art/hearthfield-ford/build_scene.py` builds the whole place in Blender and can render it with Cycles.
 - `art/hearthfield-ford/export_unity.py` writes the meshes (`.omesh`), textures and `hearthfield_ford.json` into `client/Assets/Orthea/Areas/HearthfieldFord/`.
+- Some textures (log walls, granite, snow, bark, snowy roofs) were painted by the Astra image model; see `art/hearthfield-ford/astra/README.md`.
+- The river surface is [Crest](https://github.com/wave-harmonic/crest) 4.23 for the built-in render pipeline (MIT licence), copied into `client/Assets/Crest`. `Editor/CrestRiver.cs` sets it up: Crest normally draws an endless sea, so it clips the water to the river mesh, keeps the waves small and points them downstream, and adds a depth cache so the shallows and shore foam read correctly.
 - In Unity, `Editor/OMeshImporter.cs` imports the meshes, and `Editor/HearthfieldFordBuilder.cs` builds the scene: materials, lights, fog, sky dome, snowfall, river mist, chimney smoke, the camera and its post effects.
 - `Scripts/AreaShowcase.cs` is the walk-around controller. The scene's root object is named **Orthea Showcase**, which tells the normal client to stay out of it.
 - The showcase uses Unity's built-in render pipeline, like the rest of the project today. Moving to URP later only needs new materials and post effects. The meshes and textures stay the same.

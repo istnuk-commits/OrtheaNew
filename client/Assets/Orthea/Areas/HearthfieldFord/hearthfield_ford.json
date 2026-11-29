@@ -20622,9 +20622,9 @@
    "albedo": "astra_snow_albedo.png",
    "normal": "astra_snow_normal.png",
    "tint": [
-    0.038,
-    0.06,
-    0.2
+    0.03,
+    0.058,
+    0.21
    ],
    "rough": 0.6,
    "metal": 0.0,
@@ -20639,9 +20639,9 @@
    "albedo": "astra_snow_albedo.png",
    "normal": "astra_snow_normal.png",
    "tint": [
+    0.125,
     0.1,
-    0.095,
-    0.14
+    0.15
    ],
    "rough": 0.6,
    "metal": 0.0,
@@ -20704,14 +20704,14 @@
   },
   {
    "name": "RoofThatch",
-   "albedo": "roof_albedo.png",
-   "normal": "roof_normal.png",
+   "albedo": "astra_roofsnow_albedo.png",
+   "normal": "astra_roofsnow_normal.png",
    "tint": [
-    1,
-    1,
-    1
+    0.14412847085805777,
+    0.18782077230067787,
+    0.3712376804741491
    ],
-   "rough": 0.85,
+   "rough": 0.7,
    "metal": 0.0,
    "normal_strength": 1.0,
    "emission": [],
@@ -20809,9 +20809,9 @@
    "albedo": "astra_granite_albedo.png",
    "normal": "astra_granite_normal.png",
    "tint": [
-    0.027320891639074894,
-    0.0295568344378088,
-    0.03688945040110004
+    0.026,
+    0.019,
+    0.016
    ],
    "rough": 0.85,
    "metal": 0.0,
@@ -20844,9 +20844,9 @@
    "albedo": "wool_albedo.png",
    "normal": "wool_normal.png",
    "tint": [
-    0.003676507324047436,
-    0.003676507324047436,
-    0.004024717018496307
+    0.010329823029626936,
+    0.011612245179743885,
+    0.017641954488384078
    ],
    "rough": 0.95,
    "metal": 0.0,
@@ -20963,9 +20963,9 @@
    "albedo": "ice_albedo.png",
    "normal": "ice_normal.png",
    "tint": [
-    0.33245153634617935,
-    0.5520114015120001,
-    0.7156935005064807
+    0.21223075741405523,
+    0.38132601143253014,
+    0.5271151257058131
    ],
    "rough": 0.12,
    "metal": 0.0,
@@ -20975,7 +20975,7 @@
     0.7454042095403874,
     1.0
    ],
-   "emission_strength": 0.14,
+   "emission_strength": 0.08,
    "alpha": false,
    "transmission": 0.9
   },
@@ -21010,10 +21010,10 @@
    "normal_strength": 0.35,
    "emission": [
     0.011612245179743885,
-    0.05448027644244237,
-    0.08437621154414882
+    0.04518620438567554,
+    0.11697066775851084
    ],
-   "emission_strength": 0.6,
+   "emission_strength": 1.1,
    "alpha": false,
    "transmission": 0.0
   },
@@ -21176,11 +21176,11 @@
  ],
  "exposure": -1.75,
  "white_level": [
-  1.600000023841858,
+  1.6200000047683716,
   1.100000023841858,
-  0.8399999737739563
+  0.800000011920929
  ],
- "sky_strength": 1.649999976158142,
+ "sky_strength": 1.9500000476837158,
  "fog": {
   "color": [
    0.2,

@@ -10,4 +10,6 @@ These textures were generated with the Astra image model (GPT-6.2 Astra in ChatG
 | `astra_granite_*` | Nordic granite with moss and lichen | `Stone`, `RuneStone`, `WetStone` |
 | `astra_snow_*` | trampled snow with drifts and boot prints | `Snow`, `SnowVillage`, `SnowCap` |
 | `astra_bark_*` | rough spruce bark | `Bark` (bridge logs, posts), `Firewood` |
+| `astra_roofsnow_*` | the snow layer of a snowy shingle roof | `RoofThatch` (house roofs) |
+| `src_roof_eave.png` | the snowy roof eave the roof snow was cut from | not used directly |
 | `src_logwall_*` | the full log-wall image the log course was cut from | not used directly |

@@ -135,16 +135,16 @@ M = {}
 
 
 def build_materials():
-    M["snow"] = material("Snow", "astra_snow_albedo.png", "astra_snow_normal.png", tint=(0.038, 0.06, 0.2), rough=0.6,
+    M["snow"] = material("Snow", "astra_snow_albedo.png", "astra_snow_normal.png", tint=(0.03, 0.058, 0.21), rough=0.6,
                          normal_strength=0.6, rough_map=None, spec=0.35)
-    M["snowfar"] = material("SnowVillage", "astra_snow_albedo.png", "astra_snow_normal.png", tint=(0.1, 0.095, 0.14),
+    M["snowfar"] = material("SnowVillage", "astra_snow_albedo.png", "astra_snow_normal.png", tint=(0.125, 0.1, 0.15),
                             rough=0.6, normal_strength=0.6, spec=0.35)
     M["snowcap"] = material("SnowCap", "astra_snow_albedo.png", "astra_snow_normal.png", tint=lin("5a6a9a"), rough=0.55,
                             normal_strength=0.4, spec=0.35)
     M["logwall"] = material("TarredLog", "astra_log_albedo.png", "astra_log_normal.png", tint=(0.42, 0.36, 0.3), rough=0.8,
                             normal_strength=1.0)
     M["logend"] = material("LogEnd", "endgrain_albedo.png", None, tint=lin("7a6a5c"), rough=0.85)
-    M["roof"] = material("RoofThatch", "roof_albedo.png", "roof_normal.png", tint=(1, 1, 1), rough=0.85,
+    M["roof"] = material("RoofThatch", "astra_roofsnow_albedo.png", "astra_roofsnow_normal.png", tint=lin("6a78a4"), rough=0.7,
                          normal_strength=1.0)
     M["bark"] = material("Bark", "astra_bark_albedo.png", "astra_bark_normal.png", tint=(0.53, 0.46, 0.35), rough=0.9)
     M["firewood"] = material("Firewood", "astra_bark_albedo.png", "astra_bark_normal.png", tint=(0.28, 0.21, 0.14), rough=0.9)
@@ -152,22 +152,22 @@ def build_materials():
     M["darkwood"] = material("DarkWood", "planks_albedo.png", "planks_normal.png", tint=lin("5e4c3e"), rough=0.8)
     M["stone"] = material("Stone", "astra_granite_albedo.png", "astra_granite_normal.png", tint=lin("a5a39d"), rough=0.85,
                           normal_strength=1.2)
-    M["runestone"] = material("RuneStone", "astra_granite_albedo.png", "astra_granite_normal.png", tint=lin("2e3036"), rough=0.85,
+    M["runestone"] = material("RuneStone", "astra_granite_albedo.png", "astra_granite_normal.png", tint=(0.026, 0.019, 0.016), rough=0.85,
                               normal_strength=1.4)
     M["wetstone"] = material("WetStone", "astra_granite_albedo.png", "astra_granite_normal.png", tint=lin("4a5262"), rough=0.35,
                              normal_strength=1.0)
-    M["wool"] = material("CloakWool", "wool_albedo.png", "wool_normal.png", tint=lin("0c0c0d"), rough=0.95, spec=0.04)
+    M["wool"] = material("CloakWool", "wool_albedo.png", "wool_normal.png", tint=lin("1a1c24"), rough=0.95, spec=0.04)
     M["fur"] = material("FurTrim", "fur_albedo.png", "fur_normal.png", tint=(0.12, 0.11, 0.1), rough=1.0, spec=0.05)
     M["leather"] = material("Leather", "wool_albedo.png", "wool_normal.png", tint=lin("2a1d15"), rough=0.6, spec=0.2)
     M["skin"] = material("Skin", None, None, tint=lin("3a2c24"), rough=0.6, spec=0.1)
     M["hair"] = material("Hair", "fur_albedo.png", None, tint=lin("0e0c0b"), rough=0.7, spec=0.04)
     M["iron"] = material("Iron", None, None, tint=lin("2a2a2c"), rough=0.45, metal=1.0)
     M["steel"] = material("Steel", None, None, tint=lin("b9bec4"), rough=0.22, metal=1.0)
-    M["ice"] = material("Ice", "ice_albedo.png", "ice_normal.png", tint=lin("9cc4dc"), rough=0.12,
-                        transmission=0.9, ior=1.31, normal_strength=0.8, emission=lin("8fe0ff"), emission_strength=0.14)
+    M["ice"] = material("Ice", "ice_albedo.png", "ice_normal.png", tint=lin("7fa6c0"), rough=0.12,
+                        transmission=0.9, ior=1.31, normal_strength=0.8, emission=lin("8fe0ff"), emission_strength=0.08)
     M["iceshelf"] = material("IceShelf", "ice_albedo.png", "ice_normal.png", tint=lin("2c4a5c"), rough=0.15,
                              transmission=0.5, ior=1.31, normal_strength=0.8)
-    M["water"] = material("RiverWater", None, "water_normal.png", tint=lin("1c3040"), rough=0.04, spec=0.8, emission=lin("1c4252"), emission_strength=0.6,
+    M["water"] = material("RiverWater", None, "water_normal.png", tint=lin("1c3040"), rough=0.04, spec=0.8, emission=lin("1c3c60"), emission_strength=1.1,
                           normal_strength=0.35)
     M["window"] = material("WindowGlow", "window_albedo.png", None, tint=(1, 1, 1), rough=0.4,
                            emission=lin("ffb35c"), emission_strength=45.0)
@@ -741,7 +741,7 @@ def build_bridge():
         d = Vector((math.cos(ang), math.sin(ang), 0)) * L / 2
         wreck.append(((cx - d.x, cy - d.y, rng.uniform(-0.3, 0.2)), (cx + d.x, cy + d.y, dz)))
     for i, (p0, p1) in enumerate(wreck):
-        b.cylinder(p0, p1, rng.uniform(0.16, 0.25), segs=10, side=M["bark"], cap=M["logend"], tile=0.8, jitter=0.12,
+        b.cylinder(p0, p1, rng.uniform(0.1, 0.16), segs=10, side=M["bark"], cap=M["logend"], tile=0.8, jitter=0.12,
                    seed=300 + i)
         mid = (Vector(p0) + Vector(p1)) / 2
         if mid.z > 0.1:
@@ -1592,7 +1592,7 @@ def setup_world():
     nt.links.new(tc.outputs["Generated"], mp.inputs["Vector"])
     nt.links.new(mp.outputs["Vector"], env.inputs["Vector"])
     nt.links.new(env.outputs["Color"], bg.inputs["Color"])
-    bg.inputs["Strength"].default_value = 1.65
+    bg.inputs["Strength"].default_value = 1.95
     # the camera sees the painted sky; everything else is lit by a cold blue dusk ambient
     amb = nt.nodes.new("ShaderNodeBackground")
     amb.inputs["Color"].default_value = (*AMBIENT, 1)
@@ -1688,7 +1688,7 @@ def setup_render():
     SCENE.view_settings.look = "None"
     SCENE.view_settings.exposure = -1.75
     SCENE.view_settings.use_curve_mapping = True
-    SCENE.view_settings.curve_mapping.white_level = (1.6, 1.1, 0.84)
+    SCENE.view_settings.curve_mapping.white_level = (1.62, 1.1, 0.8)
     setup_bloom()
 
 
