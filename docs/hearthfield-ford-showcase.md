@@ -13,7 +13,7 @@ Follow steps 1 to 3 of [getting-started.md](getting-started.md): install Unity H
 ## 2. Open the project
 
 1. In Unity Hub, click the project to open it.
-2. **The first open after this update takes longer than usual, about 5 to 10 minutes.** Unity imports about 60 MB of textures and models.
+2. **The first open after this update takes longer than usual, about 5 to 10 minutes.** Unity imports about 80 MB of textures and models.
 3. Unity may show a small window saying it is switching the project to **Linear colour space**. That's expected. Let it finish.
 4. When importing is done, Unity builds the showcase scene by itself and opens it. You will see the village in the **Scene** view.
 

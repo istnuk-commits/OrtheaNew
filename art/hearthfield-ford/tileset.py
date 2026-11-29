@@ -16,7 +16,8 @@ band, so the ring does not show as a frame.
 
 Versions are cut from the paintings in astra/ (see astra/README.md). Dropping another
 painting into astra/src/ (snow_c.png, logwall_b.png ...) adds versions without any code
-change: the sheet grows, and tilesets.json tells Blender and Unity its new layout.
+change: the sheet grows, and tilesets.json tells Blender and Unity its new layout. A sheet
+holds at most 16 versions; build() says so when it has to leave some out.
 
 Writes into <out_dir>:
   tiles_<family>_albedo.png, tiles_<family>_normal.png   the sheets (OpenGL normals, +Y up)
@@ -363,6 +364,9 @@ def fill_sheet(fam, versions):
     """Picks the sheet layout and fills spare places with mirrored copies (or repeats)."""
     cols, rows = next((g for g in GRIDS if g[0] * g[1] >= max(len(versions), fam["fill"])), GRIDS[-1])
     places = cols * rows
+    if len(versions) > places:
+        print("tiles_%s: %d versions were cut, but the largest sheet holds %d: the last %d are left out"
+              % (fam["name"], len(versions), places, len(versions) - places))
     versions = versions[:places]
     base = len(versions)
     flips = fam.get("flips", "")

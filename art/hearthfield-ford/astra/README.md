@@ -14,7 +14,7 @@ One tile repeated over a snowfield or a wall shows: the same boot prints or the 
 | `granite_*.png`, `bark_*.png` | 4 versions each, plus mirrored copies while a sheet has room |
 | `logwall_*.png` | one long version per log course (6 in the first painting) |
 
-To add versions, save another 1024 x 1024 painting of the same kind here as the next letter (`snow_c.png`, `logwall_b.png`), then run `python3 texgen.py textures` and `export_unity.py`. Nothing else needs changing: the sheet grows and `tilesets.json` tells Blender and Unity its new layout. `python3 tileset.py <folder> --check <folder>` writes test pictures of the mixed tiles and prints how well the borders fit.
+To add versions, save another 1024 x 1024 painting of the same kind in `src/` as the next letter (`snow_c.png`, `logwall_b.png`), then run `python3 texgen.py textures` and `export_unity.py`. Nothing else needs changing: the sheet grows and `tilesets.json` tells Blender and Unity its new layout. A sheet holds at most 16 versions, and `tileset.py` prints a line when it has to leave some out. `python3 tileset.py <folder> --check <folder>` writes test pictures of the mixed tiles and prints how well the borders fit.
 
 The `astra_*` textures stay as the plain version: a few materials still use them directly (the rune stone), `tileset.py` matches the versions to their colour, and `build_scene.py --plain-tiles` renders with them for comparison.
 
@@ -25,7 +25,7 @@ The paintings in `src/` were put together from four screen captures each. A few 
 | File | Prompt subject | Used by |
 |---|---|---|
 | `astra_log_*` | one course of a weathered log-cabin wall, turned so the grain runs along the log | `TarredLog` (house walls) |
-| `astra_granite_*` | Nordic granite with moss and lichen | `Stone`, `RuneStone`, `WetStone` |
+| `astra_granite_*` | Nordic granite with moss and lichen | `Stone`, `RuneStone`, `WetStone`, `WallStone` |
 | `astra_snow_*` | trampled snow with drifts and boot prints | `Snow`, `SnowVillage`, `SnowCap` |
 | `astra_bark_*` | rough spruce bark | `Bark` (bridge logs, posts), `Firewood` |
 | `astra_roofsnow_*` | the snow layer of a snowy shingle roof | `RoofThatch` (house roofs) |

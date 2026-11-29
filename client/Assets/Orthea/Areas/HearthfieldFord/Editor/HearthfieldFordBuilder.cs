@@ -30,19 +30,28 @@ namespace Orthea.Areas.Editor
         private const string TexturesDir = Root + "/Textures";
         private const string MeshesDir = Root + "/Meshes";
         private const string AutoBuildKey = "Orthea.HearthfieldFord.AutoBuilt";
-        // the stamp of the export the scene was built from (kept with the project's user settings, not in git)
-        private const string BuiltFromKey = "Orthea.HearthfieldFord.BuiltFrom";
+        // the stamp of the export the scene was built from: a plain file in the project's UserSettings folder
+        // (not in git), because it is on disk at once and so survives Unity closing badly
+        private const string BuiltFromFile = "UserSettings/Orthea.HearthfieldFord.BuiltFrom.txt";
         // the stamp this Unity session has already asked about, so the question comes once
         private const string AskedKey = "Orthea.HearthfieldFord.AskedAbout";
         // raise this when a change to the builder itself should rebuild scenes that were built before it
         private const string BuilderVersion = "2";
         private const string TileShaderName = "Orthea/TileVariants";
+        internal const string TileShaderPath = Root + "/Shaders/TileVariants.shader";
 
         private static int _autoBuildTries;
+        // textures, meshes and shaders that Unity could not hand over during the build that is running
+        private static int _missing;
 
         static HearthfieldFordBuilder()
         {
             EditorApplication.delayCall += AutoBuildOnce;
+            // files that arrived while the game was playing are asked about when Play stops
+            EditorApplication.playModeStateChanged += state =>
+            {
+                if (state == PlayModeStateChange.EnteredEditMode) EditorApplication.delayCall += LayoutChanged;
+            };
         }
 
         /// <summary>Called when hearthfield_ford.json changes while Unity is open.</summary>
@@ -52,10 +61,41 @@ namespace Orthea.Areas.Editor
             AutoBuildOnce();
         }
 
-        /// <summary>The stamp of the exported files, together with this builder's version.</summary>
+        /// <summary>
+        /// The stamp of the exported files, together with this builder's version and the text of the tile
+        /// shader, which is not among the exported files but changes how the scene looks.
+        /// </summary>
         private static string Stamp(JObject layout)
         {
-            return ((string)layout["stamp"] ?? "") + "/" + BuilderVersion;
+            var shader = File.Exists(TileShaderPath) ? Hash128.Compute(File.ReadAllText(TileShaderPath)).ToString() : "";
+            return ((string)layout["stamp"] ?? "") + "/" + BuilderVersion + "/" + shader;
+        }
+
+        private static string BuiltFrom()
+        {
+            try
+            {
+                return File.ReadAllText(BuiltFromFile).Trim();
+            }
+            catch (System.Exception)
+            {
+                return null;      // never built on this computer
+            }
+        }
+
+        private static void SetBuiltFrom(string stamp)
+        {
+            Directory.CreateDirectory("UserSettings");
+            File.WriteAllText(BuiltFromFile, stamp);
+        }
+
+        /// <summary>The scene cannot be saved or opened while the game is playing: say so instead of failing.</summary>
+        private static bool StopPlayFirst()
+        {
+            if (!EditorApplication.isPlayingOrWillChangePlaymode) return false;
+            EditorUtility.DisplayDialog("Hearthfield Ford",
+                "Stop Play first (click the Play button again), then choose this menu item again.", "OK");
+            return true;
         }
 
         private static string StampOnDisk()
@@ -81,7 +121,7 @@ namespace Orthea.Areas.Editor
             {
                 // nothing to do while the scene was built from the files that are on disk now
                 stamp = StampOnDisk();
-                if (stamp == null || stamp == EditorUserSettings.GetConfigValue(BuiltFromKey) ||
+                if (stamp == null || stamp == BuiltFrom() ||
                     stamp == SessionState.GetString(AskedKey, "")) return;
             }
             if (EditorApplication.isCompiling || EditorApplication.isUpdating ||
@@ -110,6 +150,7 @@ namespace Orthea.Areas.Editor
         [MenuItem("Orthea/Open Hearthfield Ford scene", priority = 1)]
         public static void Open()
         {
+            if (StopPlayFirst()) return;
             if (!File.Exists(ScenePath))
             {
                 Build();
@@ -122,6 +163,7 @@ namespace Orthea.Areas.Editor
         [MenuItem("Orthea/Build Hearthfield Ford scene", priority = 2)]
         public static void Build()
         {
+            if (StopPlayFirst()) return;
             if (!File.Exists(LayoutPath))
             {
                 EditorUtility.DisplayDialog("Hearthfield Ford", "Missing " + LayoutPath +
@@ -132,6 +174,9 @@ namespace Orthea.Areas.Editor
 
             try
             {
+                // the stamp is read from the files on disk, so Unity must have imported those same files first
+                AssetDatabase.Refresh();
+                _missing = 0;
                 EditorUtility.DisplayProgressBar("Hearthfield Ford", "Project settings", 0.05f);
                 ConfigureProject();
                 EditorUtility.DisplayProgressBar("Hearthfield Ford", "Textures", 0.15f);
@@ -141,7 +186,11 @@ namespace Orthea.Areas.Editor
                 var materials = BuildMaterials(layout);
                 EditorUtility.DisplayProgressBar("Hearthfield Ford", "Scene", 0.55f);
                 BuildScene(layout, materials);
-                EditorUserSettings.SetConfigValue(BuiltFromKey, Stamp(layout));
+                // a scene with holes in it is not "built from these files": leave the stamp, so the question comes again
+                if (_missing == 0) SetBuiltFrom(Stamp(layout));
+                else
+                    Debug.LogWarning("Hearthfield Ford: " + _missing + " textures, models or shaders were not ready, so " +
+                                     "parts of the scene are missing. Choose Orthea > Build Hearthfield Ford scene again.");
             }
             finally
             {
@@ -195,7 +244,8 @@ namespace Orthea.Areas.Editor
                 }
                 else
                 {
-                    Set(ti.maxTextureSize, 2048, v => ti.maxTextureSize = v);
+                    // a sheet of tile versions can be 4096 on its long side (16 log courses of 256 x 1024)
+                    Set(ti.maxTextureSize, name.StartsWith("tiles_") ? 4096 : 2048, v => ti.maxTextureSize = v);
                     Set(ti.wrapMode, name == "puff" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat, v => ti.wrapMode = v);
                 }
                 if (name.StartsWith("spruce") || name == "puff")
@@ -237,7 +287,9 @@ namespace Orthea.Areas.Editor
         private static Texture2D Tex(string file)
         {
             if (string.IsNullOrEmpty(file)) return null;
-            return AssetDatabase.LoadAssetAtPath<Texture2D>(TexturesDir + "/" + file);
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(TexturesDir + "/" + file);
+            if (tex == null) _missing++;
+            return tex;
         }
 
         private static Color Linear(JToken arr, float alpha = 1f)
@@ -275,6 +327,7 @@ namespace Orthea.Areas.Editor
         private static Shader TileShader()
         {
             var shader = Shader.Find(TileShaderName);
+            if (shader == null && File.Exists(TileShaderPath)) _missing++;      // on disk, but Unity has not imported it yet
             if (shader != null && shader.isSupported && !ShaderUtil.ShaderHasError(shader)) return shader;
             Debug.LogWarning("Hearthfield Ford: the shader " + TileShaderName +
                              (shader == null ? " was not found" : " does not work on this computer") +
@@ -460,6 +513,7 @@ namespace Orthea.Areas.Editor
                 if (mesh == null)
                 {
                     Debug.LogWarning($"Hearthfield Ford: mesh {meshName} is missing");
+                    _missing++;
                     continue;
                 }
                 var group = (string)o["group"];
@@ -795,7 +849,8 @@ namespace Orthea.Areas.Editor
     {
         private static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
         {
-            if (System.Array.IndexOf(imported, HearthfieldFordBuilder.LayoutPath) >= 0)
+            if (System.Array.IndexOf(imported, HearthfieldFordBuilder.LayoutPath) >= 0 ||
+                System.Array.IndexOf(imported, HearthfieldFordBuilder.TileShaderPath) >= 0)
                 EditorApplication.delayCall += HearthfieldFordBuilder.LayoutChanged;
         }
     }

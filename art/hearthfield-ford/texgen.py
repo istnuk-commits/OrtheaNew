@@ -478,4 +478,5 @@ if __name__ == "__main__":
             print("copied", f)
     # tile sheets: several versions of each tile that fit next to each other (see tileset.py)
     import tileset
-    tileset.build(OUT)
+    if not tileset.build(OUT):
+        sys.exit("a tile sheet failed its check: see the line marked CHECK above")
