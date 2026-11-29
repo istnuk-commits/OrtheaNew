@@ -11,14 +11,18 @@ One tile repeated over a snowfield or a wall shows: the same boot prints or the 
 | Painting in `src/` | Gives |
 |---|---|
 | `snow_*.png` | 4 snow versions each (its four quarters) |
-| `granite_*.png`, `bark_*.png` | 4 versions each, plus mirrored copies while a sheet has room |
-| `logwall_*.png` | one long version per log course (6 in the first painting) |
+| `granite_*.png`, `bark_*.png` | 4 versions each (two paintings of each: 8 versions) |
+| `logwall_*.png` | one long version per log course (6 in each of the two paintings), plus mirrored copies while the sheet has room |
 
 To add versions, save another 1024 x 1024 painting of the same kind in `src/` as the next letter (`snow_c.png`, `logwall_b.png`), then run `python3 texgen.py textures` and `export_unity.py`. Nothing else needs changing: the sheet grows and `tilesets.json` tells Blender and Unity its new layout. A sheet holds at most 16 versions, and `tileset.py` prints a line when it has to leave some out. `python3 tileset.py <folder> --check <folder>` writes test pictures of the mixed tiles and prints how well the borders fit.
 
 The `astra_*` textures stay as the plain version: a few materials still use them directly (the rune stone), `tileset.py` matches the versions to their colour, and `build_scene.py --plain-tiles` renders with them for comparison.
 
-The paintings in `src/` were put together from four screen captures each. A few pixels are missing where the captures meet (the middle column and row), which `tileset.py` keeps away from the tile borders.
+## The serpent on the rune stone
+
+`src/knotwork_a.png` is a different kind of painting: a height map of a carved serpent band (white is the serpent, black the ground between its coils), three times as tall as it is wide. `runes()` in `texgen.py` turns it into the stone's carving: a broad groove round the serpent's body, the ground cut back a little, and the dots along the body drilled deep. The band on the stone carries two serpents, the lower one mirrored. Blender cuts the carving into the stone with `runes_mask.png`; Unity draws it with `runes_detail_albedo.png` and `runes_detail_normal.png`.
+
+The paintings in `src/` were put together from four screen captures each (three for the serpent band). A few pixels are missing where the captures meet (the middle column and row), which `tileset.py` keeps away from the tile borders.
 
 ## The plain textures
 

@@ -16,6 +16,8 @@ namespace Orthea.Areas
         public Transform player;
         public Camera viewCamera;
         public Light lantern;
+        [Tooltip("The spot lights that carry the lantern's light out over the snow. They flicker with it.")]
+        public Light[] lanternFollowers;
         public Light[] windowLights;
         public Transform skyDome;
         public Transform snowfall;
@@ -41,6 +43,7 @@ namespace Orthea.Areas
         private CharacterController _controller;
         private float _verticalSpeed;
         private float _lanternBase;
+        private float[] _followerBase;
         private float[] _windowBase;
         private Vector2 _waterOffset;
 
@@ -51,6 +54,12 @@ namespace Orthea.Areas
                 _controller = player.GetComponent<CharacterController>();
             }
             if (lantern != null) _lanternBase = lantern.intensity;
+            if (lanternFollowers != null)
+            {
+                _followerBase = new float[lanternFollowers.Length];
+                for (var i = 0; i < lanternFollowers.Length; i++)
+                    _followerBase[i] = lanternFollowers[i] != null ? lanternFollowers[i].intensity : 0f;
+            }
             if (windowLights != null)
             {
                 _windowBase = new float[windowLights.Length];
@@ -130,7 +139,13 @@ namespace Orthea.Areas
             if (lantern != null)
             {
                 var n = Mathf.PerlinNoise(t * 5.3f, 0.37f) * 0.6f + Mathf.PerlinNoise(t * 17f, 3.1f) * 0.4f;
-                lantern.intensity = _lanternBase * (0.82f + 0.3f * n);
+                var flame = 0.82f + 0.3f * n;
+                lantern.intensity = _lanternBase * flame;
+                if (_followerBase != null)
+                {
+                    for (var i = 0; i < lanternFollowers.Length; i++)
+                        if (lanternFollowers[i] != null) lanternFollowers[i].intensity = _followerBase[i] * flame;
+                }
             }
             if (windowLights == null) return;
             for (var i = 0; i < windowLights.Length; i++)

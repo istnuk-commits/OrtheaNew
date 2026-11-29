@@ -4,7 +4,8 @@
 
 Writes into client/Assets/Orthea/Areas/HearthfieldFord/:
   Meshes/*.omesh        one binary mesh per unique Blender mesh (see OMeshImporter.cs)
-  Textures/*.png        the textures the materials use (not every texture texgen.py makes)
+  Textures/*.png        the textures the materials use (not every texture texgen.py makes),
+                        and one cookie_<lamp>.png per spot light: the shape of its light
   hearthfield_ford.json scene layout: objects, materials, lights, camera, effects, and a stamp
                         that changes whenever any of the above changes
 
@@ -18,6 +19,7 @@ import os
 import shutil
 import struct
 import sys
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -28,10 +30,16 @@ sys.argv = [sys.argv[0], "--textures", os.path.join(HERE, "textures")]
 exec(compile(open(os.path.join(HERE, "build_scene.py")).read(), os.path.join(HERE, "build_scene.py"), "exec"))
 
 import bpy  # noqa: E402
+import numpy as np  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 TWO_SIDED = {"SpruceNeedles", "SpruceSnow"}
 SKIP_COLLECTIONS = {"Atmosphere", "Lights", "TreeProtos"}
+# The foam sheet on the rapids is for the Blender picture: in Unity the river is Crest water, which moves
+# and makes its own foam, and a flat sheet would cut through its waves.
+SKIP_OBJECTS = {"RapidsFoam"}
+NO_COLLIDER = {"RiverWater", "IceShards"}
+COOKIE = 256            # a spot light's cookie is this many pixels square
 
 
 def u_vec(v):
@@ -43,27 +51,51 @@ def u_quat(q):
     return [round(-q.x, 6), round(-q.z, 6), round(-q.y, 6), round(q.w, 6)]
 
 
+def link_collections():
+    """The collections that only say which lamp lights what (Blender's light linking). They are not places
+    in the scene, so they do not count when an object is sorted into its group."""
+    names = set()
+    for ob in bpy.data.objects:
+        if ob.type == "LIGHT":
+            for c in (ob.light_linking.receiver_collection, ob.light_linking.blocker_collection):
+                if c is not None:
+                    names.add(c.name)
+    return names
+
+
+def exported(ob):
+    """Whether an object goes to Unity as a model."""
+    return (ob.type == "MESH" and ob.name not in SKIP_OBJECTS
+            and not {c.name for c in ob.users_collection} & SKIP_COLLECTIONS)
+
+
 def write_omesh(path, ob):
     dg = bpy.context.evaluated_depsgraph_get()
     ev = ob.evaluated_get(dg)
     me = ev.to_mesh()
     me.calc_loop_triangles()
     uvl = me.uv_layers.active.data if me.uv_layers.active else None
+    # a second UV set where the mesh has one: the rune stone's carving
+    others = [layer for layer in me.uv_layers if layer != me.uv_layers.active]
+    uvl2 = others[0].data if others else None
     normals = me.corner_normals
     mats = [m.name if m else "Default" for m in me.materials] or ["Default"]
     verts = {}
     pos = []
     nrm = []
     uvs = []
+    uvs2 = []
     subs = {i: [] for i in range(len(mats))}
 
     def vid(loop_index, flip=False):
         vi = me.loops[loop_index].vertex_index
         n = normals[loop_index].vector
         uv = uvl[loop_index].uv if uvl else (0.0, 0.0)
+        uv2 = uvl2[loop_index].uv if uvl2 else (0.0, 0.0)
         if flip:
             n = -n
-        key = (vi, round(n.x, 3), round(n.y, 3), round(n.z, 3), round(uv[0], 4), round(uv[1], 4))
+        key = (vi, round(n.x, 3), round(n.y, 3), round(n.z, 3), round(uv[0], 4), round(uv[1], 4),
+               round(uv2[0], 4), round(uv2[1], 4))
         idx = verts.get(key)
         if idx is None:
             idx = len(pos)
@@ -72,6 +104,7 @@ def write_omesh(path, ob):
             pos.append((co.x, co.z, co.y))
             nrm.append((n.x, n.z, n.y))
             uvs.append((uv[0], uv[1]))
+            uvs2.append((uv2[0], uv2[1]))
         return idx
 
     for tri in me.loop_triangles:
@@ -85,7 +118,8 @@ def write_omesh(path, ob):
     used = [(mats[i], subs[i]) for i in range(len(mats)) if subs[i]]
     with open(path, "wb") as fh:
         fh.write(b"OMSH")
-        fh.write(struct.pack("<III", 1, len(pos), len(used)))
+        # version 2 carries a second UV set after the first
+        fh.write(struct.pack("<III", 2 if uvl2 else 1, len(pos), len(used)))
         for name, idx in used:
             nb = name.encode("utf-8")
             fh.write(struct.pack("<H", len(nb)))
@@ -97,6 +131,9 @@ def write_omesh(path, ob):
             fh.write(struct.pack("<3f", *n))
         for t in uvs:
             fh.write(struct.pack("<2f", *t))
+        if uvl2:
+            for t in uvs2:
+                fh.write(struct.pack("<2f", *t))
         for _, idx in used:
             fh.write(struct.pack("<%dI" % len(idx), *idx))
     return len(pos), sum(len(i) for _, i in used) // 3, [n for n, _ in used]
@@ -153,11 +190,208 @@ def sky_dome(path, radius=950.0, seg_u=96, seg_v=48):
         fh.write(struct.pack("<%dI" % len(idx), *idx))
 
 
-def used_textures():
-    """The textures the Unity scene refers to: every material's maps, and the sky."""
+# ---------------------------------------------------------------- lights
+def smoothstep(a, b, x):
+    t = np.clip((np.asarray(x, float) - a) / (b - a), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def cycles_light(ob, d):
+    """What a Cycles lamp gives at d metres, counted the way a Unity light's intensity is (Unity's Standard
+    shader leaves out the 1/pi of the diffuse term). Includes the fades of limit_range() in build_scene.py."""
+    d = np.asarray(d, float)
+    e = ob.data.energy / (4.0 * math.pi ** 2 * d ** 2)
+    fade = ob.get("fade")
+    if fade:
+        r0, r1, n0, n1 = fade
+        e = e * (1.0 - smoothstep(r0, r1, d))
+        if n1 > n0:
+            e = e * smoothstep(n0, n1, d)
+    return e
+
+
+def unity_falloff(d, rng):
+    """How Unity's built-in point and spot lights fade with distance: 1 at the lamp, nothing at their range."""
+    r2 = (np.asarray(d, float) / rng) ** 2
+    return np.clip((1.0 - r2) / 0.36, 0.0, 1.0) / (1.0 + 25.0 * r2)
+
+
+def light_links(ob):
+    """Blender's light linking as two lists of object names: the things a lamp lights and nothing else, and
+    the things it leaves alone. Unity cannot keep one thing from casting a shadow in one lamp's light while
+    that lamp still lights it, so a thing that only casts no shadow here is left alone altogether there."""
+    only, skip = [], []
+    link = ob.light_linking
+    for coll, receives in ((link.receiver_collection, True), (link.blocker_collection, False)):
+        if coll is None:
+            continue
+        for member, item in zip(coll.objects, coll.collection_objects):
+            if item.light_linking.link_state == "EXCLUDE":
+                skip.append(member.name)
+            elif receives:
+                only.append(member.name)
+    return sorted(set(only)), sorted(set(skip))
+
+
+def first_hits(origin, dirs, skip=()):
+    """How far a lamp's light travels along each direction (Blender axes) before it meets one of the things
+    Unity gets; infinite where it meets none. The things in `skip` are left out."""
+    hidden = [ob for ob in bpy.data.objects
+              if ob.type == "MESH" and not ob.hide_viewport and (ob.name in skip or not exported(ob))]
+    for ob in hidden:
+        ob.hide_viewport = True
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    out = np.full(len(dirs), np.inf)
+    for i, d in enumerate(dirs):
+        hit, loc = SCENE.ray_cast(dg, origin, Vector(d))[:2]
+        if hit:
+            out[i] = (loc - origin).length
+    for ob in hidden:
+        ob.hide_viewport = False
+    bpy.context.view_layer.update()
+    return out
+
+
+def write_gray_png(path, rows):
+    """A greyscale picture from an array of bytes, first row at the top."""
+    h, w = rows.shape
+    raw = b"".join(b"\x00" + rows[y].tobytes() for y in range(h))
+
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xffffffff)
+
+    with open(path, "wb") as fh:
+        fh.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0))
+                 + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+
+def point_light(ob, skip):
+    """A point lamp as Unity's (intensity, range)."""
+    e = ob.data.energy
+    fade = ob.get("fade")
+    if not fade:
+        # match Cycles' inverse-square falloff at 2 m with Unity's built-in attenuation (1 / (1 + 25 d^2 / range^2))
+        rng = max(4.0, 0.3 * math.sqrt(e))
+        return e / (4 * math.pi ** 2 * 4.0) * (1 + 100.0 / rng ** 2), rng
+    # A lamp with a reach. Unity's falloff is flatter than the true one close to a lamp and steeper further
+    # out; with three quarters of the reach as Unity's range the two stay within about a third of each other
+    # from a hand's breadth out to where the light ends. The strength is the one that fits best over the
+    # things the lamp really shines on: 4000 rays, each standing for a patch that grows with its distance.
+    rng = 0.75 * fade[1]
+    k = np.arange(4000) + 0.5
+    z = 1.0 - 2.0 * k / 4000
+    az = k * math.pi * (3.0 - math.sqrt(5.0))
+    dirs = np.stack([np.sqrt(1.0 - z * z) * np.cos(az), np.sqrt(1.0 - z * z) * np.sin(az), z], -1)
+    dist = first_hits(ob.matrix_world.translation, dirs, skip)
+    d = dist[dist < fade[1]]
+    want, has, patch = cycles_light(ob, d), unity_falloff(d, rng), d ** 2
+    return float(((patch * np.sqrt(want * has)).sum() / max((patch * has).sum(), 1e-9)) ** 2), rng
+
+
+def spot_light(ob, only, skip, tex_dir, short=()):
+    """A spot lamp as Unity's (intensity, range, cone angle in degrees, cookie picture).
+
+    Unity draws a spot light as a strength that falls off with distance, times a picture laid across its
+    cone: the cookie. The cookie written here holds the lamp's cone as Cycles shades it and, for a lamp with
+    a reach, the difference between Unity's falloff and the lamp's own fades at the distance of whatever the
+    lamp shines on in each direction. So the pool of light on the snow comes out as in the Blender picture.
+
+    `short` lists point lamps at the same place as (lamp, Unity intensity, Unity range). Unity's falloff ends
+    such a lamp sooner than its own fade does, and what it loses that way is added to this cookie."""
+    L = ob.data
+    half = min(L.spot_size, math.radians(178.0)) / 2
+    origin = ob.matrix_world.translation
+    # the light's own axes in Unity's coordinates, as Quaternion.LookRotation(direction) makes them there
+    fwd = np.array(u_vec(ob.matrix_world.to_3x3() @ Vector((0, 0, -1))), float)
+    fwd /= np.linalg.norm(fwd)
+    right = np.cross((0.0, 1.0, 0.0), fwd)
+    right /= np.linalg.norm(right)
+    up = np.cross(fwd, right)
+    t = (np.arange(COOKIE) + 0.5) / COOKIE * 2.0 - 1.0
+    gx, gy = np.meshgrid(t, t)                      # gy runs from the bottom of the cookie to its top
+    dirs = fwd + math.tan(half) * (gx[..., None] * right + gy[..., None] * up)
+    dirs /= np.linalg.norm(dirs, axis=-1, keepdims=True)
+    c = math.cos(half)
+    cone = smoothstep(0.0, max((1.0 - c) * L.spot_blend, 1e-6), dirs @ fwd - c)
+    fade = ob.get("fade")
+    if fade and not only:
+        # Unity's own fade to nothing starts at four fifths of its range: by then this lamp has ended
+        rng = fade[1] / 0.8
+        dist = first_hits(origin, dirs.reshape(-1, 3)[:, [0, 2, 1]], skip).reshape(COOKIE, COOKIE)
+    else:
+        # a lamp for something that moves (or one without a reach): the cookie is the cone alone, and the
+        # strength is right at the distance of the thing it is for
+        if only:
+            target = bpy.data.objects[only[0]]
+            reach = (sum((target.matrix_world @ Vector(p) for p in target.bound_box), Vector()) / 8 - origin).length
+        else:
+            reach = float(ob.get("throw", 18.0))
+        rng = 2.5 * reach
+        dist = np.full((COOKIE, COOKIE), reach)
+    seen = np.isfinite(dist)
+    d = np.where(seen, dist, 1.0)
+    want = cycles_light(ob, d) * cone
+    for lamp, lamp_intensity, lamp_range in short:
+        lost = np.maximum(cycles_light(lamp, d) - lamp_intensity * unity_falloff(d, lamp_range), 0.0)
+        want = want + lost * np.minimum(cone * 4.0, 1.0)        # none of it at the very edge of the cone
+    ratio = np.where(seen, want / np.maximum(unity_falloff(d, rng), 1e-6), 0.0)
+    lit = ratio[ratio > 0]
+    # the odd pixel that asks for more than the rest (a twig close to the lamp) is cut off at white
+    intensity = float(np.percentile(lit, 99.5)) if lit.size else 0.0
+    cookie = np.clip(ratio / max(intensity, 1e-9), 0.0, 1.0)
+    cookie[0, :] = cookie[-1, :] = cookie[:, 0] = cookie[:, -1] = 0.0     # the picture clamps at its border
+    name = "cookie_%s.png" % ob.name
+    write_gray_png(os.path.join(tex_dir, name), np.round(cookie[::-1] * 255).astype(np.uint8))
+    return intensity, rng, math.degrees(2 * half), name
+
+
+def export_lights(tex_dir):
+    lights, cookies = [], []
+    # point lamps with a reach, by where they stand: (lamp, Unity intensity, Unity range)
+    reaching = {}
+    # the point lamps first, so a spot lamp at the same place knows what Unity makes of them
+    for ob in sorted(bpy.data.objects, key=lambda o: (o.type == "LIGHT" and o.data.type == "SPOT", o.name)):
+        if ob.type != "LIGHT":
+            continue
+        L = ob.data
+        place = tuple(round(v, 2) for v in ob.matrix_world.translation)
+        if L.type == "SUN":
+            d = ob.matrix_world.to_3x3() @ Vector((0, 0, -1))
+            # Cycles sun strength is irradiance; Unity's Standard shader leaves out the 1/pi of the diffuse term
+            lights.append(dict(name=ob.name, kind="directional", dir=u_vec(d), color=list(L.color),
+                               intensity=round(L.energy / math.pi, 4)))
+            continue
+        only, skip = light_links(ob)
+        light = dict(name=ob.name, pos=u_vec(ob.matrix_world.translation), color=list(L.color), only=only, skip=skip)
+        if ob.get("with"):
+            light["with"] = ob["with"]      # it flickers together with that lamp
+        if L.type == "SPOT":
+            # the first spot lamp at a place makes up for the point lamps there
+            short = reaching.pop(place, ()) if ob.get("fade") and not only else ()
+            intensity, rng, angle, cookie = spot_light(ob, only, skip, tex_dir, short)
+            cookies.append(cookie)
+            light.update(kind="spot", dir=u_vec(ob.matrix_world.to_3x3() @ Vector((0, 0, -1))), angle=round(angle, 2),
+                         cookie=cookie, shadows=bool(ob.get("fade")) and not only)
+        else:
+            intensity, rng = point_light(ob, skip)
+            light.update(kind="point", shadows=ob.name == "LanternLight")
+            if ob.get("fade"):
+                reaching.setdefault(place, []).append((ob, intensity, rng))
+        light.update(intensity=round(intensity, 3), range=round(rng, 2))
+        lights.append(light)
+        if ob.get("fade") or L.type == "SPOT":
+            print("light %-14s %-5s intensity %7.2f range %5.2f  only %s  skip %s" % (
+                ob.name, light["kind"], intensity, rng, only, skip))
+    return lights, cookies
+
+
+def used_textures(materials):
+    """The textures the Unity scene refers to: the maps of every material that is on a model, and the sky."""
     names = {"sky_pano.png"}
-    for spec in MATSPEC.values():
-        names.update(spec[key] for key in ("albedo", "normal", "detail_mask") if spec.get(key))
+    for name in materials:
+        spec = MATSPEC[name]
+        names.update(spec[key] for key in ("albedo", "normal", "detail_albedo", "detail_normal") if spec.get(key))
     return sorted(names)
 
 
@@ -181,57 +415,40 @@ def main():
         for f in os.listdir(d):
             if f.endswith((".omesh", ".png")):
                 os.remove(os.path.join(d, f))
-    textures = used_textures()
-    for f in textures:
-        shutil.copy(os.path.join(HERE, "textures", f), os.path.join(tex_dir, f))
 
-    exported = {}
+    # The rune stone's carving is finer than its mesh: in Unity the stone keeps its dressed face, and the
+    # carving is drawn on it by the material's detail maps (the "Carving" UV set goes along in the mesh).
+    for ob in bpy.data.objects:
+        for mod in ob.modifiers:
+            if mod.type == "DISPLACE":
+                mod.show_viewport = False
+    bpy.context.view_layer.update()
+
+    links = link_collections()
+    exported_meshes = {}
     objects = []
     for ob in bpy.data.objects:
-        if ob.type != "MESH":
-            continue
-        colls = {c.name for c in ob.users_collection}
-        if colls & SKIP_COLLECTIONS:
+        if not exported(ob):
             continue
         key = ob.data.name
-        if key not in exported:
-            src = ob
+        if key not in exported_meshes:
             # instances share mesh data with a prototype; export the prototype's mesh once
-            vcount, tris, mats = write_omesh(os.path.join(meshes_dir, key + ".omesh"), src)
-            exported[key] = dict(name=key, verts=vcount, tris=tris, materials=mats)
+            vcount, tris, mats = write_omesh(os.path.join(meshes_dir, key + ".omesh"), ob)
+            exported_meshes[key] = dict(name=key, verts=vcount, tris=tris, materials=mats)
             print("exported", key, vcount, "verts", tris, "tris")
         loc, rot, scl = ob.matrix_world.decompose()
-        group = sorted(colls)[0]
+        group = sorted({c.name for c in ob.users_collection} - links)[0]
         objects.append(dict(name=ob.name, mesh=key, group=group, pos=u_vec(loc), rot=u_quat(rot),
                             scale=[round(scl.x, 5), round(scl.z, 5), round(scl.y, 5)],
-                            collider=group in ("Terrain", "Props", "Village") and key not in ("RiverWater", "IceShards")))
+                            collider=group in ("Terrain", "Props", "Village") and key not in NO_COLLIDER))
     sky_dome(os.path.join(meshes_dir, "SkyDome.omesh"))
 
-    lights = []
-    for ob in bpy.data.objects:
-        if ob.type != "LIGHT":
-            continue
-        L = ob.data
-        if L.type == "SUN":
-            d = ob.matrix_world.to_3x3() @ Vector((0, 0, -1))
-            # Cycles sun strength is irradiance; Unity's Standard shader leaves out the 1/pi of the diffuse term
-            lights.append(dict(name=ob.name, kind="directional", dir=u_vec(d), color=list(L.color),
-                               intensity=round(L.energy / math.pi, 4)))
-        else:
-            # match Cycles' inverse-square falloff at 2 m with Unity's built-in attenuation (1 / (1 + 25 d^2 / range^2))
-            e = L.energy
-            rng = max(4.0, 0.3 * math.sqrt(e))
-            intensity = e / (4 * math.pi ** 2 * 4.0) * (1 + 100.0 / rng ** 2)
-            light = dict(name=ob.name, kind="point", pos=u_vec(ob.matrix_world.translation), color=list(L.color),
-                         intensity=round(intensity, 3), range=round(rng, 2), shadows=ob.name == "LanternLight")
-            if L.type == "SPOT":
-                # a spot lights things far away: match Cycles at its throw distance instead of at 2 m
-                throw = float(ob.get("throw", 18.0))
-                rng = 2.5 * throw
-                intensity = e / (4 * math.pi ** 2 * throw ** 2) * (1 + 25.0 * throw ** 2 / rng ** 2)
-                light.update(kind="spot", intensity=round(intensity, 3), range=round(rng, 2), dir=u_vec(ob.matrix_world.to_3x3() @ Vector((0, 0, -1))),
-                             angle=round(math.degrees(L.spot_size), 2))
-            lights.append(light)
+    on_models = sorted({m for e in exported_meshes.values() for m in e["materials"] if m in MATSPEC})
+    textures = used_textures(on_models)
+    for f in textures:
+        shutil.copy(os.path.join(HERE, "textures", f), os.path.join(tex_dir, f))
+    lights, cookies = export_lights(tex_dir)
+
     cam = SCENE.camera
     fwd = cam.matrix_world.to_3x3() @ Vector((0, 0, -1))
     up = cam.matrix_world.to_3x3() @ Vector((0, 1, 0))
@@ -246,25 +463,27 @@ def main():
         player=dict(pos=u_vec(player["pos"]), yaw_deg=round(-math.degrees(player["yaw"]), 3)),
         # wrapped in objects because Unity's JsonUtility cannot read nested arrays
         smoke=[dict(p=u_vec(p)) for p in LAYOUT["smoke"]],
-        mist=dict(center=u_vec((-5, 30, 0.6)), size=u_vec((70, 50, 1.6))),
+        mist=dict(center=u_vec(MIST_CENTER), size=u_vec(MIST_SIZE)),
         river=[dict(p=u_vec((x, y, 0.0))) for x, y in RIVER],
-        meshes=list(exported.values()),
+        meshes=list(exported_meshes.values()),
         materials=[dict(name=k, **{kk: (vv if vv is not None else ([] if kk == "emission" else ""))
-                                   for kk, vv in v.items()}) for k, v in MATSPEC.items()],
+                                   for kk, vv in MATSPEC[k].items()}) for k in on_models],
         exposure=SCENE.view_settings.exposure,
         white_level=list(SCENE.view_settings.curve_mapping.white_level),
         sky_strength=SCENE.world.node_tree.nodes["Background"].inputs["Strength"].default_value,
-        # all values are linear and before exposure, like the Blender render; Unity applies the same exposure
-        fog=dict(color=[0.2, 0.15, 0.3], density=0.012),
+        # all values are linear and before exposure, like the Blender render; Unity applies the same exposure.
+        # The fog is as thick as the haze in the Blender scene, in the colour the dusk sky gives that haze.
+        fog=dict(color=[0.2, 0.15, 0.3], density=HAZE_DENSITY),
         ambient=dict(sky=[c * AMBIENT_STRENGTH for c in AMBIENT], equator=[c * AMBIENT_STRENGTH * 0.8 for c in AMBIENT],
                      ground=[c * AMBIENT_STRENGTH * 0.35 for c in AMBIENT]),
-        bloom=dict(threshold=1.6, strength=0.28),
+        bloom=dict(threshold=BLOOM_THRESHOLD, strength=BLOOM_STRENGTH),
     )
-    layout["stamp"] = stamp(layout, ((tex_dir, textures), (meshes_dir, [m + ".omesh" for m in exported] + ["SkyDome.omesh"])))
+    layout["stamp"] = stamp(layout, ((tex_dir, textures + cookies),
+                                     (meshes_dir, [m + ".omesh" for m in exported_meshes] + ["SkyDome.omesh"])))
     with open(os.path.join(OUT, "hearthfield_ford.json"), "w") as fh:
         json.dump(layout, fh, indent=1)
-    print("wrote layout with", len(objects), "objects,", len(exported), "meshes,", len(lights), "lights,",
-          len(textures), "textures, stamp", layout["stamp"])
+    print("wrote layout with", len(objects), "objects,", len(exported_meshes), "meshes,", len(lights), "lights,",
+          len(textures), "textures,", len(cookies), "cookies, stamp", layout["stamp"])
 
 
 main()

@@ -24,8 +24,9 @@ namespace Orthea.Areas.Editor
         private const string Root = "Assets/Orthea/Areas/HearthfieldFord";
         private const string ScenePath = Root + "/HearthfieldFord.unity";
         internal const string LayoutPath = Root + "/hearthfield_ford.json";
-        // an unnamed user layer; only the wanderer uses it
-        private const int WandererLayer = 8;
+        // Unnamed user layers for the things that some lamp leaves alone or lights alone (the wanderer, the
+        // lantern's own iron): Unity sorts what a light reaches by layer. Layer 9 is CrestRiver's.
+        private static readonly int[] LinkLayers = { 8, 10, 11, 12 };
         private const string MaterialsDir = Root + "/Materials";
         private const string TexturesDir = Root + "/Textures";
         private const string MeshesDir = Root + "/Meshes";
@@ -36,7 +37,7 @@ namespace Orthea.Areas.Editor
         // the stamp this Unity session has already asked about, so the question comes once
         private const string AskedKey = "Orthea.HearthfieldFord.AskedAbout";
         // raise this when a change to the builder itself should rebuild scenes that were built before it
-        private const string BuilderVersion = "2";
+        private const string BuilderVersion = "3";
         private const string TileShaderName = "Orthea/TileVariants";
         internal const string TileShaderPath = Root + "/Shaders/TileVariants.shader";
 
@@ -230,7 +231,9 @@ namespace Orthea.Areas.Editor
                     changed = true;
                 }
                 var isNormal = name.EndsWith("_normal");
-                var isData = name.EndsWith("_rough") || name.EndsWith("_mask");
+                // a cookie is the shape of a spot light's beam: Unity reads it from the picture's alpha
+                var isCookie = name.StartsWith("cookie_");
+                var isData = name.EndsWith("_rough") || name.EndsWith("_mask") || isCookie;
                 Set(ti.textureType, isNormal ? TextureImporterType.NormalMap : TextureImporterType.Default, v => ti.textureType = v);
                 Set(ti.sRGBTexture, !isNormal && !isData, v => ti.sRGBTexture = v);
                 Set(ti.anisoLevel, 8, v => ti.anisoLevel = v);
@@ -244,9 +247,19 @@ namespace Orthea.Areas.Editor
                 }
                 else
                 {
-                    // a sheet of tile versions can be 4096 on its long side (16 log courses of 256 x 1024)
-                    Set(ti.maxTextureSize, name.StartsWith("tiles_") ? 4096 : 2048, v => ti.maxTextureSize = v);
-                    Set(ti.wrapMode, name == "puff" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat, v => ti.wrapMode = v);
+                    // a sheet of tile versions can be 4096 on its long side (16 log courses of 256 x 1024),
+                    // and the rune stone's carving is a band six times as tall as it is wide
+                    var tall = name.StartsWith("tiles_") || name.StartsWith("runes_");
+                    Set(ti.maxTextureSize, tall ? 4096 : 2048, v => ti.maxTextureSize = v);
+                    // the carving and the cookies are single pictures: nothing of them may show beyond their border
+                    var clamp = name == "puff" || name.StartsWith("runes_") || isCookie;
+                    Set(ti.wrapMode, clamp ? TextureWrapMode.Clamp : TextureWrapMode.Repeat, v => ti.wrapMode = v);
+                }
+                if (isCookie)
+                {
+                    Set(ti.alphaSource, TextureImporterAlphaSource.FromGrayScale, v => ti.alphaSource = v);
+                    Set(ti.mipmapEnabled, false, v => ti.mipmapEnabled = v);
+                    Set(ti.textureCompression, TextureImporterCompression.Uncompressed, v => ti.textureCompression = v);
                 }
                 if (name.StartsWith("spruce") || name == "puff")
                 {
@@ -389,6 +402,18 @@ namespace Orthea.Areas.Editor
                 if (normal != null) mat.EnableKeyword("_NORMALMAP");
                 mat.SetFloat("_GlossMapScale", 1f);
 
+                // The rune stone's carving: a darkening and a relief drawn over the granite. They are laid out
+                // on the mesh's second UV set, the band on the stone's dressed face.
+                var detailAlbedo = Tex((string)spec["detail_albedo"]);
+                var detailNormal = Tex((string)spec["detail_normal"]);
+                var carved = detailAlbedo != null || detailNormal != null;
+                mat.SetTexture("_DetailAlbedoMap", detailAlbedo);
+                mat.SetTexture("_DetailNormalMap", detailNormal);
+                mat.SetTextureScale("_DetailAlbedoMap", Vector2.one);
+                mat.SetFloat("_DetailNormalMapScale", 1f);
+                mat.SetFloat("_UVSec", carved ? 1f : 0f);
+                if (carved) mat.EnableKeyword("_DETAIL_MULX2");
+
                 var emission = spec["emission"];
                 if (emissionStrength > 0f && emission != null && emission.HasValues)
                 {
@@ -504,6 +529,26 @@ namespace Orthea.Areas.Editor
                     .ToArray();
             }
 
+            // Blender's light linking: a lamp can leave some things alone, or light one thing and nothing else.
+            // Each thing a lamp names gets a layer of its own, and the lamps' culling masks do the rest.
+            var linkLayer = new Dictionary<string, int>();
+            foreach (var l in (JArray)layout["lights"])
+            foreach (var key in new[] { "only", "skip" })
+            foreach (var n in l[key] as JArray ?? new JArray())
+            {
+                var linked = (string)n;
+                if (linkLayer.ContainsKey(linked)) continue;
+                if (linkLayer.Count < LinkLayers.Length) linkLayer[linked] = LinkLayers[linkLayer.Count];
+                else Debug.LogWarning("Hearthfield Ford: no layer left for " + linked + ", so every lamp lights it.");
+            }
+            int LinkMask(JToken names)
+            {
+                var mask = 0;
+                foreach (var n in names as JArray ?? new JArray())
+                    if (linkLayer.TryGetValue((string)n, out var layer)) mask |= 1 << layer;
+                return mask;
+            }
+
             GameObject wanderer = null;
             GameObject riverWater = null;
             foreach (var o in (JArray)layout["objects"])
@@ -534,11 +579,10 @@ namespace Orthea.Areas.Editor
                 }
                 if (meshName == "Moon") mr.shadowCastingMode = ShadowCastingMode.Off;
                 if ((bool?)o["collider"] == true) go.AddComponent<MeshCollider>().sharedMesh = mesh;
+                if (linkLayer.TryGetValue(go.name, out var linkedLayer)) go.layer = linkedLayer;
                 if (group == "Character")
                 {
                     wanderer = go;
-                    // the near lantern skips the wanderer so the figure reads as a dark silhouette (as in Blender)
-                    go.layer = WandererLayer;
                 }
                 else
                 {
@@ -620,6 +664,7 @@ namespace Orthea.Areas.Editor
             // ---- lights
             var lightsGroup = Group("Lights");
             var windowLights = new List<Light>();
+            var lanternFollowers = new List<Light>();
             foreach (var l in (JArray)layout["lights"])
             {
                 var go = new GameObject((string)l["name"]);
@@ -627,6 +672,8 @@ namespace Orthea.Areas.Editor
                 var light = go.AddComponent<Light>();
                 light.color = Linear(l["color"]).gamma;
                 light.intensity = (float)l["intensity"];
+                var only = LinkMask(l["only"]);
+                light.cullingMask = (only != 0 ? only : ~0) & ~LinkMask(l["skip"]);
                 if ((string)l["kind"] == "directional")
                 {
                     light.type = LightType.Directional;
@@ -639,13 +686,19 @@ namespace Orthea.Areas.Editor
                 }
                 else if ((string)l["kind"] == "spot")
                 {
-                    // the broad warm glow the village throws on the far bank
+                    // The lantern's pool of light on the snow, its spill towards the water and its glow on the
+                    // wanderer's shoulder. The cookie is the shape of the beam: the lamp's cone and, for the
+                    // pool and the spill, how far the light reaches, as measured in the Blender scene.
                     light.type = LightType.Spot;
                     go.transform.position = V3(l["pos"]);
                     go.transform.rotation = Quaternion.LookRotation(V3(l["dir"]));
                     light.spotAngle = (float)l["angle"];
                     light.range = (float)l["range"];
-                    light.shadows = LightShadows.None;
+                    light.cookie = Tex((string)l["cookie"]);
+                    light.shadows = (bool?)l["shadows"] == true ? LightShadows.Soft : LightShadows.None;
+                    light.shadowBias = 0.03f;
+                    light.shadowNormalBias = 0.3f;
+                    if ((string)l["with"] == "LanternLight") lanternFollowers.Add(light);
                 }
                 else
                 {
@@ -655,16 +708,13 @@ namespace Orthea.Areas.Editor
                     var shadows = (bool?)l["shadows"] == true;
                     light.shadows = shadows ? LightShadows.Soft : LightShadows.None;
                     light.renderMode = shadows ? LightRenderMode.ForcePixel : LightRenderMode.Auto;
-                    if (go.name == "LanternLight")
-                    {
-                        showcase.lantern = light;
-                        light.cullingMask = ~(1 << WandererLayer);
-                    }
+                    if (go.name == "LanternLight") showcase.lantern = light;
                     else windowLights.Add(light);
                 }
                 light.lightmapBakeType = LightmapBakeType.Realtime;
             }
             showcase.windowLights = windowLights.ToArray();
+            showcase.lanternFollowers = lanternFollowers.ToArray();
 
             // ---- ambient, fog, reflections
             var amb = layout["ambient"];
