@@ -39,6 +39,10 @@ The first frame shows the same view as the reference shot: the wanderer looking 
 - Click **Maximize On Play** (top right of the Game view), so the picture fills the Unity window when you press Play.
 - If it runs slowly on a laptop, open **Edit → Project Settings → Quality** and choose a lower level such as **Medium**.
 
+## 5. Save a picture
+
+**Orthea → Capture Hearthfield Ford hero shot** saves the reference view as a picture and shows the file in Explorer. The picture is `Captures/hearthfield_ford.png` inside the `client` folder. It works while the game is playing, which is best because the water, the snow and the smoke are moving then, and it also works when the game is stopped. If something looks wrong, send Claude this picture.
+
 ## If something goes wrong
 
 - **The Orthea menu is missing:** there is a script error. Open **Window → General → Console**, copy the first red line and send it to Claude.
@@ -58,6 +62,7 @@ The first frame shows the same view as the reference shot: the wanderer looking 
 - Snow, log walls, log ends, bark, granite and roof snow do not repeat one picture. `art/hearthfield-ford/tileset.py` builds **tile sheets**: several versions of each tile that fit against each other in any order, because they all share one thin border. Every tile cell then shows one of the versions. `tilevariants.py` decides which, and Blender (a node group) and Unity (`Shaders/TileVariants.shader`) follow it exactly, so both show the same version in the same place. `check_tiles.py` checks that they agree. To add versions, put another painting in `astra/src/` and run `texgen.py` and `export_unity.py` again.
 - If the tile shader cannot be used on a computer, the builder says so in the Console and uses the Standard shader with the same sheets. The versions then come round in a fixed order.
 - The river surface is [Crest](https://github.com/wave-harmonic/crest) 4.23 for the built-in render pipeline (MIT licence), copied into `client/Assets/Crest`. `Editor/CrestRiver.cs` sets it up: Crest normally draws an endless sea, so it clips the water to the river mesh, keeps the waves small and points them downstream, and adds a depth cache so the shallows and shore foam read correctly.
-- In Unity, `Editor/OMeshImporter.cs` imports the meshes, and `Editor/HearthfieldFordBuilder.cs` builds the scene: materials, lights, fog, sky dome, snowfall, river mist, chimney smoke, the camera and its post effects.
+- In Unity, `Editor/OMeshImporter.cs` imports the meshes, and `Editor/HearthfieldFordBuilder.cs` builds the scene: materials, lights, fog, sky dome, snowfall, the mist over the river and the pool, chimney smoke, the camera and its post effects.
+- `Editor/HearthfieldFordCapture.cs` renders the showcase camera from the reference pose to a PNG. With Unity's command-line tool and an open editor, `unity command script eval "return Orthea.Areas.Editor.HearthfieldFordCapture.Capture();"` takes the picture, so the Unity scene can be laid next to the Blender render and the reference.
 - `Scripts/AreaShowcase.cs` is the walk-around controller. The scene's root object is named **Orthea Showcase**, which tells the normal client to stay out of it.
 - The showcase uses Unity's built-in render pipeline, like the rest of the project today. Moving to URP later only needs new materials and post effects. The meshes and textures stay the same.
