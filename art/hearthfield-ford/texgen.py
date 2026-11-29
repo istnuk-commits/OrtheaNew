@@ -370,7 +370,7 @@ def sky():
     c = lerp(hor, mid, smooth(t, 0.0, 0.18))
     c = lerp(c, zen, smooth(t, 0.15, 0.75))
     c = lerp(c, srgb("7a4a63"), glow2 * 0.55)
-    c = lerp(c, srgb("f07a36"), np.clip(glow * 1.8, 0, 1))
+    c = lerp(c, srgb("f07a36"), np.clip(glow * 2.8, 0, 1))
     c = lerp(c, srgb("ffb565"), np.clip(glow * 2.0 - 1.0, 0, 1))
     # streaky clouds
     cl = fbm(512, 1024, 2.3, 131, lo=2, aniso=(0.25, 1.0))
@@ -426,3 +426,10 @@ if __name__ == "__main__":
     for fn in (snow, logwall, roof, bark, endgrain, planks, stone, wool, fur, ice, water, needles, snowbranch, runes, window, sky, moon):
         fn()
         print("made", fn.__name__)
+    # textures painted by the Astra image model (see astra/README.md) override or add to the code-painted set
+    import shutil
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "astra")
+    for f in sorted(os.listdir(here)) if os.path.isdir(here) else []:
+        if f.endswith(".png") and not f.startswith("src_"):
+            shutil.copy(os.path.join(here, f), os.path.join(OUT, f))
+            print("copied", f)

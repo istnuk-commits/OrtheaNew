@@ -200,9 +200,16 @@ def main():
             e = L.energy
             rng = max(4.0, 0.3 * math.sqrt(e))
             intensity = e / (4 * math.pi ** 2 * 4.0) * (1 + 100.0 / rng ** 2)
-            lights.append(dict(name=ob.name, kind="point", pos=u_vec(ob.matrix_world.translation), color=list(L.color),
-                               intensity=round(intensity, 3), range=round(rng, 2),
-                               shadows=ob.name == "LanternLight"))
+            light = dict(name=ob.name, kind="point", pos=u_vec(ob.matrix_world.translation), color=list(L.color),
+                         intensity=round(intensity, 3), range=round(rng, 2), shadows=ob.name == "LanternLight")
+            if L.type == "SPOT":
+                # a spot lights things far away: match Cycles at its throw distance instead of at 2 m
+                throw = float(ob.get("throw", 18.0))
+                rng = 2.5 * throw
+                intensity = e / (4 * math.pi ** 2 * throw ** 2) * (1 + 25.0 * throw ** 2 / rng ** 2)
+                light.update(kind="spot", intensity=round(intensity, 3), range=round(rng, 2), dir=u_vec(ob.matrix_world.to_3x3() @ Vector((0, 0, -1))),
+                             angle=round(math.degrees(L.spot_size), 2))
+            lights.append(light)
     cam = SCENE.camera
     fwd = cam.matrix_world.to_3x3() @ Vector((0, 0, -1))
     up = cam.matrix_world.to_3x3() @ Vector((0, 1, 0))

@@ -23,6 +23,8 @@ namespace Orthea.Areas.Editor
         private const string Root = "Assets/Orthea/Areas/HearthfieldFord";
         private const string ScenePath = Root + "/HearthfieldFord.unity";
         private const string LayoutPath = Root + "/hearthfield_ford.json";
+        // an unnamed user layer; only the wanderer uses it
+        private const int WandererLayer = 8;
         private const string MaterialsDir = Root + "/Materials";
         private const string TexturesDir = Root + "/Textures";
         private const string MeshesDir = Root + "/Meshes";
@@ -384,6 +386,8 @@ namespace Orthea.Areas.Editor
                 if (group == "Character")
                 {
                     wanderer = go;
+                    // the near lantern skips the wanderer so the figure reads as a dark silhouette (as in Blender)
+                    go.layer = WandererLayer;
                 }
                 else
                 {
@@ -482,6 +486,16 @@ namespace Orthea.Areas.Editor
                     light.shadowBias = 0.03f;
                     light.shadowNormalBias = 0.3f;
                 }
+                else if ((string)l["kind"] == "spot")
+                {
+                    // the broad warm glow the village throws on the far bank
+                    light.type = LightType.Spot;
+                    go.transform.position = V3(l["pos"]);
+                    go.transform.rotation = Quaternion.LookRotation(V3(l["dir"]));
+                    light.spotAngle = (float)l["angle"];
+                    light.range = (float)l["range"];
+                    light.shadows = LightShadows.None;
+                }
                 else
                 {
                     light.type = LightType.Point;
@@ -490,7 +504,11 @@ namespace Orthea.Areas.Editor
                     var shadows = (bool?)l["shadows"] == true;
                     light.shadows = shadows ? LightShadows.Soft : LightShadows.None;
                     light.renderMode = shadows ? LightRenderMode.ForcePixel : LightRenderMode.Auto;
-                    if (go.name == "LanternLight") showcase.lantern = light;
+                    if (go.name == "LanternLight")
+                    {
+                        showcase.lantern = light;
+                        light.cullingMask = ~(1 << WandererLayer);
+                    }
                     else windowLights.Add(light);
                 }
                 light.lightmapBakeType = LightmapBakeType.Realtime;

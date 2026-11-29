@@ -135,35 +135,39 @@ M = {}
 
 
 def build_materials():
-    M["snow"] = material("Snow", "snow_albedo.png", "snow_normal.png", tint=lin("525eae"), rough=0.6,
+    M["snow"] = material("Snow", "astra_snow_albedo.png", "astra_snow_normal.png", tint=(0.038, 0.06, 0.2), rough=0.6,
                          normal_strength=0.6, rough_map=None, spec=0.35)
-    M["snowcap"] = material("SnowCap", "snow_albedo.png", "snow_normal.png", tint=lin("838cb6"), rough=0.55,
+    M["snowfar"] = material("SnowVillage", "astra_snow_albedo.png", "astra_snow_normal.png", tint=(0.1, 0.095, 0.14),
+                            rough=0.6, normal_strength=0.6, spec=0.35)
+    M["snowcap"] = material("SnowCap", "astra_snow_albedo.png", "astra_snow_normal.png", tint=lin("5a6a9a"), rough=0.55,
                             normal_strength=0.4, spec=0.35)
-    M["logwall"] = material("TarredLog", "bark_albedo.png", "bark_normal.png", tint=lin("6b5a4c"), rough=0.75,
+    M["logwall"] = material("TarredLog", "astra_log_albedo.png", "astra_log_normal.png", tint=(0.42, 0.36, 0.3), rough=0.8,
                             normal_strength=1.0)
     M["logend"] = material("LogEnd", "endgrain_albedo.png", None, tint=lin("7a6a5c"), rough=0.85)
     M["roof"] = material("RoofThatch", "roof_albedo.png", "roof_normal.png", tint=(1, 1, 1), rough=0.85,
                          normal_strength=1.0)
-    M["bark"] = material("Bark", "bark_albedo.png", "bark_normal.png", tint=(1, 1, 1), rough=0.9)
-    M["firewood"] = material("Firewood", "bark_albedo.png", "bark_normal.png", tint=lin("bfae9b"), rough=0.9)
+    M["bark"] = material("Bark", "astra_bark_albedo.png", "astra_bark_normal.png", tint=(0.53, 0.46, 0.35), rough=0.9)
+    M["firewood"] = material("Firewood", "astra_bark_albedo.png", "astra_bark_normal.png", tint=(0.28, 0.21, 0.14), rough=0.9)
     M["planks"] = material("Planks", "planks_albedo.png", "planks_normal.png", tint=lin("a89a8a"), rough=0.85)
     M["darkwood"] = material("DarkWood", "planks_albedo.png", "planks_normal.png", tint=lin("5e4c3e"), rough=0.8)
-    M["stone"] = material("Stone", "stone_albedo.png", "stone_normal.png", tint=lin("a5a39d"), rough=0.85,
+    M["stone"] = material("Stone", "astra_granite_albedo.png", "astra_granite_normal.png", tint=lin("a5a39d"), rough=0.85,
                           normal_strength=1.2)
-    M["runestone"] = material("RuneStone", "stone_albedo.png", "stone_normal.png", tint=lin("5c6270"), rough=0.85,
+    M["runestone"] = material("RuneStone", "astra_granite_albedo.png", "astra_granite_normal.png", tint=lin("2e3036"), rough=0.85,
                               normal_strength=1.4)
-    M["wetstone"] = material("WetStone", "stone_albedo.png", "stone_normal.png", tint=lin("6c6c6c"), rough=0.35,
+    M["wetstone"] = material("WetStone", "astra_granite_albedo.png", "astra_granite_normal.png", tint=lin("4a5262"), rough=0.35,
                              normal_strength=1.0)
-    M["wool"] = material("CloakWool", "wool_albedo.png", "wool_normal.png", tint=lin("34312f"), rough=0.95)
-    M["fur"] = material("FurTrim", "fur_albedo.png", "fur_normal.png", tint=(1, 1, 1), rough=1.0)
-    M["leather"] = material("Leather", "wool_albedo.png", "wool_normal.png", tint=lin("6a4a35"), rough=0.6)
-    M["skin"] = material("Skin", None, None, tint=lin("8a6a58"), rough=0.6)
-    M["hair"] = material("Hair", "fur_albedo.png", None, tint=lin("16110e"), rough=0.7)
+    M["wool"] = material("CloakWool", "wool_albedo.png", "wool_normal.png", tint=lin("0c0c0d"), rough=0.95, spec=0.04)
+    M["fur"] = material("FurTrim", "fur_albedo.png", "fur_normal.png", tint=(0.12, 0.11, 0.1), rough=1.0, spec=0.05)
+    M["leather"] = material("Leather", "wool_albedo.png", "wool_normal.png", tint=lin("2a1d15"), rough=0.6, spec=0.2)
+    M["skin"] = material("Skin", None, None, tint=lin("3a2c24"), rough=0.6, spec=0.1)
+    M["hair"] = material("Hair", "fur_albedo.png", None, tint=lin("0e0c0b"), rough=0.7, spec=0.04)
     M["iron"] = material("Iron", None, None, tint=lin("2a2a2c"), rough=0.45, metal=1.0)
     M["steel"] = material("Steel", None, None, tint=lin("b9bec4"), rough=0.22, metal=1.0)
-    M["ice"] = material("Ice", "ice_albedo.png", "ice_normal.png", tint=lin("8fb4cc"), rough=0.05,
-                        transmission=0.9, ior=1.31, normal_strength=0.8, emission=lin("7fd6ff"), emission_strength=0.12)
-    M["water"] = material("RiverWater", None, "water_normal.png", tint=lin("1a2a3a"), rough=0.04, spec=0.8,
+    M["ice"] = material("Ice", "ice_albedo.png", "ice_normal.png", tint=lin("9cc4dc"), rough=0.12,
+                        transmission=0.9, ior=1.31, normal_strength=0.8, emission=lin("8fe0ff"), emission_strength=0.14)
+    M["iceshelf"] = material("IceShelf", "ice_albedo.png", "ice_normal.png", tint=lin("2c4a5c"), rough=0.15,
+                             transmission=0.5, ior=1.31, normal_strength=0.8)
+    M["water"] = material("RiverWater", None, "water_normal.png", tint=lin("1c3040"), rough=0.04, spec=0.8, emission=lin("1c4252"), emission_strength=0.6,
                           normal_strength=0.35)
     M["window"] = material("WindowGlow", "window_albedo.png", None, tint=(1, 1, 1), rough=0.4,
                            emission=lin("ffb35c"), emission_strength=45.0)
@@ -355,6 +359,9 @@ NEAR_BULGE = 3.5
 def river_half_width(s, near=False):
     # widening downstream; on the near (camera) side the water swings in towards the path
     w = 3.5 + 9.0 * s ** 1.2 + 0.6 * math.sin(s * 11)
+    if not near:
+        # the village bank pushes out into the river below the houses
+        w -= 5.6 * smoothstep(0.36, 0.48, s) * (1 - smoothstep(0.62, 0.72, s))
     if near:
         w += NEAR_BULGE * smoothstep(0.4, 0.58, s) * (1 - 0.85 * smoothstep(0.6, 0.7, s))
     return w
@@ -370,12 +377,13 @@ def ground_height(x, y):
     # far bank (left of the flow direction) rises to the village shelf and the forest hill
     far = side > 0
     if far:
-        base += 1.5 * smoothstep(w, w + 3.0, d) + 0.4 * smoothstep(w + 9, w + 26, d)
+        # a raised snow shelf held by the dry-stone wall, then the gentle rise to the forest
+        base += 1.15 * smoothstep(w - 0.7, w + 0.3, d) + 0.35 * smoothstep(w + 0.3, w + 4.0, d) + 0.4 * smoothstep(w + 9, w + 26, d)
         base += (max(0.0, (y - 58)) * 0.22 + max(0.0, (y - 85)) * 0.25) * smoothstep(8, 40, x)
     else:
         base += max(0.0, (y - 28)) * 0.25 * smoothstep(-6, -16, x)
         base += max(0.0, -x - 9) * 0.12
-    bank = smoothstep(w - 3.0, w + 2.5, d)
+    bank = smoothstep(w - 1.2, w - 0.4, d) if far else smoothstep(w - 3.0, w + 2.5, d)
     bed = -1.4 + 0.3 * noise.noise(Vector((x * 0.2, y * 0.2, 4)))
     return bed * (1 - bank) + base * bank
 
@@ -443,6 +451,7 @@ def smoothstep(a, b, x):
 def build_terrain():
     b = Builder()
     mi = b.mi(M["snow"])
+    mi_far = b.mi(M["snowfar"])
     # denser near the camera; three nested grids keep the vert count sane
     regions = [((-14, 18), (-4, 26), 0.25), ((-60, 70), (-25, 160), 1.5)]
     # single grid with non-uniform spacing
@@ -459,7 +468,9 @@ def build_terrain():
     for j in range(len(ys) - 1):
         for i in range(len(xs) - 1):
             f = b.bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
-            f.material_index = mi
+            cx, cy = xs[i], ys[j]
+            # the village bank catches the warm village light: a less saturated snow there
+            f.material_index = mi_far if (river_info(cx, cy)[2] > 0 and cy > 6) else mi
             for loop in f.loops:
                 c = loop.vert.co
                 loop[b.uv].uv = (c.x / 3.0, c.y / 3.0)
@@ -680,9 +691,10 @@ def build_stepping_stones(path):
                             0.04 * noise.noise(v.co * 3 + off + Vector((0, 9, 0)))))
         R = Matrix.Translation((x, y, 0.0)) @ Matrix.Rotation(rot, 4, "Z") @ Matrix.Rotation(rng.uniform(-0.06, 0.06), 4, "X")
         bmesh.ops.transform(b.bm, matrix=R, verts=vs)
-        if i % 3 == 1:
-            # only a few stones keep a thin, broken crust of snow; the rest are wet and dark
-            cap = b.blob((0, 0, 0), (rx * 0.5, ry * 0.4, 0.03), M["snowcap"], subdiv=3, rough=0.35, seed=80 + i,
+        if True:
+            # every block carries an irregular crust of snow, as in the reference shot
+            cap = b.blob((rng.uniform(-0.1, 0.1) * rx, 0, 0), (rx * rng.uniform(0.75, 1.0), ry * rng.uniform(0.55, 0.75), 0.06),
+                         M["snowcap"], subdiv=3, rough=0.45, seed=80 + i,
                          flat_bottom=True)
             bmesh.ops.transform(b.bm, matrix=Matrix.Translation((x + 0.1, y, 0.44)) @ Matrix.Rotation(rot, 4, "Z"),
                                 verts=cap)
@@ -747,7 +759,7 @@ def build_bridge():
     return b.finish("BrokenBridge", "Props")
 
 
-def build_ice_shards(path, count=320):
+def build_ice_shards(path, count=200):
     b = Builder()
     rng = random.Random(31)
     pts = [Vector((p[0], p[1], 0.02)) for p in path]
@@ -764,14 +776,15 @@ def build_ice_shards(path, count=320):
             s -= L
         out = Vector((tangent.y, -tangent.x, 0))  # towards the water
         base = base + out * rng.uniform(-0.25, 0.3) + Vector((0, 0, 0.0))
-        size = math.exp(rng.gauss(0.0, 0.5))
+        size = 0.85 * math.exp(rng.gauss(0.0, 0.45))
         mi = b.mi(M["ice"])
-        if rng.random() < 0.5:
+        if rng.random() < 0.3:
             # a broken plate of shelf ice: an irregular slab lying almost flat, a few tipped up
+            mi = b.mi(M["iceshelf"])
             k = rng.randint(5, 7)
-            r0 = rng.uniform(0.22, 0.5) * size
+            r0 = rng.uniform(0.14, 0.3) * size
             th = rng.uniform(0.06, 0.14)
-            tipped = rng.random() < 0.45
+            tipped = rng.random() < 0.15
             R = (Euler((0, 0, rng.uniform(0, 6.28))).to_matrix() @
                  Euler((rng.uniform(-0.12, 0.12) + (rng.uniform(0.4, 0.9) if tipped else 0.0), rng.uniform(-0.12, 0.12), 0)).to_matrix())
             angs = sorted(rng.uniform(0, 2 * math.pi) for _ in range(k))
@@ -787,9 +800,9 @@ def build_ice_shards(path, count=320):
             continue
         else:
             # low ragged crest of frozen spray
-            h = min(0.3, rng.uniform(0.1, 0.26) * size)
+            h = min(0.5, rng.uniform(0.18, 0.4) * size)
             w = rng.uniform(0.1, 0.28) * size
-            lean = rng.uniform(0.7, 1.2)
+            lean = rng.uniform(0.25, 0.7)
         tilt = Euler((0, 0, math.atan2(out.y, out.x))).to_matrix() @ Euler((0, lean, 0)).to_matrix() @ Euler((0, 0, rng.uniform(0, 6.28))).to_matrix()
         tilt = tilt.to_euler()
         mi = b.mi(M["ice"])
@@ -803,6 +816,40 @@ def build_ice_shards(path, count=320):
             f.material_index = mi
         f = b.bm.faces.new(list(reversed(ring)))
         f.material_index = mi
+    # one continuous jagged crest of frozen spray riding the edge of the shelf
+    mi = b.mi(M["ice"])
+    fine = []
+    for p, q in segs:
+        n = max(2, int((q - p).length / 0.09))
+        fine += [p.lerp(q, j / n) for j in range(n)]
+    prev = None
+    for j, c in enumerate(fine):
+        k = min(j + 1, len(fine) - 1)
+        tg = (fine[k] - fine[max(j - 1, 0)]).normalized()
+        out = Vector((tg.y, -tg.x, 0))
+        h = 0.14 + 0.22 * abs(noise.noise(Vector((j * 0.21, 0.5, 0.0)))) + (rng.uniform(0.1, 0.32) if rng.random() < 0.25 else 0.0)
+        base = c + out * 0.45
+        ring = (b.bm.verts.new(base - out * 0.07), b.bm.verts.new(base + out * 0.06),
+                b.bm.verts.new(base + out * rng.uniform(0.02, 0.12) + Vector((0, 0, h))))
+        if prev is not None:
+            for a0, a1 in ((0, 2), (2, 1), (1, 0)):
+                b.bm.faces.new((prev[a0], ring[a0], ring[a1], prev[a1])).material_index = mi
+        prev = ring
+    # two tall splash fins, as in the reference shot
+    for fx, fy, fh in ((2.61, 2.09, 0.75), (3.41, 0.08, 0.6)):
+        mi = b.mi(M["ice"])
+        base = Vector((fx, fy, 0.0))
+        for j in range(5):
+            R = (Euler((0, 0, rng.uniform(0, 6.28))).to_matrix() @ Euler((0, rng.uniform(-0.35, 0.35), 0)).to_matrix())
+            w = rng.uniform(0.08, 0.16)
+            h = fh * rng.uniform(0.5, 1.0)
+            o = Vector((rng.uniform(-0.25, 0.25), rng.uniform(-0.2, 0.2), 0))
+            ring = [b.bm.verts.new(base + o + R @ Vector((w * math.cos(a), w * 0.35 * math.sin(a), 0)))
+                    for a in (0.0, 2.1, 4.2)]
+            tip = b.bm.verts.new(base + o + R @ Vector((rng.uniform(-w, w), 0, h)))
+            for k in range(3):
+                b.bm.faces.new((ring[k], ring[(k + 1) % 3], tip)).material_index = mi
+            b.bm.faces.new(list(reversed(ring))).material_index = mi
     # a shelf of rim ice along the bank
     for p, q in segs:
         L = (q - p).length
@@ -811,7 +858,7 @@ def build_ice_shards(path, count=320):
             c = p.lerp(q, (j + 0.5) / n)
             tangent = (q - p).normalized()
             out = Vector((tangent.y, -tangent.x, 0))
-            vs = b.blob((0, 0, 0), (L / n * 0.75, rng.uniform(0.35, 0.6), 0.05), M["ice"], subdiv=2, rough=0.3,
+            vs = b.blob((0, 0, 0), (L / n * 0.75, rng.uniform(0.3, 0.45), 0.04), M["iceshelf"], subdiv=2, rough=0.3,
                         seed=500 + j)
             R = Matrix.Translation(c + out * 0.5 + Vector((0, 0, 0.02))) @ Matrix.Rotation(math.atan2(tangent.y, tangent.x), 4, "Z")
             bmesh.ops.transform(b.bm, matrix=R, verts=vs)
@@ -1192,7 +1239,7 @@ def place_forest(protos):
 
     regions = [
         # (xmin, xmax, ymin, ymax, count, min_dist, hmin, hmax)
-        (15, 90, 60, 170, 600, 3.2, 12, 22),   # hill behind the village
+        (15, 90, 60, 170, 380, 4.2, 12, 22),   # hill behind the village (gaps show the snowy slope)
         (-70, 15, 75, 150, 260, 3.4, 5, 9),     # low far shore forest under the afterglow
         (-90, -35, 75, 170, 200, 3.4, 6, 12),  # far left shore
         (30, 80, 20, 60, 160, 3.2, 12, 22),     # right of the village
@@ -1221,14 +1268,55 @@ def place_forest(protos):
 
 HOUSES = [
     # (x, y, rot_z, W, D, wall_h, pitch, dragon, balcony)
-    (21.0, 31.5, -0.45, 8.6, 10.0, 3.5, 46, True, True),
-    (23.5, 20.0, -0.7, 6.5, 8.0, 2.7, 40, True, False),
-    (10.0, 38.0, -0.25, 7.0, 9.0, 3.3, 48, True, False),
-    (4.5, 44.0, 0.35, 4.2, 5.0, 2.1, 34, False, False),
+    (21.0, 29.0, -0.45, 8.6, 10.0, 3.5, 46, True, True),
+    (23.5, 19.0, -0.7, 6.5, 8.0, 2.7, 40, True, False),
+    (10.0, 35.5, -0.25, 7.0, 9.0, 3.3, 48, True, False),
+    (4.5, 41.5, 0.35, 4.2, 5.0, 2.1, 34, False, False),
 
     (16.0, 38.0, -0.3, 5.0, 6.0, 2.4, 38, False, False),
     (30.0, 14.0, -0.9, 6.0, 8.0, 2.6, 40, False, False),
 ]
+
+
+def build_far_bank_props():
+    """The village side of the ford: a rail fence along the bank top, old pier posts in the water,
+    snow-covered stones on the slope and a few lanterns hung on the fence."""
+    rng = random.Random(123)
+    pts = []
+    n = 16
+    for i in range(n):
+        s = 0.36 + 0.27 * i / (n - 1)
+        q = bank(s, -1.4 + rng.uniform(-0.15, 0.15), False)
+        pts.append((q.x, q.y, ground_height(q.x, q.y)))
+    build_fence(pts, height=1.05, seed=7)
+    b = Builder()
+    # pier posts: two short rows sticking out of the water, leaning, with snow on top
+    for row, (s0, s1, inset) in enumerate(((0.38, 0.47, 2.2), (0.5, 0.58, 2.8))):
+        for k in range(5):
+            s = s0 + (s1 - s0) * k / 4
+            q = bank(s, inset + rng.uniform(-0.3, 0.3), False)
+            h = rng.uniform(0.6, 1.4)
+            top = Vector((q.x + rng.uniform(-0.12, 0.12), q.y + rng.uniform(-0.12, 0.12), h))
+            b.cylinder((q.x, q.y, -1.0), top, 0.11, 0.09, segs=9, side=M["darkwood"], cap=M["logend"], tile=0.6)
+            b.blob(top + Vector((0, 0, 0.03)), (0.11, 0.11, 0.06), M["snowcap"], subdiv=2, rough=0.25,
+                   seed=rng.randint(0, 999))
+    # snow-covered stones and drifts on the slope below the fence
+    for k in range(22):
+        s = rng.uniform(0.36, 0.63)
+        q = bank(s, rng.uniform(-1.0, 0.4), False)
+        z = ground_height(q.x, q.y)
+        r = rng.uniform(0.25, 0.7)
+        b.blob((q.x, q.y, z - r * 0.25), (r, r * 0.8, r * 0.45), M["stone"], subdiv=2, rough=0.3, seed=rng.randint(0, 999))
+        b.blob((q.x, q.y + 0.03, z + r * 0.12), (r * 0.9, r * 0.75, r * 0.3), M["snowcap"], subdiv=2, rough=0.35,
+               seed=rng.randint(0, 999), flat_bottom=True)
+    # lanterns hung on three fence posts
+    for idx in (3, 8, 13):
+        x, y, z = pts[idx]
+        c = Vector((x, y, z + 1.25))
+        b.box(c, (0.18, 0.18, 0.26), M["glass"], tile=1.0)
+        b.box(c + Vector((0, 0, 0.16)), (0.24, 0.24, 0.05), M["iron"], tile=1.0)
+        point_light("FenceLantern_%d" % idx, c, 450.0, (1.0, 0.55, 0.2), 0.08)
+    return b.finish("FarBankProps", "Village")
 
 
 def build_bank_lanterns(s0=0.45, s1=0.62, n=4):
@@ -1435,7 +1523,7 @@ def build_mist():
         ob.data.materials.append(m)
         return ob
 
-    vol_box("RiverMist", (-5, 30, 0.7), (70, 50, 1.6), 0.06, (0.75, 0.8, 0.95), 1.0)
+    vol_box("RiverMist", (-5, 30, 0.7), (70, 50, 1.6), 0.09, (0.75, 0.8, 0.95), 1.0)
     vol_box("DistanceHaze", (0, 120, 25), (400, 220, 60), 0.012, (0.55, 0.55, 0.75), 1.0)
 
 
@@ -1525,11 +1613,12 @@ def setup_world():
 def setup_lights(lantern_light):
     # moonlight: cool, soft, from the upper left behind the camera
     sd = bpy.data.lights.new("Moonlight", "SUN")
-    sd.energy = 0.3
+    sd.energy = 0.45
     sd.color = (0.5, 0.6, 1.0)
     sd.angle = math.radians(2)
     so = bpy.data.objects.new("Moonlight", sd)
-    so.rotation_euler = (math.radians(55), 0, math.radians(-150))
+    # art over physics: the moon light comes from behind the camera so the far bank and the house fronts read
+    so.rotation_euler = (math.radians(62), 0, math.radians(-25))
     coll("Lights").objects.link(so)
     LAYOUT["lights"].append(dict(name="Moonlight", kind="sun", energy=sd.energy, color=list(sd.color),
                                  rot=list(so.rotation_euler)))
@@ -1545,7 +1634,24 @@ def setup_lights(lantern_light):
         o.visible_glossy = False  # no hard sun glints in the river
     LAYOUT["lights"].append(dict(name="Afterglow", kind="sun", energy=sd2.energy, color=list(sd2.color),
                                  rot=list(so2.rotation_euler)))
-    point_light("LanternLight", lantern_light, 1500.0, (1.0, 0.5, 0.16), 0.08)
+    point_light("LanternLight", lantern_light, 1000.0, (1.0, 0.5, 0.16), 0.08)
+    # village glow on the far bank: a broad warm spot standing in for all the windows and door lamps
+    target = Vector((15.0, 21.0, 0.5))
+    src = Vector((11.0, 9.0, 9.0))
+    ld = bpy.data.lights.new("BankGlow", "SPOT")
+    ld.energy = 35000.0
+    ld.color = (1.0, 0.78, 0.6)
+    ld.spot_size = math.radians(75)
+    ld.spot_blend = 0.8
+    ld.shadow_soft_size = 2.0
+    ob = bpy.data.objects.new("BankGlow", ld)
+    ob.location = src
+    ob.rotation_euler = (target - src).to_track_quat("-Z", "Y").to_euler()
+    ob.visible_glossy = False
+    ob["throw"] = (target - src).length
+    coll("Lights").objects.link(ob)
+    LAYOUT["lights"].append(dict(name="BankGlow", kind="spot", energy=ld.energy, color=list(ld.color),
+                                 pos=list(src), dir=list((target - src).normalized()), angle=75.0))
 
 
 def setup_camera():
@@ -1582,7 +1688,7 @@ def setup_render():
     SCENE.view_settings.look = "None"
     SCENE.view_settings.exposure = -1.75
     SCENE.view_settings.use_curve_mapping = True
-    SCENE.view_settings.curve_mapping.white_level = (1.42, 1.1, 0.9)
+    SCENE.view_settings.curve_mapping.white_level = (1.6, 1.1, 0.84)
     setup_bloom()
 
 
@@ -1643,7 +1749,7 @@ def main():
     build_character((px, py, ground_height(px, py) - 0.02), math.radians(14))
     LAYOUT["player"] = dict(pos=[px, py, ground_height(px, py)], yaw=math.radians(14))
     build_bank_wall()
-    # build_bank_lanterns()  # posts read as clutter on the far bank; kept for later
+    build_far_bank_props()
     smoke = build_village()
     build_smoke(smoke)
     protos = [build_spruce("Spruce_A", 18, seed=1), build_spruce("Spruce_B", 18, seed=2),
@@ -1655,6 +1761,13 @@ def main():
     build_moon()
     build_mist()
     setup_lights(lantern_world)
+    # the wanderer stays a dark silhouette: the near lantern does not light the figure
+    excl = bpy.data.collections.new("LanternExcludes")
+    excl.objects.link(bpy.data.objects["Wanderer"])
+    lamp = bpy.data.objects["LanternLight"]
+    lamp.light_linking.receiver_collection = excl
+    for item in excl.collection_objects:
+        item.light_linking.link_state = "EXCLUDE"
     cam = setup_camera()
     build_snowfall(cam.location)
     setup_render()
