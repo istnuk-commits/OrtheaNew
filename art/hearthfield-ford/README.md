@@ -14,6 +14,10 @@ python export_unity.py                  # writes meshes, textures and layout int
 
 Snow, log walls, log ends, bark, granite and roof snow mix several versions of their tile, so no stretch of them repeats. `tileset.py` builds the tile sheets (`python tileset.py <folder> --check <folder>` also writes test pictures), `tilevariants.py` decides which version goes where, and `astra/README.md` says how to add versions. `build_scene.py --plain-tiles` repeats one tile everywhere, for comparison.
 
+`export_unity.py` hands Unity the lamps as well as the models. For the lantern it measures in the Blender scene how much light each lamp gives on whatever it shines on, and writes that into the Unity lights: a strength, a range and, for each spot light, a cookie picture (`cookie_<lamp>.png`) that shapes its beam. So the pool of light on the snow is the same in both. What Blender's light linking says (the lantern does not light its own iron or the wanderer) goes along too.
+
+`grade.py` holds the camera grade (exposure, white point, bloom) that the scene, the sky painter and the export share.
+
 `--plan` renders a top-down plan for layout work. The camera, the reference framing and every placement live in `build_scene.py` (`cam_place`, `HOUSES`, `RIVER`, `place_forest`).
 
 ![Hearthfield Ford, final Cycles render](../../docs/images/hearthfield-ford.jpg)

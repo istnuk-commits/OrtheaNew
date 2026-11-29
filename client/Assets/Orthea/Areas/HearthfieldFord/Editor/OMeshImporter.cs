@@ -12,9 +12,10 @@ namespace Orthea.Areas.Editor
     /// Layout (little endian): "OMSH", uint32 version, uint32 vertexCount, uint32 submeshCount,
     /// then per submesh a uint16 name length, the UTF-8 material name and a uint32 index count,
     /// then all positions (float3), normals (float3), uvs (float2) and finally the indices (uint32).
+    /// A version 2 file has a second set of uvs (float2) after the first: the rune stone's carving.
     /// The exporter already converts Blender's Z-up axes to Unity's Y-up axes.
     /// </summary>
-    [ScriptedImporter(1, "omesh")]
+    [ScriptedImporter(2, "omesh")]
     public sealed class OMeshImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
@@ -27,7 +28,7 @@ namespace Orthea.Areas.Editor
                 return;
             }
             var version = reader.ReadUInt32();
-            if (version != 1)
+            if (version != 1 && version != 2)
             {
                 ctx.LogImportError($"{ctx.assetPath} has unsupported .omesh version {version}");
                 return;
@@ -52,12 +53,20 @@ namespace Orthea.Areas.Editor
                 normals[i] = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
             for (var i = 0; i < vertexCount; i++)
                 uvs[i] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+            Vector2[] uvs2 = null;
+            if (version >= 2)
+            {
+                uvs2 = new Vector2[vertexCount];
+                for (var i = 0; i < vertexCount; i++)
+                    uvs2[i] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+            }
 
             var mesh = new Mesh { name = name };
             mesh.indexFormat = vertexCount > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
             mesh.vertices = positions;
             mesh.normals = normals;
             mesh.uv = uvs;
+            if (uvs2 != null) mesh.uv2 = uvs2;
             mesh.subMeshCount = submeshCount;
             for (var s = 0; s < submeshCount; s++)
             {
