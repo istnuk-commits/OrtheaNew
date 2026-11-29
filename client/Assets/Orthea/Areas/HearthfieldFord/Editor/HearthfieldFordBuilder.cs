@@ -41,7 +41,7 @@ namespace Orthea.Areas.Editor
         // the stamp this Unity session has already asked about, so the question comes once
         private const string AskedKey = "Orthea.HearthfieldFord.AskedAbout";
         // raise this when a change to the builder itself should rebuild scenes that were built before it
-        private const string BuilderVersion = "7";
+        private const string BuilderVersion = "8";
         private const string TileShaderName = "Orthea/TileVariants";
         internal const string TileShaderPath = Root + "/Shaders/TileVariants.shader";
 
@@ -325,6 +325,69 @@ namespace Orthea.Areas.Editor
         {
             return new Color(Mathf.LinearToGammaSpace(linear.r), Mathf.LinearToGammaSpace(linear.g),
                 Mathf.LinearToGammaSpace(linear.b), linear.a);
+        }
+
+        /// <summary>
+        /// The noise that breaks up the haze, as the exporter sampled it from the Blender scene (one byte per
+        /// sample, x running fastest, then height, then depth), as a 3D texture asset. Null if it is missing.
+        /// </summary>
+        private static Texture3D HazeNoise(JToken noise)
+        {
+            if (noise == null) return null;
+            var size = (JArray)noise["size"];
+            int nx = (int)size[0], ny = (int)size[1], nz = (int)size[2];
+            var source = $"{TexturesDir}/{(string)noise["file"]}";
+            if (!File.Exists(source))
+            {
+                Debug.LogWarning("Hearthfield Ford: the haze noise " + source + " is missing, so the haze is even.");
+                return null;
+            }
+            var bytes = File.ReadAllBytes(source);
+            if (bytes.Length != nx * ny * nz)
+            {
+                Debug.LogWarning($"Hearthfield Ford: the haze noise has {bytes.Length} samples, not {nx}x{ny}x{nz}.");
+                return null;
+            }
+            var texture = new Texture3D(nx, ny, nz, TextureFormat.R8, false)
+            {
+                name = "HazeNoise", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
+            };
+            texture.SetPixelData(bytes, 0);
+            texture.Apply(false, false);
+            var path = $"{TexturesDir}/HazeNoise.asset";
+            AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(texture, path);
+            return texture;
+        }
+
+        /// <summary>
+        /// The light the haze scatters besides the ambient: the moon's, and the glow of the lamps that stand in
+        /// the open (a point lamp's power times the share of its light that gets out into the air, times the
+        /// layout's lamp_glow, over 16 pi squared: what the haze's glow integral needs).
+        /// </summary>
+        private static void HazeLights(OrtheaHaze haze, JArray lights, float lampGlow)
+        {
+            var positions = new List<Vector4>();
+            var colors = new List<Vector4>();
+            foreach (var l in lights)
+            {
+                if ((string)l["kind"] == "directional" && (string)l["name"] == "Moonlight")
+                {
+                    // Unity's light strength leaves out the 1/pi of the diffuse term; the haze wants irradiance
+                    var e = Linear(l["color"]) * (float)l["intensity"] * Mathf.PI;
+                    haze.moonLight = new Vector3(e.r, e.g, e.b);
+                    haze.moonDirection = V3(l["dir"]).normalized;
+                    continue;
+                }
+                var power = (float?)l["power"] ?? 0f;
+                var open = (float?)l["open"] ?? 0f;
+                if (power <= 0f || open <= 0f || lampGlow <= 0f || positions.Count == OrtheaHaze.MaxLamps) continue;
+                var c = Linear(l["color"]) * (power * open * lampGlow / (16f * Mathf.PI * Mathf.PI));
+                positions.Add(V3(l["pos"]));
+                colors.Add(new Vector4(c.r, c.g, c.b, 0f));
+            }
+            haze.lampPositions = positions.ToArray();
+            haze.lampColors = colors.ToArray();
         }
 
         private static Material LoadOrCreate(string path, Shader shader)
@@ -691,6 +754,11 @@ namespace Orthea.Areas.Editor
             haze.top = (float)fog["top"];
             haze.boxMin = V3(fog["box_min"]);
             haze.boxMax = V3(fog["box_max"]);
+            // the haze's own noise, its forward throw of the moonlight and the glow of the lamps in it
+            haze.scatter = fog["scatter"] != null ? V3(fog["scatter"]) : haze.density * 2f;
+            haze.noise = HazeNoise(fog["noise"]);
+            haze.anisotropy = (float?)fog["anisotropy"] ?? 0f;
+            HazeLights(haze, (JArray)layout["lights"], (float?)fog["lamp_glow"] ?? 0f);
             showcase.viewCamera = cam;
 
             // start the follow camera exactly where the Blender camera was

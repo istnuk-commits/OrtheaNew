@@ -22196,7 +22196,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 7.805,
-   "range": 4.0
+   "range": 4.0,
+   "power": 170.0,
+   "open": 0.228
   },
   {
    "name": "HouseLamp_0_1",
@@ -22215,7 +22217,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 7.805,
-   "range": 4.0
+   "range": 4.0,
+   "power": 170.0,
+   "open": 0.333
   },
   {
    "name": "HouseLamp_3_0",
@@ -22234,7 +22238,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 7.805,
-   "range": 4.0
+   "range": 4.0,
+   "power": 170.0,
+   "open": 0.273
   },
   {
    "name": "HouseLamp_3_1",
@@ -22253,7 +22259,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 7.805,
-   "range": 4.0
+   "range": 4.0,
+   "power": 170.0,
+   "open": 0.072
   },
   {
    "name": "HouseLamp_5_0",
@@ -22272,7 +22280,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 7.805,
-   "range": 4.0
+   "range": 4.0,
+   "power": 170.0,
+   "open": 0.13
   },
   {
    "name": "HouseLamp_5_1",
@@ -22291,7 +22301,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 7.805,
-   "range": 4.0
+   "range": 4.0,
+   "power": 170.0,
+   "open": 0.117
   },
   {
    "name": "HouseLamp_6_0",
@@ -22310,7 +22322,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 7.805,
-   "range": 4.0
+   "range": 4.0,
+   "power": 170.0,
+   "open": 0.0
   },
   {
    "name": "HouseLamp_6_1",
@@ -22329,7 +22343,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 7.805,
-   "range": 4.0
+   "range": 4.0,
+   "power": 170.0,
+   "open": 0.0
   },
   {
    "name": "HouseLight_0_0",
@@ -22348,7 +22364,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 3.306,
-   "range": 4.0
+   "range": 4.0,
+   "power": 72.01,
+   "open": 0.233
   },
   {
    "name": "HouseLight_0_1",
@@ -22367,7 +22385,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 3.306,
-   "range": 4.0
+   "range": 4.0,
+   "power": 72.01,
+   "open": 0.172
   },
   {
    "name": "HouseLight_0_2",
@@ -22386,7 +22406,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 3.306,
-   "range": 4.0
+   "range": 4.0,
+   "power": 72.01,
+   "open": 0.36
   },
   {
    "name": "HouseLight_0_3",
@@ -22405,7 +22427,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 3.306,
-   "range": 4.0
+   "range": 4.0,
+   "power": 72.01,
+   "open": 0.147
   },
   {
    "name": "HouseLight_0_4",
@@ -22424,7 +22448,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 3.306,
-   "range": 4.0
+   "range": 4.0,
+   "power": 72.01,
+   "open": 0.245
   },
   {
    "name": "HouseLight_0_5",
@@ -22443,7 +22469,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 3.306,
-   "range": 4.0
+   "range": 4.0,
+   "power": 72.01,
+   "open": 0.242
   },
   {
    "name": "HouseLight_1_0",
@@ -22462,7 +22490,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 3.306,
-   "range": 4.0
+   "range": 4.0,
+   "power": 72.01,
+   "open": 0.083
   },
   {
    "name": "HouseLight_2_0",
@@ -22481,7 +22511,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 3.306,
-   "range": 4.0
+   "range": 4.0,
+   "power": 72.01,
+   "open": 0.138
   },
   {
    "name": "HouseLight_2_1",
@@ -22500,7 +22532,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 3.306,
-   "range": 4.0
+   "range": 4.0,
+   "power": 72.01,
+   "open": 0.367
   },
   {
    "name": "HouseLight_3_0",
@@ -22519,7 +22553,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 3.306,
-   "range": 4.0
+   "range": 4.0,
+   "power": 72.01,
+   "open": 0.39
   },
   {
    "name": "HouseLight_3_1",
@@ -22538,7 +22574,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 3.306,
-   "range": 4.0
+   "range": 4.0,
+   "power": 72.01,
+   "open": 0.27
   },
   {
    "name": "HouseLight_4_0",
@@ -22557,7 +22595,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 3.306,
-   "range": 4.0
+   "range": 4.0,
+   "power": 72.01,
+   "open": 0.212
   },
   {
    "name": "HouseLight_4_1",
@@ -22576,7 +22616,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 3.306,
-   "range": 4.0
+   "range": 4.0,
+   "power": 72.01,
+   "open": 0.258
   },
   {
    "name": "HouseLight_5_0",
@@ -22595,7 +22637,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 3.306,
-   "range": 4.0
+   "range": 4.0,
+   "power": 72.01,
+   "open": 0.29
   },
   {
    "name": "HouseLight_5_1",
@@ -22614,7 +22658,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 3.306,
-   "range": 4.0
+   "range": 4.0,
+   "power": 72.01,
+   "open": 0.415
   },
   {
    "name": "HouseLight_6_0",
@@ -22633,7 +22679,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 3.306,
-   "range": 4.0
+   "range": 4.0,
+   "power": 72.01,
+   "open": 0.365
   },
   {
    "name": "LanternLight",
@@ -22689,7 +22737,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 12.102,
-   "range": 8.49
+   "range": 8.49,
+   "power": 800.5,
+   "open": 0.667
   },
   {
    "name": "ShoreLantern_1",
@@ -22708,7 +22758,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 13.052,
-   "range": 9.25
+   "range": 9.25,
+   "power": 950.36,
+   "open": 0.665
   },
   {
    "name": "ShoreLantern_2",
@@ -22727,7 +22779,9 @@
    "kind": "point",
    "shadows": false,
    "intensity": 14.635,
-   "range": 10.39
+   "range": 10.39,
+   "power": 1199.72,
+   "open": 0.635
   },
   {
    "name": "LanternPool",
@@ -24044,9 +24098,14 @@
  "water_sky": 0.3,
  "fog": {
   "color": [
-   0.6552,
-   0.5628,
-   0.8064
+   0.35381,
+   0.28703,
+   0.4032
+  ],
+  "scatter": [
+   0.001925,
+   0.001925,
+   0.002625
   ],
   "density": [
    0.0009625,
@@ -24064,7 +24123,17 @@
    200.0,
    55.0,
    230.0
-  ]
+  ],
+  "anisotropy": 0.3,
+  "noise": {
+   "file": "haze_noise.bytes",
+   "size": [
+    64,
+    48,
+    64
+   ]
+  },
+  "lamp_glow": 2.0
  },
  "ambient": {
   "sky": [

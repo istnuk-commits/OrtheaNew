@@ -44,6 +44,15 @@ NO_COLLIDER = {"RiverWater", "IceShards", "Shrubs"}
 # Unity they are in the group "Mirrors", which only the reflection probe sees.
 MIRROR_ONLY = {"ForestShade"}
 COOKIE = 256            # a spot light's cookie is this many pixels square
+# The haze in the Blender scene sees the sky above it but hardly the ground below, so it scatters about half
+# of the ambient light (measured against Cycles' volume passes over the hero view, red, green, blue).
+HAZE_SKY_SHARE = (0.54, 0.51, 0.50)
+# The lamps light the haze around them. Unity adds that glow lamp by lamp, as a share of each lamp's light
+# that reaches the open air (its openness, measured below); the same measurement gives this factor, which
+# stands for the light that gets out past the walls and eaves close by.
+HAZE_LAMP_GLOW = 2.0
+# The noise that breaks up the haze, sampled over its box for Unity (x, height, depth).
+HAZE_NOISE_SIZE = (64, 48, 64)
 
 
 def u_vec(v):
@@ -373,6 +382,15 @@ def export_lights(tex_dir):
             light.update(kind="point", shadows=ob.name == "LanternLight")
             if ob.get("fade"):
                 reaching.setdefault(place, []).append((ob, intensity, rng))
+            else:
+                # for the glow it gives the haze around it: its power, and the share of its light that gets
+                # more than 6 m out before meeting anything
+                k = np.arange(400) + 0.5
+                z = 1.0 - 2.0 * k / 400
+                az = k * math.pi * (3.0 - math.sqrt(5.0))
+                dirs = np.stack([np.sqrt(1.0 - z * z) * np.cos(az), np.sqrt(1.0 - z * z) * np.sin(az), z], -1)
+                light.update(power=round(L.energy, 2),
+                             open=round(float((first_hits(ob.matrix_world.translation, dirs, skip) > 6.0).mean()), 3))
         light.update(intensity=round(intensity, 3), range=round(rng, 2))
         lights.append(light)
         if ob.get("fade") or L.type == "SPOT":
@@ -381,24 +399,101 @@ def export_lights(tex_dir):
     return lights, cookies
 
 
-def haze_layout():
+def haze_noise(ob, path, size=HAZE_NOISE_SIZE):
+    """The noise of a haze volume's material (the Fac of its Noise Texture node, in the box's own
+    coordinates) at the centres of a grid over the box, as Cycles itself evaluates it: the same node is baked
+    onto a stack of slices through the box. Written as one byte per sample, x running fastest, then height,
+    then depth (Unity's Texture3D order). size is (x, height, depth)."""
+    nx, nh, nd = size
+    src = next(n for n in ob.active_material.node_tree.nodes if n.bl_idname == "ShaderNodeTexNoise")
+    mesh = bpy.data.meshes.new("HazeSlices")
+    verts, faces, uvs = [], [], []
+    for k in range(nh):
+        z = -0.5 + (k + 0.5) / nh
+        first = len(verts)
+        verts += [(-0.5, -0.5, z), (0.5, -0.5, z), (0.5, 0.5, z), (-0.5, 0.5, z)]
+        faces.append((first, first + 1, first + 2, first + 3))
+        u0, u1 = k / nh, (k + 1) / nh
+        uvs += [(u0, 0.0), (u1, 0.0), (u1, 1.0), (u0, 1.0)]
+    mesh.from_pydata(verts, [], faces)
+    uv = mesh.uv_layers.new(name="UV")
+    for loop in mesh.loops:
+        uv.data[loop.index].uv = uvs[loop.vertex_index]
+    slices = bpy.data.objects.new("HazeSlices", mesh)
+    # the box's matrix_world can be out of date here, its own settings are not
+    slices.location, slices.rotation_euler, slices.scale = ob.location.copy(), ob.rotation_euler.copy(), ob.scale.copy()
+    SCENE.collection.objects.link(slices)
+    mat = bpy.data.materials.new("HazeSlices")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    tc.object = ob
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    for attr in ("noise_dimensions", "noise_type", "normalize"):
+        if hasattr(src, attr):
+            setattr(nz, attr, getattr(src, attr))
+    for inp in src.inputs:
+        if not inp.is_linked and hasattr(inp, "default_value") and inp.name in nz.inputs:
+            nz.inputs[inp.name].default_value = inp.default_value
+    em = nt.nodes.new("ShaderNodeEmission")
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    nt.links.new(nz.outputs["Fac"], em.inputs["Color"])
+    nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+    # Blender's x, y, z of the box are Unity's x, depth, height: the slices run up the height, a tile each
+    img = bpy.data.images.new("HazeSlices", nx * nh, nd, float_buffer=True, alpha=False)
+    img.colorspace_settings.name = "Non-Color"
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    nt.nodes.active = tex
+    slices.data.materials.append(mat)
+    samples = SCENE.cycles.samples
+    SCENE.cycles.samples = 4
+    bpy.context.view_layer.update()
+    for o in SCENE.objects:
+        o.select_set(False)
+    slices.select_set(True)
+    bpy.context.view_layer.objects.active = slices
+    bpy.ops.object.bake(type="EMIT", margin=0, use_clear=True)
+    SCENE.cycles.samples = samples
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(nd, nx * nh, 4)[..., 0]
+    grid = px.reshape(nd, nh, nx)                         # [depth, height, x]: Texture3D order once flattened
+    with open(path, "wb") as fh:
+        fh.write(np.clip(np.round(grid * 255.0), 0, 255).astype(np.uint8).tobytes())
+    bpy.data.objects.remove(slices)
+    bpy.data.meshes.remove(mesh)
+    bpy.data.materials.remove(mat)
+    bpy.data.images.remove(img)
+    print("haze noise %dx%dx%d, mean %.3f, from %.3f to %.3f" % (nx, nh, nd, grid.mean(), grid.min(), grid.max()))
+
+
+def haze_layout(tex_dir):
     """The distance haze for the Unity camera (Scripts/OrtheaHaze.cs), read off the Blender scene's haze
-    volume. The volume scatters the dusk ambient and swallows nothing, so whatever is seen through enough of it
-    takes the ambient's colour. How much it dims each colour per metre is its density times its scatter
-    colour, at half strength for the noise that breaks it up (the noise averages one half), and it thins out
-    evenly from the foot of the box to the top of its fade."""
+    volume. The volume swallows nothing it does not scatter. How much it dims each colour per metre is its
+    density times its scatter colour (`scatter`), times its noise (written to haze_noise.bytes), and it thins
+    out evenly from the foot of the box to the top of its fade. The light it scatters is its share of the
+    ambient (HAZE_SKY_SHARE), the moon's light, which it throws forwards (`anisotropy`), and the glow of the
+    lamps around it (HAZE_LAMP_GLOW, and each lamp's power and openness in the lights). `density` is the
+    average, for Unity's own fog on the water, the mist and the snowfall."""
     ob = bpy.data.objects["DistanceHaze"]
     nodes = ob.active_material.node_tree.nodes
-    scatter = next(n for n in nodes if n.bl_idname == "ShaderNodeVolumeScatter").inputs["Color"].default_value
+    volume = next(n for n in nodes if n.bl_idname == "ShaderNodeVolumeScatter")
+    scatter = volume.inputs["Color"].default_value
     fade = next(n for n in nodes if n.bl_idname == "ShaderNodeMapRange")
     # the fade is set in the box's own coordinates, which run from -0.5 to 0.5
     foot = ob.location.z + ob.scale.z * fade.inputs["From Min"].default_value
     top = ob.location.z + ob.scale.z * fade.inputs["From Max"].default_value
     # the box: a cube of size one, scaled
     lo, hi = ob.location - ob.scale / 2, ob.location + ob.scale / 2
-    return dict(color=[round(c * AMBIENT_STRENGTH, 5) for c in AMBIENT],
+    haze_noise(ob, os.path.join(tex_dir, "haze_noise.bytes"))
+    return dict(color=[round(c * AMBIENT_STRENGTH * k, 5) for c, k in zip(AMBIENT, HAZE_SKY_SHARE)],
+                scatter=[round(HAZE_DENSITY * c, 7) for c in scatter[:3]],
                 density=[round(HAZE_DENSITY * 0.5 * c, 7) for c in scatter[:3]],
-                foot=round(foot, 3), top=round(top, 3), box_min=u_vec(lo), box_max=u_vec(hi))
+                foot=round(foot, 3), top=round(top, 3), box_min=u_vec(lo), box_max=u_vec(hi),
+                anisotropy=round(volume.inputs["Anisotropy"].default_value, 3),
+                noise=dict(file="haze_noise.bytes", size=list(HAZE_NOISE_SIZE)),
+                lamp_glow=HAZE_LAMP_GLOW)
 
 
 def used_textures(materials):
@@ -493,12 +588,12 @@ def main():
         # what mirrors see of the sky's strength (glossy rays in the Blender world)
         water_sky=WATER_SKY,
         # all values are linear and before exposure, like the Blender render; Unity applies the same exposure
-        fog=haze_layout(),
+        fog=haze_layout(tex_dir),
         ambient=dict(sky=[c * AMBIENT_STRENGTH for c in AMBIENT], equator=[c * AMBIENT_STRENGTH * 0.8 for c in AMBIENT],
                      ground=[c * AMBIENT_STRENGTH * 0.35 for c in AMBIENT]),
         bloom=dict(threshold=BLOOM_THRESHOLD, strength=BLOOM_STRENGTH),
     )
-    layout["stamp"] = stamp(layout, ((tex_dir, textures + cookies),
+    layout["stamp"] = stamp(layout, ((tex_dir, textures + cookies + ["haze_noise.bytes"]),
                                      (meshes_dir, [m + ".omesh" for m in exported_meshes] + ["SkyDome.omesh"])))
     with open(os.path.join(OUT, "hearthfield_ford.json"), "w") as fh:
         json.dump(layout, fh, indent=1)
