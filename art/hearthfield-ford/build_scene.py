@@ -30,6 +30,8 @@ ap.add_argument("--res", type=int, default=960)
 ap.add_argument("--samples", type=int, default=64)
 ap.add_argument("--save", default=None)
 ap.add_argument("--plan", action="store_true", help="render a top-down plan view for layout work")
+ap.add_argument("--border", default=None,
+                help="render only this part of the picture: x0,y0,x1,y1 as fractions of it, y from the top")
 ap.add_argument("--layout", default=None, help="write the instance layout JSON used by the Unity builder")
 ap.add_argument("--plain-tiles", action="store_true",
                 help="repeat one tile everywhere instead of mixing the versions from the tile sheets (for comparison)")
@@ -2849,6 +2851,13 @@ def setup_render():
     r.resolution_x = ARGS.res
     r.resolution_y = int(ARGS.res * 9 / 16)
     r.resolution_percentage = 100
+    if ARGS.border:
+        # a quick look at one part of the picture: it keeps its size, and the rest stays empty
+        x0, y0, x1, y1 = (float(v) for v in ARGS.border.split(","))
+        r.use_border = True
+        r.use_crop_to_border = False
+        r.border_min_x, r.border_max_x = x0, x1
+        r.border_min_y, r.border_max_y = 1.0 - y1, 1.0 - y0
     SCENE.view_settings.view_transform = "Standard"
     SCENE.view_settings.look = "None"
     SCENE.view_settings.exposure = EXPOSURE
