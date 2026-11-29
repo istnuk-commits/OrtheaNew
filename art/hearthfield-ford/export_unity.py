@@ -53,6 +53,11 @@ HAZE_SKY_SHARE = (0.54, 0.51, 0.50)
 HAZE_LAMP_GLOW = 2.0
 # The noise that breaks up the haze, sampled over its box for Unity (x, height, depth).
 HAZE_NOISE_SIZE = (64, 48, 64)
+# The ambient light reaches into the trees, under the eaves and into the folds of the cloak far less than onto
+# open snow, and Unity's ambient does not know that. Each material's share of it is measured in a render of the
+# hero view by the ambient alone, this wide and with this many samples per pixel (see ambient_shares).
+AMBIENT_SHARE_WIDTH = 480
+AMBIENT_SHARE_SAMPLES = 64
 
 
 def u_vec(v):
@@ -517,6 +522,90 @@ def stamp(layout, folders):
     return h.hexdigest()[:12]
 
 
+def trilight(ambient, up):
+    """Unity's ambient light (its trilight) on surfaces whose normals have the upward part `up` (any shape):
+    the sky colour at the zenith, the equator colour at the horizon and the ground colour at the nadir, each in
+    between drawn in a straight line, seen through the surface's cosine lobe. Linear, per red, green, blue."""
+    sky, eq, gr = (np.array(ambient[k], dtype=np.float64) for k in ("sky", "equator", "ground"))
+    # directions spread evenly over the sphere (a Fibonacci lattice), and the light from each
+    n = 20000
+    z = 1 - (2 * np.arange(n) + 1) / n
+    ring = np.sqrt(1 - z * z)
+    turn = np.arange(n) * math.pi * (3 - math.sqrt(5))
+    dirs = np.stack([ring * np.cos(turn), ring * np.sin(turn), z], -1)
+    sky_light = np.where(z[:, None] >= 0, eq + (sky - eq) * z[:, None], eq + (gr - eq) * -z[:, None])
+    table_up = np.linspace(-1, 1, 81)
+    table = []
+    for u in table_up:
+        normal = np.array([math.sqrt(max(0.0, 1 - u * u)), 0.0, u])
+        lobe = np.maximum(dirs @ normal, 0)
+        table.append((sky_light * lobe[:, None]).sum(0) / lobe.sum())
+    table = np.array(table)
+    up = np.clip(up, -1, 1)
+    return np.stack([np.interp(up, table_up, table[:, c]) for c in range(3)], -1)
+
+
+def ambient_shares(ambient):
+    """For each material, the share of Unity's ambient light that it gets from the ambient in the Blender render
+    of the hero view: Blender's diffuse light from the world alone (no lamps, moon, glow, haze, mist, snowfall or
+    smoke; bounces included) over Unity's trilight for the same normals, summed over the material's pixels. The
+    builder hands it to Unity as the material's occlusion. Returns the shares and the share over the whole
+    picture, for materials the hero view hardly shows. Changes the scene, so it comes last."""
+    scene = bpy.context.scene
+    for ob in bpy.data.objects:
+        if ob.type == "LIGHT" or ob.name.startswith("Smoke") or any(c.name == "Atmosphere" for c in ob.users_collection):
+            ob.hide_render = True
+    names = {}
+    for i, mat in enumerate(bpy.data.materials):
+        mat.pass_index = i + 1
+        names[i + 1] = mat.name
+        for node in (mat.node_tree.nodes if mat.node_tree else ()):
+            if node.bl_idname == "ShaderNodeEmission":
+                node.inputs["Strength"].default_value = 0.0
+            elif node.bl_idname == "ShaderNodeBsdfPrincipled":
+                node.inputs["Emission Strength"].default_value = 0.0
+    layer = scene.view_layers[0]
+    for p in ("use_pass_diffuse_direct", "use_pass_diffuse_indirect", "use_pass_normal", "use_pass_material_index",
+              "use_pass_z"):
+        setattr(layer, p, True)
+    r = scene.render
+    r.resolution_x, r.resolution_y, r.resolution_percentage = AMBIENT_SHARE_WIDTH, AMBIENT_SHARE_WIDTH * 9 // 16, 100
+    r.use_border = False
+    r.use_compositing = False
+    scene.cycles.samples = AMBIENT_SHARE_SAMPLES
+    scene.cycles.use_denoising = False
+    st = r.image_settings
+    st.media_type = "MULTI_LAYER_IMAGE"
+    st.file_format = "OPEN_EXR_MULTILAYER"
+    st.color_depth = "32"
+    st.exr_codec = "NONE"
+    path = os.path.join(bpy.app.tempdir or "/tmp", "hearthfield_ambient.exr")
+    r.filepath = path
+    bpy.ops.render.render(write_still=True)
+    import exr
+    passes = exr.read(path)
+    os.remove(path)
+
+    def get(name, channels):
+        return np.stack([next(v for k, v in passes.items() if k.endswith("." + name + "." + c)) for c in channels], -1)
+
+    light = (get("Diffuse Direct", "RGB") + get("Diffuse Indirect", "RGB")).astype(np.float64)
+    normal = get("Normal", "XYZ")
+    index = get("Material Index", "X")[..., 0].round().astype(int)
+    seen = (get("Depth", "Z")[..., 0] < 1e5) & (np.abs(normal).sum(-1) > 0.5)
+    unity = trilight(ambient, normal[..., 2])      # Blender's normals are in world axes, Z up
+    shares = {}
+    for i in np.unique(index[seen]):
+        here = seen & (index == i)
+        if i in names and here.sum() >= 30:
+            shares[names[i]] = round(float(np.mean(light[here].sum(0) / unity[here].sum(0))), 3)
+    typical = round(float(np.mean(light[seen].sum(0) / unity[seen].sum(0))), 3)
+    for name in sorted(shares, key=shares.get):
+        print("ambient share %-20s %.3f" % (name, shares[name]))
+    print("ambient share over the whole picture %.3f" % typical)
+    return shares, typical
+
+
 def main():
     meshes_dir = os.path.join(OUT, "Meshes")
     tex_dir = os.path.join(OUT, "Textures")
@@ -593,6 +682,9 @@ def main():
                      ground=[c * AMBIENT_STRENGTH * 0.35 for c in AMBIENT]),
         bloom=dict(threshold=BLOOM_THRESHOLD, strength=BLOOM_STRENGTH),
     )
+    shares, typical = ambient_shares(layout["ambient"])
+    for m in layout["materials"]:
+        m["ambient_share"] = shares.get(m["name"], typical)
     layout["stamp"] = stamp(layout, ((tex_dir, textures + cookies + ["haze_noise.bytes"]),
                                      (meshes_dir, [m + ".omesh" for m in exported_meshes] + ["SkyDome.omesh"])))
     with open(os.path.join(OUT, "hearthfield_ford.json"), "w") as fh:

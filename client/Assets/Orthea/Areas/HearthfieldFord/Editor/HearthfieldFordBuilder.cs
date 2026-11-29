@@ -41,7 +41,7 @@ namespace Orthea.Areas.Editor
         // the stamp this Unity session has already asked about, so the question comes once
         private const string AskedKey = "Orthea.HearthfieldFord.AskedAbout";
         // raise this when a change to the builder itself should rebuild scenes that were built before it
-        private const string BuilderVersion = "8";
+        private const string BuilderVersion = "9";
         private const string TileShaderName = "Orthea/TileVariants";
         internal const string TileShaderPath = Root + "/Shaders/TileVariants.shader";
 
@@ -331,6 +331,19 @@ namespace Orthea.Areas.Editor
         /// The noise that breaks up the haze, as the exporter sampled it from the Blender scene (one byte per
         /// sample, x running fastest, then height, then depth), as a 3D texture asset. Null if it is missing.
         /// </summary>
+        /// <summary>A black texture: as an occlusion map it lets the strength alone set the occlusion.</summary>
+        private static Texture2D NoAmbient()
+        {
+            var path = $"{TexturesDir}/NoAmbient.asset";
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (texture != null) return texture;
+            texture = new Texture2D(4, 4, TextureFormat.RGBA32, false) { name = "NoAmbient" };
+            texture.SetPixelData(new byte[4 * 4 * 4], 0);
+            texture.Apply(false, false);
+            AssetDatabase.CreateAsset(texture, path);
+            return texture;
+        }
+
         private static Texture3D HazeNoise(JToken noise)
         {
             if (noise == null) return null;
@@ -451,8 +464,14 @@ namespace Orthea.Areas.Editor
                 mat.SetFloat("_BumpScale", (float?)spec["normal_strength"] ?? 1f);
                 mat.SetFloat("_Metallic", (float?)spec["metal"] ?? 0f);
                 mat.SetFloat("_Glossiness", 1f - ((float?)spec["rough"] ?? 0.8f));
+                // The Blender scene's ambient light reaches far less into a tree, under the eaves or into the
+                // folds of a cloak than onto open snow, and Unity's ambient does not know that. Each material
+                // takes the share of Unity's ambient that it gets in the Blender render (measured by
+                // export_unity.py) as its occlusion, which Unity applies to the ambient and the reflections.
+                var ambientShare = Mathf.Clamp((float?)spec["ambient_share"] ?? 1f, 0.05f, 1f);
                 if (mixesTiles)
                 {
+                    mat.SetFloat("_AmbientShare", ambientShare);
                     // the shader picks a version per tile cell; it has none of the Standard shader's other settings
                     mat.SetVector("_Sheet", new Vector4((float)sheet["cols"], (float)sheet["rows"],
                         (float)sheet["cells"], (float)sheet["seed"]));
@@ -473,6 +492,10 @@ namespace Orthea.Areas.Editor
                 }
                 if (normal != null) mat.EnableKeyword("_NORMALMAP");
                 mat.SetFloat("_GlossMapScale", 1f);
+                // the Standard shader's occlusion is its map's green, drawn towards 1 by 1 - strength: with a
+                // black map, the occlusion is the strength's complement
+                mat.SetTexture("_OcclusionMap", ambientShare < 1f ? NoAmbient() : null);
+                mat.SetFloat("_OcclusionStrength", 1f - ambientShare);
 
                 // The rune stone's carving: a darkening and a relief drawn over the granite. They are laid out
                 // on the mesh's second UV set, the band on the stone's dressed face.

@@ -23324,7 +23324,8 @@
     "rows": 2,
     "cells": 2,
     "seed": 0
-   }
+   },
+   "ambient_share": 0.297
   },
   {
    "name": "Boulder",
@@ -23347,7 +23348,8 @@
     "rows": 2,
     "cells": 2,
     "seed": 0
-   }
+   },
+   "ambient_share": 0.625
   },
   {
    "name": "CloakWool",
@@ -23365,7 +23367,8 @@
    "emission_strength": 0.0,
    "alpha": false,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.698
   },
   {
    "name": "DarkWood",
@@ -23383,7 +23386,8 @@
    "emission_strength": 0.0,
    "alpha": false,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.448
   },
   {
    "name": "Firewood",
@@ -23406,7 +23410,8 @@
     "rows": 2,
     "cells": 2,
     "seed": 0
-   }
+   },
+   "ambient_share": 0.383
   },
   {
    "name": "FirewoodEnd",
@@ -23429,7 +23434,8 @@
     "rows": 2,
     "cells": 1,
     "seed": 0
-   }
+   },
+   "ambient_share": 0.561
   },
   {
    "name": "FrozenEarth",
@@ -23447,7 +23453,8 @@
    "emission_strength": 0.0,
    "alpha": false,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.644
   },
   {
    "name": "FurTrim",
@@ -23465,7 +23472,8 @@
    "emission_strength": 0.0,
    "alpha": false,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.506
   },
   {
    "name": "Hair",
@@ -23483,7 +23491,8 @@
    "emission_strength": 0.0,
    "alpha": false,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.618
   },
   {
    "name": "Ice",
@@ -23505,7 +23514,8 @@
    "emission_strength": 0.4,
    "alpha": false,
    "transmission": 0.8,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.788
   },
   {
    "name": "IceFrost",
@@ -23527,7 +23537,8 @@
    "emission_strength": 0.65,
    "alpha": false,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.702
   },
   {
    "name": "IceShelf",
@@ -23549,7 +23560,8 @@
    "emission_strength": 0.12,
    "alpha": false,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.541
   },
   {
    "name": "Iron",
@@ -23567,7 +23579,8 @@
    "emission_strength": 0.0,
    "alpha": false,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.529
   },
   {
    "name": "LanternFlame",
@@ -23589,7 +23602,8 @@
    "emission_strength": 6.0,
    "alpha": false,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.635
   },
   {
    "name": "LanternGlass",
@@ -23611,7 +23625,8 @@
    "emission_strength": 2.6,
    "alpha": false,
    "transmission": 0.9,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.685
   },
   {
    "name": "Leather",
@@ -23629,7 +23644,8 @@
    "emission_strength": 0.0,
    "alpha": false,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.445
   },
   {
    "name": "LogEnd",
@@ -23652,7 +23668,8 @@
     "rows": 2,
     "cells": 1,
     "seed": 0
-   }
+   },
+   "ambient_share": 0.35
   },
   {
    "name": "Moon",
@@ -23674,7 +23691,8 @@
    "emission_strength": 8.0,
    "alpha": true,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.635
   },
   {
    "name": "MountainSnow",
@@ -23692,7 +23710,8 @@
    "emission_strength": 0.0,
    "alpha": false,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.413
   },
   {
    "name": "Planks",
@@ -23710,7 +23729,8 @@
    "emission_strength": 0.0,
    "alpha": false,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.451
   },
   {
    "name": "RiverWater",
@@ -23728,7 +23748,8 @@
    "emission_strength": 0.0,
    "alpha": false,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.844
   },
   {
    "name": "RoofSnow",
@@ -23751,7 +23772,8 @@
     "rows": 2,
     "cells": 2,
     "seed": 0
-   }
+   },
+   "ambient_share": 0.627
   },
   {
    "name": "RoofThatch",
@@ -23769,7 +23791,8 @@
    "emission_strength": 0.0,
    "alpha": false,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.478
   },
   {
    "name": "RuneStone",
@@ -23789,7 +23812,8 @@
    "transmission": 0.0,
    "tiles": "",
    "detail_albedo": "runes_detail_albedo.png",
-   "detail_normal": "runes_detail_normal.png"
+   "detail_normal": "runes_detail_normal.png",
+   "ambient_share": 0.615
   },
   {
    "name": "RuneStoneDark",
@@ -23807,7 +23831,8 @@
    "emission_strength": 0.0,
    "alpha": false,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.635
   },
   {
    "name": "Skin",
@@ -23825,7 +23850,8 @@
    "emission_strength": 0.0,
    "alpha": false,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.635
   },
   {
    "name": "Snow",
@@ -23848,7 +23874,8 @@
     "rows": 2,
     "cells": 2,
     "seed": 0
-   }
+   },
+   "ambient_share": 0.767
   },
   {
    "name": "SnowCap",
@@ -23871,7 +23898,8 @@
     "rows": 2,
     "cells": 2,
     "seed": 0
-   }
+   },
+   "ambient_share": 0.748
   },
   {
    "name": "SnowVillage",
@@ -23894,7 +23922,8 @@
     "rows": 2,
     "cells": 2,
     "seed": 0
-   }
+   },
+   "ambient_share": 0.734
   },
   {
    "name": "SpruceNeedles",
@@ -23912,7 +23941,8 @@
    "emission_strength": 0.0,
    "alpha": true,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.192
   },
   {
    "name": "SpruceSnow",
@@ -23930,7 +23960,8 @@
    "emission_strength": 0.0,
    "alpha": true,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.222
   },
   {
    "name": "Steel",
@@ -23948,7 +23979,8 @@
    "emission_strength": 0.0,
    "alpha": false,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.694
   },
   {
    "name": "Stone",
@@ -23971,7 +24003,8 @@
     "rows": 2,
     "cells": 2,
     "seed": 0
-   }
+   },
+   "ambient_share": 0.611
   },
   {
    "name": "TarredLog",
@@ -23994,7 +24027,8 @@
     "rows": 4,
     "cells": 1,
     "seed": 0
-   }
+   },
+   "ambient_share": 0.288
   },
   {
    "name": "WallStone",
@@ -24017,7 +24051,8 @@
     "rows": 2,
     "cells": 2,
     "seed": 0
-   }
+   },
+   "ambient_share": 0.546
   },
   {
    "name": "WeatheredLog",
@@ -24040,7 +24075,8 @@
     "rows": 2,
     "cells": 2,
     "seed": 0
-   }
+   },
+   "ambient_share": 0.504
   },
   {
    "name": "WetStone",
@@ -24063,7 +24099,8 @@
     "rows": 2,
     "cells": 2,
     "seed": 0
-   }
+   },
+   "ambient_share": 0.504
   },
   {
    "name": "WindowGlow",
@@ -24085,7 +24122,8 @@
    "emission_strength": 4.5,
    "alpha": false,
    "transmission": 0.0,
-   "tiles": ""
+   "tiles": "",
+   "ambient_share": 0.357
   }
  ],
  "exposure": -1.75,

@@ -121,9 +121,9 @@ def run(glsl):
             flat.use(1)
             prog["_MainTex"].value = 0
             prog["_BumpMap"].value = 1
-            # the shader's settings in the order it declares them: _Color, then _BumpScale, _Glossiness and
-            # _Metallic, then _Sheet
-            prog["_Global"].write(np.array([1, 1, 1, 1, 1, 0, 0, 0, cols, rows, cells, seed], dtype="f4").tobytes())
+            # the shader's settings in the order it declares them: _Color, then _BumpScale, _Glossiness,
+            # _Metallic and _AmbientShare, then _Sheet
+            prog["_Global"].write(np.array([1, 1, 1, 1, 1, 0, 0, 1, cols, rows, cells, seed], dtype="f4").tobytes())
             e = half / cells
             quad = np.array([-1, -1, -e, -e, 1, -1, e, -e, -1, 1, -e, e, 1, 1, e, e], dtype="f4")
             vao = ctx.vertex_array(prog, [(ctx.buffer(quad.tobytes()), "2f 2f", "pos", "in_uv")])
