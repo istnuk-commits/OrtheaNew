@@ -1,0 +1,60 @@
+graphicsDeviceName: NVIDIA GeForce GTX 1050
+graphicsMemorySize MB: 4004
+graphicsDeviceType: Direct3D11
+processorType: Intel(R) Core(TM) i5-7300HQ CPU @ 2.50GHz
+processorCount: 4
+systemMemorySize MB: 8078
+quality level: Ultra
+colorSpace: Linear
+renderPipeline: Built-in
+Camera.main: Main Camera allowHDR=True actualRenderingPath=DeferredShading fieldOfView=45.747 position=(0.70, 2.77, -4.30) rotation=(9.60, 6.00, 0.00)
+fog: True mode=ExponentialSquared density=0.0035 color=RGBA(0.485, 0.424, 0.584, 1.000)
+ambientMode: Trilight ambientLight=RGBA(0.830, 0.775, 0.910, 1.000) ambientIntensity=1
+
+== OrtheaPostFX public fields
+enabled: True
+shader = Hidden/Orthea/PostFX (UnityEngine.Shader)
+exposure = -1.75
+whiteBalance = RGBA(0.617, 0.909, 1.250, 1.000)
+bloomIntensity = 0.42
+bloomThreshold = 1.040556
+bloomKnee = 0.5
+bloomIterations = 6
+vignette = 1.1
+saturation = 0.92
+lift = RGBA(0.012, 0.014, 0.030, 1.000)
+
+== Enabled lights
+name | type | intensity | range | color | spotAngle | shadows | cullingMask | position | cookie
+HouseLight_5_1 | Point | 3.306 | 4 | RGBA(1.000, 0.680, 0.349, 1.000) | 30 | None | -1 | (5.53, 1.70, 54.31) | False
+HouseLamp_3_1 | Point | 7.805 | 4 | RGBA(1.000, 0.735, 0.485, 1.000) | 30 | None | -1 | (11.40, 2.00, 52.59) | False
+HouseLight_2_1 | Point | 3.306 | 4 | RGBA(1.000, 0.680, 0.349, 1.000) | 30 | None | -1 | (30.24, 2.60, 30.25) | False
+HouseLamp_0_0 | Point | 7.805 | 4 | RGBA(1.000, 0.735, 0.485, 1.000) | 30 | None | -1 | (19.92, 3.15, 34.38) | False
+HouseLamp_5_1 | Point | 7.805 | 4 | RGBA(1.000, 0.735, 0.485, 1.000) | 30 | None | -1 | (4.87, 1.60, 57.55) | False
+HouseLight_6_0 | Point | 3.306 | 4 | RGBA(1.000, 0.680, 0.349, 1.000) | 30 | None | -1 | (-0.11, 1.65, 57.68) | False
+HouseLight_4_0 | Point | 3.306 | 4 | RGBA(1.000, 0.680, 0.349, 1.000) | 30 | None | -1 | (18.84, 2.30, 45.68) | False
+HouseLamp_6_0 | Point | 7.805 | 4 | RGBA(1.000, 0.735, 0.485, 1.000) | 30 | None | -1 | (-1.56, 1.15, 59.07) | False
+HouseLamp_6_1 | Point | 7.805 | 4 | RGBA(1.000, 0.735, 0.485, 1.000) | 30 | None | -1 | (1.57, 1.15, 58.43) | False
+HouseLight_0_2 | Point | 3.306 | 4 | RGBA(1.000, 0.680, 0.349, 1.000) | 30 | None | -1 | (25.23, 2.65, 32.09) | False
+WandererRim | Spot | 74.393 | 5.84 | RGBA(1.000, 0.881, 0.827, 1.000) | 51.57 | None | 1024 | (-1.97, 2.30, 1.22) | True
+HouseLamp_0_1 | Point | 7.805 | 4 | RGBA(1.000, 0.735, 0.485, 1.000) | 30 | None | -1 | (18.16, 3.05, 37.46) | False
+LanternPool | Spot | 58.328 | 5.5 | RGBA(1.000, 0.556, 0.128, 1.000) | 131.78 | Soft | -1281 | (-1.77, 2.04, 3.81) | True
+ShoreLantern_1 | Point | 13.052 | 9.25 | RGBA(1.000, 0.735, 0.485, 1.000) | 30 | None | -1 | (14.77, 1.74, 26.24) | False
+HouseLight_0_3 | Point | 3.306 | 4 | RGBA(1.000, 0.680, 0.349, 1.000) | 30 | None | -1 | (28.14, 2.65, 33.64) | False
+LanternLight | Point | 346.404 | 1.65 | RGBA(1.000, 0.556, 0.128, 1.000) | 30 | Soft | -1281 | (-1.77, 2.04, 3.81) | False
+Moonlight | Directional | 0.1974 | 10 | RGBA(0.735, 0.798, 1.000, 1.000) | 30 | Soft | -1 | (0.00, 0.00, 0.00) | False
+HouseLamp_5_0 | Point | 7.805 | 4 | RGBA(1.000, 0.735, 0.485, 1.000) | 30 | None | -1 | (5.57, 1.60, 56.11) | False
+HouseLight_4_1 | Point | 3.306 | 4 | RGBA(1.000, 0.680, 0.349, 1.000) | 30 | None | -1 | (20.56, 2.30, 45.15) | False
+HouseLight_2_0 | Point | 3.306 | 4 | RGBA(1.000, 0.680, 0.349, 1.000) | 30 | None | -1 | (36.29, 2.55, 31.54) | False
+HouseLamp_3_0 | Point | 7.805 | 4 | RGBA(1.000, 0.735, 0.485, 1.000) | 30 | None | -1 | (17.38, 2.25, 44.22) | False
+HouseLight_0_5 | Point | 3.306 | 4 | RGBA(1.000, 0.680, 0.349, 1.000) | 30 | None | -1 | (20.79, 4.46, 33.03) | False
+HouseLight_0_1 | Point | 3.306 | 4 | RGBA(1.000, 0.680, 0.349, 1.000) | 30 | None | -1 | (20.72, 2.65, 32.93) | False
+HouseLight_0_0 | Point | 3.306 | 4 | RGBA(1.000, 0.680, 0.349, 1.000) | 30 | None | -1 | (19.03, 2.65, 36.11) | False
+ShoreLantern_2 | Point | 14.635 | 10.39 | RGBA(1.000, 0.735, 0.485, 1.000) | 30 | None | -1 | (21.41, 1.87, 21.49) | False
+ShoreLantern_0 | Point | 12.102 | 8.49 | RGBA(1.000, 0.735, 0.485, 1.000) | 30 | None | -1 | (13.43, 1.71, 29.03) | False
+HouseLight_3_0 | Point | 3.306 | 4 | RGBA(1.000, 0.680, 0.349, 1.000) | 30 | None | -1 | (16.17, 3.60, 43.51) | False
+LanternSpill | Spot | 4.722 | 11.25 | RGBA(1.000, 0.584, 0.152, 1.000) | 80.21 | Soft | -1281 | (-1.77, 2.04, 3.81) | True
+HouseLight_1_0 | Point | 3.306 | 4 | RGBA(1.000, 0.680, 0.349, 1.000) | 30 | None | -1 | (29.70, 3.95, 34.08) | False
+HouseLight_5_0 | Point | 3.306 | 4 | RGBA(1.000, 0.680, 0.349, 1.000) | 30 | None | -1 | (9.92, 2.95, 51.58) | False
+HouseLight_0_4 | Point | 3.306 | 4 | RGBA(1.000, 0.680, 0.349, 1.000) | 30 | None | -1 | (19.04, 4.46, 36.29) | False
+HouseLight_3_1 | Point | 3.306 | 4 | RGBA(1.000, 0.680, 0.349, 1.000) | 30 | None | -1 | (10.90, 2.00, 51.31) | False
