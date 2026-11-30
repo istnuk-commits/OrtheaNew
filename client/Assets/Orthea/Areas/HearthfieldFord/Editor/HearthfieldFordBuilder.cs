@@ -41,7 +41,7 @@ namespace Orthea.Areas.Editor
         // the stamp this Unity session has already asked about, so the question comes once
         private const string AskedKey = "Orthea.HearthfieldFord.AskedAbout";
         // raise this when a change to the builder itself should rebuild scenes that were built before it
-        private const string BuilderVersion = "11";
+        private const string BuilderVersion = "12";
         // alpha materials that are blended rather than cut out: their pictures are partly see-through all over
         private static readonly HashSet<string> SoftAlpha = new HashSet<string> { "StoneFrost" };
         private const string TileShaderName = "Orthea/TileVariants";
@@ -518,14 +518,19 @@ namespace Orthea.Areas.Editor
                 var emission = spec["emission"];
                 if (emissionStrength > 0f && emission != null && emission.HasValues)
                 {
-                    // same radiance as in the Blender render; the camera applies the same exposure
-                    var e = Linear(emission) * emissionStrength;
+                    // same radiance as in the Blender render; the camera applies the same exposure. In Blender
+                    // a material with a picture that is not cut out glows in the picture times its tint (the
+                    // window panes and their bars, the stone of the lantern pillar), so it does here too
+                    var pictured = albedo != null && !cutout;
+                    var e = (pictured ? tint : Linear(emission)) * emissionStrength;
+                    mat.SetTexture("_EmissionMap", pictured ? albedo : null);
                     mat.SetColor("_EmissionColor", ToGamma(e));
                     mat.EnableKeyword("_EMISSION");
                     mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
                 }
                 else
                 {
+                    mat.SetTexture("_EmissionMap", null);
                     mat.SetColor("_EmissionColor", Color.black);
                     mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
                 }
@@ -671,7 +676,7 @@ namespace Orthea.Areas.Editor
                 var linked = (string)n;
                 if (linkLayer.ContainsKey(linked)) continue;
                 if (linkLayer.Count < linkLayersFree) linkLayer[linked] = LinkLayers[linkLayer.Count];
-                else Debug.LogWarning("Hearthfield Ford: no layer left for " + linked + ", so every lamp lights it.");
+                else Debug.LogWarning("Hearthfield Ford: no layer left for " + linked + ", so lamps cannot leave it out.");
             }
             var linkedLayers = linkLayer.Values.Aggregate(0, (mask, layer) => mask | 1 << layer);
             int LinkMask(JToken names)
@@ -853,6 +858,13 @@ namespace Orthea.Areas.Editor
             var lanternFollowers = new List<Light>();
             foreach (var l in (JArray)layout["lights"])
             {
+                // a lamp that lights only some things, none of which got a layer, would light everything in
+                // its beam: it is left out instead (it is a warm touch on a few props in the Blender scene)
+                if ((l["only"] as JArray)?.Count > 0 && LinkMask(l["only"]) == 0)
+                {
+                    Debug.LogWarning("Hearthfield Ford: no layer for what " + (string)l["name"] + " lights, so it is left out.");
+                    continue;
+                }
                 var go = new GameObject((string)l["name"]);
                 go.transform.SetParent(lightsGroup, false);
                 var light = go.AddComponent<Light>();
