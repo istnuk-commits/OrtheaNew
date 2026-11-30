@@ -566,7 +566,8 @@ class Builder:
             edges = list({e for v in verts for e in v.link_edges})
             bmesh.ops.bevel(self.bm, geom=verts + edges, offset=bevel, segments=2, affect="EDGES", profile=0.5)
         faces = [f for f in self.bm.faces if f not in before]
-        verts = list({v for f in faces for v in f.verts})
+        # in the faces' own order, not a set's: callers that jitter the corners one by one get the same box every run
+        verts = list(dict.fromkeys(v for f in faces for v in f.verts))
         for f in faces:
             f.material_index = mat_i
         box_uv(self.bm, self.uv, faces, tile, uv_off or self.uv_off)

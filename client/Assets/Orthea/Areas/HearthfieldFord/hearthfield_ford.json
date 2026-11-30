@@ -26090,7 +26090,7 @@
    ],
    "kind": "point",
    "shadows": true,
-   "intensity": 553.521,
+   "intensity": 293.366,
    "range": 1.35
   },
   {
@@ -26260,8 +26260,8 @@
    ],
    "angle": 74.48,
    "cookie": "cookie_StoneGlow.png",
-   "shadows": false,
-   "intensity": 283.662,
+   "shadows": true,
+   "intensity": 150.341,
    "range": 4.72
   },
   {
@@ -26289,12 +26289,12 @@
    ],
    "angle": 24.06,
    "cookie": "cookie_WandererRim.png",
-   "shadows": false,
+   "shadows": true,
    "intensity": 63.362,
    "range": 5.24
   },
   {
-   "name": "WoodGlow",
+   "name": "WoodGlow.Fence_1",
    "pos": [
     -1.78068,
     1.93344,
@@ -26306,7 +26306,35 @@
     0.30000001192092896
    ],
    "only": [
-    "Fence_1",
+    "Fence_1"
+   ],
+   "skip": [],
+   "with": "LanternLight",
+   "kind": "spot",
+   "dir": [
+    -0.78365,
+    -0.48641,
+    -0.3864
+   ],
+   "angle": 131.78,
+   "cookie": "cookie_WoodGlow.Fence_1.png",
+   "shadows": true,
+   "intensity": 7.977,
+   "range": 9.18
+  },
+  {
+   "name": "WoodGlow.Woodpile",
+   "pos": [
+    -1.78068,
+    1.93344,
+    3.79947
+   ],
+   "color": [
+    1.0,
+    0.4000000059604645,
+    0.30000001192092896
+   ],
+   "only": [
     "Woodpile"
    ],
    "skip": [],
@@ -26318,11 +26346,24 @@
     -0.3864
    ],
    "angle": 131.78,
-   "cookie": "cookie_WoodGlow.png",
-   "shadows": false,
-   "intensity": 7.977,
-   "range": 9.18
+   "cookie": "cookie_WoodGlow.Woodpile.png",
+   "shadows": true,
+   "intensity": 11.102,
+   "range": 7.78
   }
+ ],
+ "link_groups": [
+  [
+   "Lantern"
+  ],
+  [
+   "Wanderer",
+   "Fence_1"
+  ],
+  [
+   "RuneStone",
+   "Woodpile"
+  ]
  ],
  "camera": {
   "pos": [
@@ -27344,7 +27385,7 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.619
+   "ambient_share": 0.617
   },
   {
    "name": "Iron",
@@ -28171,5 +28212,5 @@
   "threshold": 3.5,
   "strength": 0.28
  },
- "stamp": "303b1e3c2bf8"
+ "stamp": "26af0800016d"
 }

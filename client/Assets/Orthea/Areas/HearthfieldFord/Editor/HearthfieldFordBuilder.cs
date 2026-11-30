@@ -41,7 +41,7 @@ namespace Orthea.Areas.Editor
         // the stamp this Unity session has already asked about, so the question comes once
         private const string AskedKey = "Orthea.HearthfieldFord.AskedAbout";
         // raise this when a change to the builder itself should rebuild scenes that were built before it
-        private const string BuilderVersion = "12";
+        private const string BuilderVersion = "13";
         // alpha materials that are blended rather than cut out: their pictures are partly see-through all over
         private static readonly HashSet<string> SoftAlpha = new HashSet<string> { "StoneFrost" };
         private const string TileShaderName = "Orthea/TileVariants";
@@ -660,22 +660,31 @@ namespace Orthea.Areas.Editor
             }
 
             // Blender's light linking: a lamp can leave some things alone, or light one thing and nothing else.
-            // Each thing a lamp names gets a layer of its own, and the lamps' culling masks do the rest.
+            // The things lamps name go on layers of their own, and the lamps' culling masks do the rest.
             //
             // Under deferred shading Unity can keep lamps off at most four layers in all: it marks them in four
             // stencil bits. So a lamp that lights one thing alone does not leave out the 31 other layers. It
             // leaves out only the ones in use: the Default layer, where everything else is, and the other
             // linked things. Default then counts as one of the four.
+            //
+            // That leaves three layers, so the export sorts the things lamps name into groups that can share one:
+            // no lamp that reaches one of them would light them differently (export_unity.py, link_groups). Each
+            // group gets a layer. An older layout without groups gives each thing a layer of its own.
             var lampsForOneThing = ((JArray)layout["lights"]).Any(l => (l["only"] as JArray)?.Count > 0);
             var linkLayersFree = lampsForOneThing ? LinkLayers.Length - 1 : LinkLayers.Length;
+            var sharing = new List<List<string>>();
+            if (layout["link_groups"] is JArray linkGroups)
+                sharing.AddRange(linkGroups.Select(g => g.Select(n => (string)n).ToList()));
+            else
+                foreach (var l in (JArray)layout["lights"])
+                foreach (var key in new[] { "only", "skip" })
+                foreach (var n in l[key] as JArray ?? new JArray())
+                    if (!sharing.Any(g => g.Contains((string)n))) sharing.Add(new List<string> { (string)n });
             var linkLayer = new Dictionary<string, int>();
-            foreach (var l in (JArray)layout["lights"])
-            foreach (var key in new[] { "only", "skip" })
-            foreach (var n in l[key] as JArray ?? new JArray())
+            for (var g = 0; g < sharing.Count; g++)
+            foreach (var linked in sharing[g])
             {
-                var linked = (string)n;
-                if (linkLayer.ContainsKey(linked)) continue;
-                if (linkLayer.Count < linkLayersFree) linkLayer[linked] = LinkLayers[linkLayer.Count];
+                if (g < linkLayersFree) linkLayer[linked] = LinkLayers[g];
                 else Debug.LogWarning("Hearthfield Ford: no layer left for " + linked + ", so lamps cannot leave it out.");
             }
             var linkedLayers = linkLayer.Values.Aggregate(0, (mask, layer) => mask | 1 << layer);
