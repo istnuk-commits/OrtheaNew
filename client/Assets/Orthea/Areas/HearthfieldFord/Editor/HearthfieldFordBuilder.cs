@@ -41,7 +41,9 @@ namespace Orthea.Areas.Editor
         // the stamp this Unity session has already asked about, so the question comes once
         private const string AskedKey = "Orthea.HearthfieldFord.AskedAbout";
         // raise this when a change to the builder itself should rebuild scenes that were built before it
-        private const string BuilderVersion = "10";
+        private const string BuilderVersion = "11";
+        // alpha materials that are blended rather than cut out: their pictures are partly see-through all over
+        private static readonly HashSet<string> SoftAlpha = new HashSet<string> { "StoneFrost" };
         private const string TileShaderName = "Orthea/TileVariants";
         internal const string TileShaderPath = Root + "/Shaders/TileVariants.shader";
 
@@ -528,7 +530,20 @@ namespace Orthea.Areas.Editor
                     mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
                 }
 
-                if (cutout)
+                if (cutout && SoftAlpha.Contains(name))
+                {
+                    // a thin skin whose picture is see-through in part (the rime on the ford's stones, a thin
+                    // veil everywhere and thicker patches): blended over what lies under it, as in Blender
+                    mat.SetFloat("_Mode", 2);
+                    mat.SetOverrideTag("RenderType", "Transparent");
+                    mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+                    mat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+                    mat.SetInt("_ZWrite", 0);
+                    mat.EnableKeyword("_ALPHABLEND_ON");
+                    mat.renderQueue = (int)RenderQueue.Transparent;
+                    mat.SetColor("_Color", ToGamma(tint));
+                }
+                else if (cutout)
                 {
                     // spruce needle cards: alpha cutout
                     mat.SetFloat("_Mode", 1);

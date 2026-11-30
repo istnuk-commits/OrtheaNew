@@ -33,7 +33,7 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
-TWO_SIDED = {"SpruceNeedles", "SpruceSnow"}
+TWO_SIDED = {"SpruceNeedles", "SpruceNeedlesFrost", "SpruceSnow"}
 SKIP_COLLECTIONS = {"Atmosphere", "Lights", "TreeProtos"}
 # The foam sheet on the rapids is for the Blender picture: in Unity the river is Crest water, which moves
 # and makes its own foam, and a flat sheet would cut through its waves.

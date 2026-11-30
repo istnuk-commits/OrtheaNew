@@ -11,7 +11,7 @@ import sys
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-from scipy.ndimage import gaussian_filter, label
+from scipy.ndimage import gaussian_filter
 from scipy.special import ndtri
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -413,42 +413,84 @@ def ice():
 
 
 def ice_clear():
-    """The body of a fin of splash ice: milky ice, pale as the dusk leaves it, with white veins of trapped air
-    running up it. The picture is nearly grey: the scene's blue light and the camera's grade give it its
-    colour, and the material lets it glow a little, as ice does with the sky behind it."""
+    """The body of a fin of splash ice: clear ice, pale as the dusk leaves it, with white veins of trapped air
+    running up it and the thin bright lines of the facets and cracks inside it, where the plates it grew from meet.
+    The picture is nearly grey: the scene's blue light and the camera's grade give it its colour, and the material
+    lets it glow a little, as ice does with the sky behind it."""
     veins = fbm(S, S, 1.5, 96, lo=5, hi=220, aniso=(4.0, 1.0))
     fine = fbm(S, S, 1.0, 98, lo=24, aniso=(3.0, 1.0))
     milk = fbm(S, S, 2.4, 97, lo=2)
     v = smooth(0.7 * veins + 0.3 * fine, 0.55, 0.7)
-    c = lerp(srgb("94a9b0"), srgb("d0dcdd"), smooth(milk, 0.3, 0.8))
-    c = lerp(c, srgb("f4f7f6"), v * 0.8)
+    # the facets: straight lines where two plates meet, the edges of cells drawn out upwards as the ice grew (the
+    # gap between the nearest and the next nearest of a set of points), small plates and a few big ones
+    yy, xx = np.mgrid[0:S, 0:S] / S
+    lines = np.zeros((S, S))
+    for count, seed, width, weight in ((70, 99, 0.010, 1.0), (14, 95, 0.006, 0.7)):
+        d1 = np.full((S, S), 9.0)
+        d2 = np.full((S, S), 9.0)
+        for py, px in np.random.default_rng(seed).uniform(0, 1, (count, 2)):
+            dy = np.abs(yy - py)
+            dx = np.abs(xx - px)
+            d = np.sqrt(2.0 * np.minimum(dx, 1 - dx) ** 2 + 0.5 * np.minimum(dy, 1 - dy) ** 2)
+            d2 = np.minimum(d2, np.maximum(d1, d))
+            d1 = np.minimum(d1, d)
+        lines = np.maximum(lines, weight * (1.0 - smooth(d2 - d1, 0.0, width)))
+    c = lerp(srgb("8c9499"), srgb("c9cccf"), smooth(milk, 0.3, 0.8))
+    c = lerp(c, srgb("f4f7f6"), v * 0.6)
+    c = lerp(c, srgb("ffffff"), lines * 0.6)
     save_rgb("ice_clear_albedo.png", c)
 
 
-# ---------------------------------------------------------------- foam on the rapids (alpha)
+# ---------------------------------------------------------------- white water below the ford (alpha)
 def foam():
-    """The white water of the rapids, seen from above: U runs downstream. Thin streaks of foam trail with
-    the current and gather in rafts; the edges of the picture are clear, so the sheet needs no seam."""
-    w = h = S
-    lines = fbm(h, w, 1.6, 201, lo=4, hi=160, aniso=(1.0, 5.0))          # long along U
-    fine = fbm(h, w, 1.2, 202, lo=12, hi=260, aniso=(1.0, 3.0))
-    rafts = fbm(h, w, 2.4, 203, lo=2, aniso=(1.0, 2.0))
-    streak = smooth(0.62 * lines + 0.38 * fine, 0.52, 0.62)
-    a = 0.13 * streak * smooth(rafts, 0.3, 0.6)                # the ripples: faint
-    a = np.maximum(a, 0.85 * smooth(0.5 * lines + 0.5 * rafts, 0.63, 0.7))     # the foam itself: sparse and bright
-    yy, xx = np.mgrid[0:h, 0:w]
-    u, v = xx / (w - 1.0), yy / (h - 1.0)
-    a = a * smooth(u, 0.0, 0.14) * smooth(1 - u, 0.0, 0.1) * smooth(v, 0.0, 0.16) * smooth(1 - v, 0.0, 0.16)
-    col = lerp(srgb("9fb4cc"), srgb("f2f6fb"), smooth(a, 0.2, 0.9))
-    rgba = np.dstack([np.clip(col, 0, 255), np.clip(a, 0, 1) * 255]).astype(np.uint8)
-    Image.fromarray(rgba, "RGBA").save(os.path.join(OUT, "rapids_foam.png"))
+    """The white water below the ford (alpha), seen from above: four patches, one in each quarter of the picture,
+    each fading out to a ragged edge inside its quarter. Top left, the foam pouring out from under the bridge's
+    deck in tongues that run down the picture (with the current, towards the eye); top right, the churned water
+    below the crib, broken into lumps and ridges of foam; below, two patches of standing waves, rolls lying across
+    the current with white on their crests (see build_rapids)."""
+    w = S // 2
+    yy, xx = np.mgrid[0:w, 0:w]
+    u, v = (xx + 0.5) / w, (yy + 0.5) / w
+    # nothing at the border of a quarter: the torn edge can reach it, and a patch would then end in a straight cut
+    # or pick up its neighbour's foam
+    border = smooth(u, 0.0, 0.1) * smooth(1 - u, 0.0, 0.1) * smooth(v, 0.0, 0.1) * smooth(1 - v, 0.0, 0.1)
+    out = np.zeros((S, S, 4))
+    for col0, row0, seed, look in ((0, 0, 211, "splash"), (1, 0, 221, "churn"), (0, 1, 231, "waves"), (1, 1, 241, "waves")):
+        lump = fbm(w, w, 2.4, seed, lo=2, hi=24)
+        froth = fbm(w, w, 1.4, seed + 1, lo=10, hi=150)
+        ragged = fbm(w, w, 2.0, seed + 3, lo=3, hi=30)
+        # a patch is seen small in the hero shot: its foam lies in coarse lumps and ridges, which survive there,
+        # and its edge is torn, so that it does not read as a round blot
+        edge = smooth(1.0 - np.hypot((u - 0.5) / 0.42, (v - 0.5) / 0.42) - 1.1 * (ragged - 0.5), 0.0, 0.3)
+        if look == "splash":
+            tongues = fbm(w, w, 1.8, seed + 2, lo=3, hi=60, aniso=(1.0, 0.35))
+            body = 0.45 * tongues + 0.3 * lump + 0.25 * froth
+            a = 0.9 * smooth(body * (0.35 + 0.65 * edge), 0.3, 0.52) * edge
+        elif look == "churn":
+            ridge = 1.0 - np.abs(2.0 * fbm(w, w, 2.0, seed + 2, lo=3, hi=14) - 1.0)
+            a = (0.04 + 0.9 * smooth(0.35 * lump + 0.5 * ridge + 0.15 * froth, 0.52, 0.66)) * edge
+        else:
+            rolls = 1.0 - np.abs(2.0 * fbm(w, w, 2.2, seed + 2, lo=2, hi=12, aniso=(0.3, 1.0)) - 1.0)
+            # the foam thins out towards the edge into a few last flecks, so the patch has no outline of its own
+            thin = 0.55 + 0.2 * (1.0 - edge)
+            a = (0.04 + 0.9 * smooth(0.6 * rolls + 0.25 * lump + 0.15 * froth, thin, thin + 0.15)) * edge
+        a = a * border
+        cell = (slice(row0 * w, (row0 + 1) * w), slice(col0 * w, (col0 + 1) * w))
+        out[cell + (slice(0, 3),)] = lerp(srgb("aebdcc"), srgb("f3f5f7"), smooth(a, 0.15, 0.8))
+        out[cell + (3,)] = np.clip(a, 0, 1) * 255
+    Image.fromarray(out.astype(np.uint8), "RGBA").save(os.path.join(OUT, "rapids_foam.png"))
 
 
 # ---------------------------------------------------------------- water ripples
 def water():
-    a = fbm(S, S, 2.8, 101, lo=3, aniso=(1.0, 0.5))
-    b = fbm(S, S, 1.8, 102, lo=20, aniso=(1.0, 0.6))
-    save_rgb("water_normal.png", normal_from_height(a * 0.7 + b * 0.3, 2.5))
+    """Ripples on the river (normal map): short choppy wavelets that run every way. The picture is square and the
+    river maps it square (build_water), so no direction is drawn out into streaks. The wavelets are the lines
+    where a noise crosses its middle, sharpened into crests, and they ride on a slow swell."""
+    swell = fbm(S, S, 3.0, 101, lo=2, hi=12)
+    chop = fbm(S, S, 2.0, 102, lo=8, hi=48)
+    fine = fbm(S, S, 1.6, 103, lo=40, hi=160)
+    crest = 1.0 - np.abs(2.0 * chop - 1.0)
+    save_rgb("water_normal.png", normal_from_height(0.3 * swell + 0.55 * crest + 0.15 * fine, 2.0))
 
 
 # ---------------------------------------------------------------- spruce branch card (alpha)
@@ -505,24 +547,56 @@ def needles():
 
 # ---------------------------------------------------------------- rune stone carving (serpent knot band)
 def runes():
-    """The carving mask of the rune stone (white = stone cut away), from the serpent knotwork Astra painted
-    (astra/src/knotwork_a.png: white = the serpent, black = the ground). The serpent is drawn by a bold groove
-    down each side of its body, two fingers wide, as on a rune stone: a braid of double lines that still reads
-    from ten metres away. Nothing else is cut: the stone between the coils stays as it is, and the band has no
-    frame. The band on the stone is six times as tall as it is wide: two serpents, the lower one facing the
-    other way."""
-    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "astra", "src", "knotwork_a.png")
-    a = np.asarray(Image.open(src).convert("L")).astype(np.float32) / 255
-    a[:, :18] = 0.0                                          # the painting's border lines are not carved
-    a[:, -18:] = 0.0
-    a = np.asarray(Image.fromarray((a * 255).astype(np.uint8)).resize((512, 1536), Image.LANCZOS)).astype(np.float32) / 255
-    lab, n = label(a < 0.5)                                  # the dots along the body are small black islands
-    sizes = np.bincount(lab.ravel())
-    small = np.isin(lab, [i for i in range(1, n + 1) if sizes[i] < 150])
-    body = np.where(small, 1.0, a)                           # the serpent without its dots
-    edge = gaussian_filter(body, 11.0)
-    mask = smooth(1.0 - np.abs(2.0 * edge - 1.0), 0.2, 0.62)
-    both = np.vstack([mask, mask[:, ::-1]])
+    """The carving mask of the rune stone (white = stone cut away): one serpent whose body runs down the band,
+    round a loop at the bottom, back up and round a loop at the top, so that its two halves twist round each
+    other in five crossings, over and under in turn. Its body is drawn as on a rune stone: a groove along each
+    edge, two fingers wide, and a row of drilled dots down its middle. Where one half passes over the other,
+    its grooves and dots run on across the one beneath. The band on the stone is 0.46 m wide and 2.49 m tall
+    (STONE_BAND in build_scene.py), and the picture is drawn to that measure."""
+    from scipy.spatial import cKDTree
+    w, h = 512, 3072
+    band_w, band_h = 0.46, 2.49
+    a, crossings = 0.145, 5              # how far each half swings out from the middle; how often they cross
+    body, groove_w = 0.10, 0.026        # the body's width between its grooves, and a groove's width
+    dot_r, dot_step = 0.014, 0.044
+    margin = 0.03
+    L = (band_h - 2 * margin - 2 * a) / crossings      # from one crossing to the next
+    y1 = margin + a                     # where the halves are widest under the top loop
+    y2 = y1 + crossings * L
+    cx = band_w / 2
+    ys = np.linspace(y1, y2, 4000)
+    swing = a * np.cos(np.pi * (ys - y1) / L)
+    t = np.linspace(0.0, np.pi, 400)
+    # the path of the body, top to bottom down one half, round the bottom loop, up the other, round the top loop
+    down = np.stack([cx + swing, ys], -1)
+    side = np.sign(down[-1, 0] - cx)
+    bottom = np.stack([cx + side * a * np.cos(t), y2 + a * np.sin(t)], -1)
+    up = np.stack([cx - swing, ys], -1)[::-1]
+    top = np.stack([cx - a * np.cos(t), y1 - a * np.sin(t)], -1)
+    path = np.concatenate([down, bottom, up, top])
+    along = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+    yy, xx = np.mgrid[0:h, 0:w]
+    px = np.stack([(xx.ravel() + 0.5) * band_w / w, (yy.ravel() + 0.5) * band_h / h], -1)
+    d, j = cKDTree(path).query(px)
+    # each half on its own, for the crossings: there the half that lies on top keeps its own grooves and dots
+    split = len(down) + len(bottom) // 2
+    d1, j1 = cKDTree(path[:split]).query(px)
+    d2, j2 = cKDTree(path[split:]).query(px)
+    j2 = j2 + split
+    k = np.clip(np.round((px[:, 1] - y1 - L / 2) / L), 0, crossings - 1)
+    near = np.abs(px[:, 1] - (y1 + L / 2 + k * L)) < 0.35 * L
+    first_on_top = k % 2 == 0
+    d_top, j_top = np.where(first_on_top, d1, d2), np.where(first_on_top, j1, j2)
+    d_under = np.where(first_on_top, d2, d1)
+    crossing = near & (d_top < body / 2 + 0.7 * groove_w) & (d_under < body / 2 + groove_w)
+
+    def carve(dist, idx):
+        groove = 1.0 - smooth(np.abs(dist - body / 2), 0.35 * groove_w, 0.65 * groove_w)
+        off = ((along[idx] / dot_step) % 1.0 - 0.5) * dot_step
+        dots = 1.0 - smooth(np.sqrt(off * off + dist * dist), 0.6 * dot_r, 1.1 * dot_r)
+        return np.maximum(groove, dots)
+
+    both = np.where(crossing, carve(d_top, j_top), carve(d, j)).reshape(h, w).astype(np.float32)
     save_gray("runes_mask.png", both)
     # The same carving for Unity, which draws it with two detail maps instead of moving the stone's surface.
     # The maps clamp at their border, so a thin frame round the band is left uncarved.
@@ -534,9 +608,9 @@ def runes():
     # grey leaves the stone as it is and the grooves come out nearly black, as they do in Blender.
     left = (1.0 - 0.96 * cut) / 4.594794
     Image.fromarray(np.round(to_srgb(left)).astype(np.uint8), "L").save(os.path.join(OUT, "runes_detail_albedo.png"))
-    # Detail normal: the band is 0.40 m wide (STONE_BAND in build_scene.py) and the grooves are drawn as if
-    # cut 20 mm deep; this is the slope of one step of the mask over a pixel.
-    steep = 0.02 / (0.40 / w)
+    # Detail normal: the grooves are drawn as if cut 20 mm deep; this is the slope of one step of the mask over
+    # a pixel.
+    steep = 0.02 / (band_w / w)
     hgt = -gaussian_filter(cut, 0.8)
     dx = (np.roll(hgt, -1, 1) - np.roll(hgt, 1, 1)) * 0.5
     dy = (np.roll(hgt, -1, 0) - np.roll(hgt, 1, 0)) * 0.5      # image rows go down; OpenGL +Y up
@@ -564,25 +638,88 @@ def runestone():
     Image.fromarray(np.tile(nm, (2, 2, 1)), "RGB").save(os.path.join(OUT, "runestone_normal.png"))
 
 
+def astra_picture(name):
+    """A picture painted by the Astra image model, read from the astra folder where it is kept, so a painter can
+    build on it before __main__ copies the Astra pictures into the textures folder."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "astra", name)
+    return np.asarray(Image.open(path).convert("RGB")).astype(np.float32)
+
+
+def stonefrost():
+    """The frost on the tops of the stepping stones: the top of one stone in each quarter of the picture, its near
+    edge at the bottom of the quarter. A few broad patches, a broken band along the near edge over the nearest fifth
+    of the top, and a thin rime over all of it, so the rock between the patches is grey with frost rather than bare.
+    The patches are broad because a top is seen almost edge on: finer frost blurs into an even grey there. The alpha
+    is how much frost there is; the edges of every quarter are clear, so the border of the skin it lies on never
+    shows."""
+    n = S // 2
+    yy, xx = np.mgrid[0:n, 0:n]
+    u, v = xx / (n - 1.0), 1.0 - yy / (n - 1.0)          # v runs from the near edge (0) to the far edge (1)
+    rgba = np.zeros((S, S, 4), np.float32)
+    for k in range(4):
+        patches = fbm(n, n, 3.0, 221 + k, lo=2)
+        rim = fbm(n, n, 1.8, 229 + k, lo=6, aniso=(1.0, 0.35))      # broken across the band, from front to back
+        grain = fbm(n, n, 1.0, 225 + k, lo=40)
+        near = smooth(0.28 - v, 0.0, 0.2)
+        cover = np.maximum(smooth(patches, 0.56, 0.63), near * smooth(rim, 0.58, 0.68))
+        a = np.maximum(cover * (0.75 + 0.25 * smooth(grain, 0.3, 0.7)), 0.12 * (0.6 + 0.8 * grain))
+        a *= smooth(u, 0.0, 0.05) * smooth(1 - u, 0.0, 0.05) * smooth(v, 0.0, 0.03) * smooth(1 - v, 0.0, 0.06)
+        col = lerp(srgb("dde2eb"), srgb("f8f9fc"), smooth(cover * grain, 0.1, 0.7))
+        r0, c0 = (k // 2) * n, (k % 2) * n
+        rgba[r0:r0 + n, c0:c0 + n, :3] = col
+        rgba[r0:r0 + n, c0:c0 + n, 3] = a * 255
+    Image.fromarray(np.clip(rgba, 0, 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "stone_frost.png"))
+
+
+def fordstone():
+    """The granite of the ford's stepping stones: Astra's granite, a little paler and browner, washed by the river and
+    stained by the peat in its water, in broad patches."""
+    g = astra_picture("astra_granite_albedo.png")
+    stain = fbm(g.shape[0], g.shape[1], 2.2, 241, lo=2)
+    c = g * np.array([1.28, 1.2, 1.1]) * (0.7 + 0.6 * stain[..., None])
+    save_rgb("fordstone_albedo.png", c)
+
+
+def bridgelog():
+    """The bark of the old bridge's logs with frost along their tops: Astra's bark, laid round a log from its top
+    line (U 0) down to its bottom line (U 1) on both sides, V along the log. The frost is a thin dusting in patches,
+    most of it on the top line, thinning down the flanks; the underside is bare and darker, wet from the river."""
+    bark = astra_picture("astra_bark_albedo.png")
+    bark = lerp(bark, np.repeat(bark.mean(-1, keepdims=True), 3, -1), 0.6) * 1.25     # long dead: greyer and paler
+    h, w = bark.shape[:2]
+    u = np.broadcast_to(np.arange(w)[None, :] / (w - 1.0), (h, w))
+    patches = fbm(h, w, 2.0, 231, lo=3, aniso=(1.0, 0.4))       # drawn out along the log
+    grain = fbm(h, w, 1.0, 232, lo=30)
+    top = 1.0 - smooth(u, 0.05, 0.4)
+    frost = top ** 0.7 * (0.45 + 0.55 * smooth(patches, 0.3, 0.6)) * (0.6 + 0.4 * smooth(grain, 0.2, 0.8))
+    c = bark * (1.0 - 0.3 * smooth(u, 0.55, 0.9)[..., None])
+    c = lerp(c, srgb("dfe3ec"), np.clip(frost, 0.0, 0.95))
+    save_rgb("bridgelog_albedo.png", c)
+
+
 def reflection():
     """A lamp's reflection lying on dark water (alpha): a column of light that the ripples break into dashes.
     The top of the picture is the far end, under the lamp, where it is brightest; it trails away towards the
-    bottom, the end nearest the eye."""
-    w, h = 64, 512
-    yy, xx = np.mgrid[0:h, 0:w]
-    u = (xx + 0.5) / w - 0.5
+    bottom, the end nearest the eye. The left half holds a lamp's full column on the calm pool, the right half
+    a faint and sparse one, the glints a lamp leaves on the broken river."""
+    w, h = 128, 512
+    half_w = w // 2
+    yy, xx = np.mgrid[0:h, 0:half_w]
+    u = (xx + 0.5) / half_w - 0.5
     v = (yy + 0.5) / h
-    rng = np.random.default_rng(231)
-    n = 24                                          # the dashes, one above the other, each with its own width
-    lit = rng.random(n) < 0.66
-    half = rng.uniform(0.1, 0.34, n)
-    shift = rng.uniform(-0.09, 0.09, n)
-    k = np.minimum((v * n).astype(int), n - 1)
-    row = np.sin(np.pi * (v * n - k)) ** 0.6        # a dash fades at its upper and lower edge
-    env = smooth(v, 0.0, 0.08) * smooth(1 - v, 0.0, 0.5)
-    a = np.exp(-(((u - shift[k]) / half[k]) ** 2)) * row * lit[k] * env
-    rgba = np.dstack([np.full((h, w, 3), 255.0), np.clip(a, 0, 1) * 255]).astype(np.uint8)
-    Image.fromarray(rgba, "RGBA").save(os.path.join(OUT, "lamp_reflection.png"))
+    rgba = np.zeros((h, w, 4))
+    rgba[..., :3] = 255.0
+    for side, (n, share, gain, seed) in enumerate(((40, 0.78, 1.0, 231), (30, 0.4, 0.45, 232))):
+        rng = np.random.default_rng(seed)
+        lit = rng.random(n) < share                  # the dashes, one above the other, each with its own width
+        half = rng.uniform(0.06, 0.26, n)
+        shift = rng.uniform(-0.15, 0.15, n)
+        k = np.minimum((v * n).astype(int), n - 1)
+        row = np.sin(np.pi * (v * n - k)) ** 0.6    # a dash fades at its upper and lower edge
+        env = smooth(v, 0.0, 0.05) * smooth(1 - v, 0.0, 0.2) * (1.0 - 0.25 * v)
+        a = np.exp(-(((u - shift[k]) / half[k]) ** 2)) * row * lit[k] * env * gain
+        rgba[:, side * half_w:(side + 1) * half_w, 3] = np.clip(a, 0, 1) * 255
+    Image.fromarray(rgba.astype(np.uint8), "RGBA").save(os.path.join(OUT, "lamp_reflection.png"))
 
 
 # ---------------------------------------------------------------- lit window (mullions, warm glass)
@@ -609,66 +746,104 @@ def to_srgb(lin):
 
 def sky():
     """The dusk sky. The colours are painted as they should look on screen; the camera's grade (grade.py) is
-    undone at the end, so the picture comes out as painted once the camera has applied it."""
+    undone at the end, so the picture comes out as painted once the camera has applied it. The hero render sees
+    the low sky through the haze over the far forest (DistanceHaze in build_scene.py), which takes about a
+    quarter of the afterglow's light and lays its own blue over it, so the glow is painted hotter and more orange
+    than it shows there: its hottest red lies past white before the grade."""
     w, h = 4096, 2048
     yy, xx = np.mgrid[0:h, 0:w]
     lat = (0.5 - yy / h) * np.pi
     lon = (xx / w) * 2 * np.pi - np.pi
     el = np.degrees(lat)
-    sun_lon = -0.285
+    sun_lon = -0.26
     dl = np.angle(np.exp(1j * (lon - sun_lon)))
     low = np.array(srgb("4f4468"), float)
     mid = np.array(srgb("3c385e"), float)
     # the upper sky is dark blue over the afterglow and a little lighter to the right of it
     east = smooth(lon, -0.09, 0.05)[..., None]
-    top = lerp(np.array(srgb("222b54"), float), np.array(srgb("3a4070"), float), east)
+    top = lerp(np.array(srgb("283060"), float), np.array(srgb("3a4070"), float), east)
     zen = np.array(srgb("14183a"), float)
     c = lerp(low, mid, smooth(el, 2.0, 6.5))
     c = lerp(c, top, smooth(el, 6.5, 10.0))
     c = lerp(c, zen, smooth(el, 20.0, 60.0))
-    # afterglow: a wide mauve halo, and a narrow orange band lying on the far hills
+    # afterglow: a wide mauve halo, and over it a broad band of fire lying on the far hills, hottest and
+    # yellowest down on the ridge. Its top edge sinks away from the sun, and above it the sky goes salmon, then
+    # rose into the purple
     halo = np.exp(-(dl / 0.42) ** 2) * np.exp(-np.clip(el - 1.0, 0, None) / 4.0)
-    band = np.exp(-(dl / 0.185) ** 2) * np.exp(-((el - 4.7) / np.where(el > 4.7, 0.9, 2.2)) ** 2)
     c = lerp(c, srgb("9a5a70"), np.clip(halo * 0.8, 0, 1))
     # higher up the glow only reaches the sky to the left, over the far forest
     high = np.exp(-((lon + 0.44) / 0.17) ** 2) * np.exp(-np.clip(el - 4.0, 0, None) / 4.0) * smooth(el, 4.0, 6.0)
     c = lerp(c, srgb("93607a"), np.clip(high * 0.7, 0, 1))
-    # Long thin clouds lie across the glow. Where they are thin the light comes through, orange low down and
-    # rose higher up; where they are thick they are dark bars in front of it.
+    # and to the right of the sun, over the mountain's foot, it lights the open sky lavender
+    aside = np.exp(-((dl - 0.17) / 0.12) ** 2) * np.exp(-((el - 5.6) / 1.3) ** 2)
+    c = lerp(c, srgb("a890b8"), np.clip(aside * 0.6, 0, 1))
+    foot = np.exp(-(np.clip(3.0 - el, 0, None) / 2.5) ** 2)       # below the ridge the glow fades to the horizon
+    rim = 4.8 - 3.0 * np.abs(dl)                                  # the top of the hottest part, in degrees
+    side = np.where(dl > 0, 0.85, 1.0)                            # towards the mountain the glow dies sooner
+    band = np.exp(-(dl / (0.2 * side)) ** 2) * np.where(el > rim, np.exp(-((el - rim) / 0.45) ** 2), foot)
+    warm = np.exp(-(dl / (0.26 * side)) ** 2) * np.where(el > 5.3, np.exp(-((el - 5.3) / 1.1) ** 2), foot)
+    c = lerp(c, srgb("a0604a"), np.clip(warm * 0.8, 0, 1))
+    # The band is not even: long streaks of it burn brighter than others, and a few thin dark wisps cross its
+    # top. Low down, on the ridge, it burns clearest.
     thin = fbm(h, w, 2.1, 151, lo=5, aniso=(0.07, 1.0))
     wisp = fbm(h, w, 1.8, 153, lo=14, aniso=(0.05, 1.0))
-    bars = smooth(0.7 * thin + 0.3 * wisp, 0.5, 0.62)
-    glow = np.clip(band * 1.4, 0, 1) * (1.0 - 0.55 * bars)
-    c = lerp(c, srgb("e9824c"), glow)
-    c = lerp(c, srgb("fbb878"), np.clip(band * 2.0 - 1.0, 0, 1) * (1.0 - 0.8 * bars))
-    # the bars themselves: plum against the glow, lit rose along their lower edge
-    under = smooth(np.roll(thin, 3, axis=0) - thin, 0.0, 0.035)          # the cloud's underside
-    near = np.clip(halo * 1.8, 0, 1) * smooth(el, 3.2, 4.4) * (1 - smooth(el, 9.0, 11.5))
-    c = lerp(c, srgb("5a3f5e"), bars * near * 0.6)
-    c = lerp(c, srgb("d98a7a"), bars * under * near * np.clip(1.6 - (el - 4.0) / 3.5, 0, 1) * 0.75)
-    # rose streaks higher up on the left, where the last light still reaches
-    rose = smooth(0.6 * thin + 0.4 * wisp, 0.44, 0.58) * np.exp(-((lon + 0.34) / 0.11) ** 2) * np.exp(-((el - 7.8) / 1.3) ** 2)
-    c = lerp(c, srgb("c98498"), np.clip(rose * 1.15, 0, 1)[..., None] * 0.9)
-    # big clouds over the upper sky: dark banks with lilac gaps, lighter on the right
+    streak = fbm(h, w, 2.4, 157, lo=4, aniso=(0.06, 1.0))
+    bars = smooth(0.7 * thin + 0.3 * wisp, 0.5, 0.62) * smooth(el, 3.2, 4.0)
+    fire = np.clip(band * 1.3, 0, 1)
+    c = lerp(c, srgb("e07a46"), fire * (1.0 - 0.5 * bars))
+    c = lerp(c, srgb("8a4838"), fire * bars * 0.35)              # in front of the fire a wisp is rust, not purple
+    hot = np.clip(band * 2.4 - 1.2, 0, 1) * smooth(streak, 0.25, 0.55) * (1.0 - 0.8 * bars)
+    c = lerp(c, np.array((274.0, 202.0, 128.0)), hot)
+
+    def ribbon(seed, lo):
+        """A line that wanders across the sky: one row of fractal noise, scaled to a spread of one."""
+        r = fbm(64, w, 2.2, seed, lo=lo)[32]
+        return ((r - r.mean()) / r.std())[None, :]
+
+    # Two long layers of cloud over the glow: plum where its light does not reach them, lit salmon and pink
+    # along their undersides, most of all on the left, over the sun. (bottom, thickness in degrees; dark and lit
+    # colour; how far up the underside the light reaches; how far right of the sun the layer runs, in radians:
+    # the low one ends soon, so the open sky shows there)
+    tex = fbm(h, w, 3.0, 163, lo=4, aniso=(0.18, 1.0))
+    for seed, base, thick, dark, lit, reach, right in ((161, 6.1, 1.3, "553848", "c4826c", 0.45, 0.2),
+                                                       (171, 7.6, 3.2, "2e2440", "e0968e", 1.1, 0.6)):
+        depth = el - (base + 0.4 * ribbon(seed, 3) - 2.0 * (tex - 0.5))      # the denser parts hang lower
+        body = smooth(depth, -0.5, 0.5) * (1 - smooth(depth - thick * (1 + 0.3 * ribbon(seed + 1, 3)), -0.5, 0.5))
+        ends = np.exp(-(dl / np.where(dl > 0, right, 0.6)) ** 2)
+        body = body * smooth(tex + 0.1 * ribbon(seed + 2, 6), 0.32, 0.52) * ends
+        light = np.exp(-np.clip(depth, 0, None) / reach) * np.exp(-((dl + 0.05) / 0.13) ** 2)
+        c = lerp(c, lerp(srgb(dark), srgb(lit), np.clip(light, 0, 1)), body)
+    # big clouds over the upper sky: dark banks with lilac gaps, and lit lavender masses on the right
     cl = fbm(h, w, 2.5, 131, lo=3, aniso=(0.28, 1.0))
     cl2 = fbm(h, w, 2.0, 137, lo=10, aniso=(0.2, 1.0))
     cloud = 0.7 * cl + 0.3 * cl2
-    cmask = smooth(cloud, 0.42, 0.6) * smooth(el, 7.5, 10.0) * (1 - smooth(el, 40.0, 70.0))
+    cmask = smooth(cloud, 0.38, 0.56) * smooth(el, 7.5, 10.0) * (1 - smooth(el, 40.0, 70.0))
     bright = smooth(lon, -0.1, 0.06) * (1 - smooth(lon, 0.2, 0.45)) * smooth(el, 9.8, 11.2)
-    cloudcol = lerp(srgb("2a2c58"), srgb("6a6aa8"), (bright * smooth(cloud, 0.5, 0.72))[..., None])
-    cloudcol = lerp(cloudcol, srgb("8a5a78"), np.clip(halo * 2.2, 0, 1) * 0.8)
-    c = lerp(c, cloudcol, cmask * 0.9)
+    cloudcol = lerp(srgb("1c1e46"), srgb("847cb6"), (bright * smooth(cl, 0.42, 0.66))[..., None])   # soft-lit
+    cloudcol = lerp(cloudcol, srgb("6a4664"), np.clip(halo * 2.2, 0, 1) * 0.8)
+    c = lerp(c, cloudcol, cmask * 0.92)
     # the clear sky between the banks is a little lighter on the right as well
     c = lerp(c, srgb("585a98"), (bright * (1 - cmask) * smooth(el, 8.0, 11.0) * 0.5)[..., None])
     grade = np.array(WHITE_LEVEL) / (2.0 ** EXPOSURE * SKY_STRENGTH)
-    c = to_srgb(to_linear(c) * grade)
+    # the glow's red lies past white (see above): it goes into the grade unclipped
+    c = to_srgb(to_linear(c) * np.clip(c / 255.0, 1.0, None) ** 2.4 * grade)
     rng = np.random.default_rng(132)
     st = np.zeros((h, w))
-    n = 1450                    # few stars: the dusk is still light, and the snowfall is in front of them
-    sy = rng.integers(0, int(h * 0.47), n)
-    sx = rng.integers(0, w, n)
-    st[sy, sx] = rng.uniform(0.3, 1.0, n) ** 3
-    st = st * (1 - cmask * 0.8) * smooth(el, 5.5, 10.0) * (1 - np.clip(halo * 2.0 + high * 1.5, 0, 1))
+    # Stars, sparse as in the reference (with the snowfall in front of them, some sixty specks over the hero
+    # shot's sky): the dusk is still light, so most are faint, and the few bright ones are a little bigger. Each
+    # is a small soft cross, so that it outlasts the camera's pixel filter, and they show dimly through the thin
+    # cloud banks
+    n = 6000
+    u = rng.random((n, 3))                  # one row a star, so a star keeps its place whatever n is
+    sy = (u[:, 0] * int(h * 0.47)).astype(int)
+    sx = (u[:, 1] * w).astype(int)
+    v = (0.35 + 0.65 * u[:, 2]) ** 3.0
+    st[sy, sx] = v
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+        st[np.clip(sy + dy, 0, h - 1), (sx + dx) % w] += 0.45 * v
+    big = v > 0.8
+    st[sy[big] + 1, (sx[big] + 1) % w] += 0.4 * v[big]
+    st = st * (1 - cmask * 0.45) * smooth(el, 5.0, 9.0) * (1 - np.clip(halo * 2.0 + high * 1.5, 0, 1))
     c = c + st[..., None] * 255
     below = lat < 0
     dark = to_srgb(to_linear(lerp(low, srgb("0b0a12"), smooth(-lat, 0, 0.2))) * grade)
@@ -697,8 +872,8 @@ def moon():
 # (MOUNTAIN_CREST_V), and above the crest lies the far side. The skyline is build_scene.py's SKYLINE, (place
 # across the hero picture, height of the ridge in the picture): keep the two tables and the two crest values
 # the same.
-MOUNTAIN_SKYLINE = [(-0.7, 0.24), (0.0, 0.232), (0.22, 0.226), (0.30, 0.217), (0.34, 0.206), (0.38, 0.186), (0.44, 0.132),
-                    (0.48, 0.107), (0.52, 0.100), (0.56, 0.094), (0.70, 0.07), (0.9, 0.06), (1.7, 0.10)]
+MOUNTAIN_SKYLINE = [(-0.7, 0.24), (0.0, 0.232), (0.17, 0.228), (0.25, 0.240), (0.30, 0.232), (0.34, 0.212), (0.38, 0.194),
+                    (0.46, 0.124), (0.48, 0.107), (0.52, 0.100), (0.56, 0.094), (0.70, 0.07), (0.9, 0.06), (1.7, 0.10)]
 MOUNTAIN_CREST_V = 0.875
 MOUNTAIN_EYE_LEVEL = 0.30       # where eye level lies in the hero picture
 # Two tables by place across the hero picture, read off the reference. How brightly the snow there catches
@@ -826,9 +1001,26 @@ def snowbranch():
     Image.fromarray(out.astype(np.uint8), "RGBA").save(os.path.join(OUT, "spruce_snow.png"))
 
 
+def frostbranch():
+    """The spruce bough under hoar frost (same layout as spruce_branch.png), for the two spruces at the left edge
+    of the hero shot. The camera looks up at their boughs from close by, and the reference shows them grey-blue
+    with rime, not dark green. The needles keep their shapes and the gaps between them; the rime lies in patches
+    and grains over them, so the inner needles and the twigs still show dark through it."""
+    br = np.array(Image.open(os.path.join(OUT, "spruce_branch.png"))).astype(float)
+    lit = br[..., 1] / 255.0                    # the needles' own light and dark: the lighter ones catch more rime
+    n = fbm(1024, 512, 2.0, 151, lo=16)
+    n2 = fbm(1024, 512, 1.6, 153, lo=60)
+    m = smooth(0.55 * n + 0.45 * n2 + 0.8 * (lit - 0.2), 0.4, 0.62)
+    out = np.zeros((1024, 512, 4))
+    out[..., :3] = lerp(srgb("1b2629"), srgb("aab7c9"), m)
+    out[..., 3] = br[..., 3]
+    Image.fromarray(out.astype(np.uint8), "RGBA").save(os.path.join(OUT, "spruce_frost.png"))
+
+
 if __name__ == "__main__":
     for fn in (snow, logwall, roofslope, bark, endgrain, planks, stone, wool, cloak, fur, ice, ice_clear, foam, water, needles,
-               snowbranch, runes, runestone, reflection, window, sky, moon, mountain):
+               snowbranch, frostbranch, runes, runestone, fordstone, stonefrost, bridgelog, reflection, window, sky, moon,
+               mountain):
         fn()
         print("made", fn.__name__)
     # textures painted by the Astra image model (see astra/README.md) override or add to the code-painted set
