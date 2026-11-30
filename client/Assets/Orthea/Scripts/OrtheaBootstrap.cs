@@ -14,6 +14,8 @@ namespace Orthea.Client
             if (Object.FindFirstObjectByType<OrtheaClient>() != null) return;
             // offline art showcases (see Assets/Orthea/Areas) run without the realm client
             if (GameObject.Find("Orthea Showcase") != null) return;
+            // so does the speed and camera test (see Assets/Orthea/Tests/SpeedTest)
+            if (GameObject.Find("Orthea Speed Test") != null) return;
             var go = new GameObject("Orthea Client");
             Object.DontDestroyOnLoad(go);
             go.AddComponent<OrtheaClient>();
