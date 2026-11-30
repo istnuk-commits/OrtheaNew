@@ -20,6 +20,7 @@ from mathutils import Euler, Matrix, Quaternion, Vector, noise
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tilevariants  # noqa: E402
+import views_common  # noqa: E402
 from grade import BLOOM_STRENGTH, BLOOM_THRESHOLD, EXPOSURE, SKY_STRENGTH, WHITE_LEVEL  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
@@ -35,8 +36,29 @@ ap.add_argument("--border", default=None,
 ap.add_argument("--layout", default=None, help="write the instance layout JSON used by the Unity builder")
 ap.add_argument("--plain-tiles", action="store_true",
                 help="repeat one tile everywhere instead of mixing the versions from the tile sheets (for comparison)")
+ap.add_argument("--view", default=None,
+                help="the named camera of views.json to render from (by default its regression view, the old hero shot)")
+ap.add_argument("--views", default=None,
+                help="several named cameras, a,b,c: the scene is built once and rendered from each, and --render is "
+                     "then a file name holding {name}")
+ap.add_argument("--fit-report", default=None,
+                help="write the ground-fit report (what floats above the ground or sinks into it) as JSON here")
+ap.add_argument("--strict", action="store_true", help="exit with an error if the ground-fit report finds a misfit")
 ARGS = ap.parse_args(argv)
 TEX = os.path.abspath(ARGS.textures)
+
+# The named cameras (views.json, next to this script). The render camera takes its pose from one of them; the
+# world never does (see the placement frame, PLACE_XY).
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "views.json")) as _fh:
+    VIEWS = json.load(_fh)
+VIEW_NAMES = ARGS.views.split(",") if ARGS.views else [ARGS.view or VIEWS["regression"]]
+for _name in VIEW_NAMES:
+    if _name not in VIEWS["views"]:
+        ap.error("no view called %r in views.json (it has %s)" % (_name, ", ".join(sorted(VIEWS["views"]))))
+if ARGS.views and ARGS.view:
+    ap.error("give --view or --views, not both")
+if ARGS.views and ARGS.render and "{name}" not in ARGS.render:
+    ap.error("with --views, --render must hold {name}, which each view's name replaces")
 
 random.seed(7)
 
@@ -745,9 +767,9 @@ def ground_height(x, y):
     if far_land >= near_land:
         # the village side: a snow slope from the water up to the houses, then the forest hill behind them
         land = base + 0.35 * smoothstep(0, 6, e) + 0.45 * smoothstep(4, 14, e) + 0.3 * smoothstep(12, 24, e)
-        # the forest hill rises behind the hall only: seen from the ford (the hero camera's place), the
-        # reference keeps the mountain and the sky open to the left of it
-        bearing = math.atan2(x - 0.7, y + 4.3)
+        # the forest hill rises behind the hall only: seen from the ford (the placement frame's eye, where the
+        # hero camera stood), the reference keeps the mountain and the sky open to the left of it
+        bearing = math.atan2(x - PLACE_XY[0], y - PLACE_XY[1])
         land += (max(0.0, (y - 58)) * 0.22 + max(0.0, (y - 85)) * 0.25) * smoothstep(0.27, 0.41, bearing)
         for px, py, pr, pz, blend in PADS:
             dd = math.hypot(x - px, y - py)
@@ -1166,12 +1188,13 @@ def build_forest_shade():
     b = Builder()
     mi = b.mi(M["shade"])
     dist = 160.0
-    # (bearing from the hero camera in degrees right of north, how high the skyline stands there in degrees)
+    # (bearing from the placement frame's eye in degrees right of north, how high the skyline stands there in
+    # degrees)
     line = ((17, 0.5), (19, 14), (21, 30), (24, 45), (28, 58), (40, 66), (80, 66), (88, 1))
     top, foot = [], []
     for bearing, rise in line:
         a = math.radians(bearing)
-        x, y = CAM_XY[0] + dist * math.sin(a), CAM_XY[1] + dist * math.cos(a)
+        x, y = PLACE_XY[0] + dist * math.sin(a), PLACE_XY[1] + dist * math.cos(a)
         foot.append(b.bm.verts.new((x, y, -3.0)))
         top.append(b.bm.verts.new((x, y, 2.8 + dist * math.tan(math.radians(rise)))))
     for i in range(len(line) - 1):
@@ -3126,7 +3149,7 @@ def clearing_cover(x, y, ground, h):
     x0, x1, y0, y1 = FOREST_CLEARING
     if dist < 1.0 or dist > CLEARING_DEPTH or foot <= top:
         return 0.0
-    full = FAR_REACH * h / 18.0 / dist * CAM_LENS / CAM_SENSOR      # half the crown's width at its foot
+    full = FAR_REACH * h / 18.0 / dist * PLACE_LENS / PLACE_SENSOR      # half the crown's width at its foot
     rows = 12
     cover = 0.0
     for k in range(rows):
@@ -3379,7 +3402,8 @@ def build_village_shore():
     b.box(lamp - Vector((0, 0, 0.125)), (0.2, 0.2, 0.03), M["iron"], tile=1.0)
     b.blob(lamp + Vector((0, 0, 0.17)), (0.13, 0.13, 0.05), M["snowcap"], subdiv=2, rough=0.2, seed=900, flat_bottom=True)
     low = s0.lerp(s1, 0.3)
-    to_cam = Vector((CAM_XY[0] - low.x, CAM_XY[1] - low.y, 0.0)).normalized()
+    # towards the ford: the placement frame's eye, where the hero camera stood
+    to_cam = Vector((PLACE_XY[0] - low.x, PLACE_XY[1] - low.y, 0.0)).normalized()
     limit_range(point_light("StepLamp", Vector((low.x, low.y, ground_height(low.x, low.y) + 1.4)) + to_cam * 1.5, 450.0,
                             PILLAR_LAMP_COLOR, 0.1, mirrored=False), 2.4, 3.6, near=(1.2, 1.8))
     # ---- a railed boardwalk on the top of the bank along the pool, in front of the small houses, and its ramp up
@@ -3537,7 +3561,7 @@ def build_village_shore():
     # snow; it reaches no further than the pool, so that the snow under the wall beside it stays in shadow
     q = frame_point(0.919, 0.377, 0.93)
     z = ground_height(q.x, q.y)
-    to_cam = Vector((CAM_XY[0] - q.x, CAM_XY[1] - q.y, 0.0)).normalized()
+    to_cam = Vector((PLACE_XY[0] - q.x, PLACE_XY[1] - q.y, 0.0)).normalized()     # towards the placement frame's eye
     side = Vector((-to_cam.y, to_cam.x, 0.0))      # to the right, seen from the ford
     lit = (to_cam - side * 0.7).normalized()        # the reference lights the stone's front and left side
     vs = b.blob((q.x, q.y, z + 0.62), (0.36, 0.3, 0.84), M["pillar"], subdiv=3, rough=0.12, seed=rng.randint(0, 99), nscale=2.5)
@@ -3844,8 +3868,8 @@ def build_mist():
                 nt.links.new(dot.outputs["Value"], ratio.inputs[k])
             ramp = nt.nodes.new("ShaderNodeMapRange")
             ramp.interpolation_type = "SMOOTHSTEP"
-            ramp.inputs["From Min"].default_value = (thin[0] - 0.5) * CAM_SENSOR / CAM_LENS
-            ramp.inputs["From Max"].default_value = (thin[1] - 0.5) * CAM_SENSOR / CAM_LENS
+            ramp.inputs["From Min"].default_value = (thin[0] - 0.5) * PLACE_SENSOR / PLACE_LENS
+            ramp.inputs["From Max"].default_value = (thin[1] - 0.5) * PLACE_SENSOR / PLACE_LENS
             ramp.inputs["To Min"].default_value = 1.0
             ramp.inputs["To Max"].default_value = thin[2]
             nt.links.new(ratio.outputs["Value"], ramp.inputs["Value"])
@@ -3867,63 +3891,49 @@ def build_mist():
     vol_box("DistanceHaze", (0, 120, 25), (400, 220, 60), HAZE_DENSITY, (0.48, 0.66, 0.82), 0.6, thin=HAZE_THINS)
 
 
-def build_snowfall(cam_loc, count=22000, near=1.5, far=30.0):
-    """The falling snow in front of the hero camera: small squares of varied size, as many in each cubic metre
-    of the view as in any other. So most of them fall far off, as faint specks, and only a few close by, where a
-    flake shows as a crisp dot."""
-    b = Builder()
-    mi = b.mi(M["snowflake"])
-    rng = random.Random(5)
-    for i in range(count):
-        d = (near ** 3 + rng.random() * (far ** 3 - near ** 3)) ** (1 / 3)
-        x = rng.uniform(-0.75, 0.75) * d
-        z = rng.uniform(-0.4, 0.55) * d
-        p = Vector(cam_loc) + Vector((x, d, z))
-        s = rng.uniform(0.0008, 0.0026) * (1 + d * 0.07)
-        vs = [b.bm.verts.new(p + Vector(q) * s) for q in ((-1, 0, -1), (1, 0, -1), (1, 0, 1), (-1, 0, 1))]
-        f = b.bm.faces.new(vs)
-        f.material_index = mi
-    return b.finish("Snowfall", "Atmosphere", smooth=False)
-
-
 # ============================================================== world, camera, render
 STONE_AT = (-2.6, 3.95)
-CAM_XY = (0.7, -4.3)
-CAM_H = 2.5
-CAM_PITCH_DOWN = 9.6
-CAM_YAW_RIGHT = 6.0
-
-
-CAM_LENS = 24.0
-CAM_SENSOR = 36.0
+# The placement frame: the hero camera as it stood while the scene was matched to the reference shot (dream-loop
+# rounds 1-50). Much of the scene is placed where that shot shows it: a place in its picture (fx across from the
+# left edge, fy down from the top) and a height or a distance give a point in the world (frame_point,
+# frame_point_at, frame_ray, to_frame, cam_place), and some things are turned towards its eye. It is frozen here,
+# apart from the render camera, so the camera can stand anywhere (views.json, setup_camera) and the world stays
+# where it is. Nothing but placement uses it; the render camera never does.
+PLACE_XY = (0.7, -4.3)
+PLACE_H = 2.5
+PLACE_PITCH_DOWN = 9.6
+PLACE_YAW_RIGHT = 6.0
+PLACE_LENS = 24.0
+PLACE_SENSOR = 36.0
 _EYE = []
 
 
 def cam_place(angle_right_deg, dist):
-    """World XY of a point seen angle_right_deg to the right of the view axis at a horizontal distance."""
-    a = math.radians(CAM_YAW_RIGHT + angle_right_deg)
-    return CAM_XY[0] + math.sin(a) * dist, CAM_XY[1] + math.cos(a) * dist
+    """World XY of a point seen angle_right_deg to the right of the placement frame's axis at a horizontal
+    distance from its eye."""
+    a = math.radians(PLACE_YAW_RIGHT + angle_right_deg)
+    return PLACE_XY[0] + math.sin(a) * dist, PLACE_XY[1] + math.cos(a) * dist
 
 
 def frame_ray(fx, fy):
-    """The hero camera's position and the direction it looks in at a place in its picture. fx runs from 0
+    """The placement frame's eye and the direction it looks in at a place in its picture. fx runs from 0
     at the left edge to 1 at the right, fy from 0 at the top to 1 at the bottom."""
     if not _EYE:
-        _EYE.append(Vector((CAM_XY[0], CAM_XY[1], ground_height(*CAM_XY) + CAM_H)))
-    yaw = math.radians(CAM_YAW_RIGHT)
-    pitch = math.radians(CAM_PITCH_DOWN)
+        _EYE.append(Vector((PLACE_XY[0], PLACE_XY[1], ground_height(*PLACE_XY) + PLACE_H)))
+    yaw = math.radians(PLACE_YAW_RIGHT)
+    pitch = math.radians(PLACE_PITCH_DOWN)
     fwd = Vector((math.sin(yaw) * math.cos(pitch), math.cos(yaw) * math.cos(pitch), -math.sin(pitch)))
     right = Vector((math.cos(yaw), -math.sin(yaw), 0.0))
     up = right.cross(fwd)
-    d = fwd + right * ((fx - 0.5) * CAM_SENSOR / CAM_LENS) + up * ((0.5 - fy) * CAM_SENSOR * 9 / 16 / CAM_LENS)
+    d = fwd + right * ((fx - 0.5) * PLACE_SENSOR / PLACE_LENS) + up * ((0.5 - fy) * PLACE_SENSOR * 9 / 16 / PLACE_LENS)
     return _EYE[0], d.normalized()
 
 
 def to_frame(p):
-    """Where a world point shows in the hero camera's picture: (fx, fy, metres along the view)."""
+    """Where a world point shows in the placement frame's picture: (fx, fy, metres along the view)."""
     eye, _ = frame_ray(0.5, 0.5)
-    yaw = math.radians(CAM_YAW_RIGHT)
-    pitch = math.radians(CAM_PITCH_DOWN)
+    yaw = math.radians(PLACE_YAW_RIGHT)
+    pitch = math.radians(PLACE_PITCH_DOWN)
     fwd = Vector((math.sin(yaw) * math.cos(pitch), math.cos(yaw) * math.cos(pitch), -math.sin(pitch)))
     right = Vector((math.cos(yaw), -math.sin(yaw), 0.0))
     up = right.cross(fwd)
@@ -3931,18 +3941,18 @@ def to_frame(p):
     z = d.dot(fwd)
     if z <= 1e-6:
         return 0.5, 0.5, z
-    return (0.5 + d.dot(right) / z * CAM_LENS / CAM_SENSOR, 0.5 - d.dot(up) / z * CAM_LENS / (CAM_SENSOR * 9 / 16), z)
+    return (0.5 + d.dot(right) / z * PLACE_LENS / PLACE_SENSOR, 0.5 - d.dot(up) / z * PLACE_LENS / (PLACE_SENSOR * 9 / 16), z)
 
 
 def frame_point(fx, fy, z):
-    """The world point at height z that the hero camera sees at (fx, fy) of its picture. This puts things
+    """The world point at height z that the placement frame sees at (fx, fy) of its picture. This puts things
     where the reference shot shows them."""
     eye, d = frame_ray(fx, fy)
     return eye + d * ((z - eye.z) / d.z)
 
 
 def frame_point_at(fx, fy, dist):
-    """The world point seen at (fx, fy) of the picture at a horizontal distance from the camera."""
+    """The world point seen at (fx, fy) of the placement frame's picture at a horizontal distance from its eye."""
     eye, d = frame_ray(fx, fy)
     return eye + d * (dist / d.xy.length)
 
@@ -4106,16 +4116,31 @@ def setup_lights(lantern_light):
     spot("LanternReach", (-0.6, 2.4, 0.3), 2000.0, (1.0, 0.31, 0.27), 1.0, 4.8, 6.2, near=(2.9, 3.3))
 
 
+# ============================================================== the render camera and its views
+# The named views of views.json are set up by views_common.py, which the view tools share (render_views.py and
+# tricount.py, on the saved scene), so a view shows the same whether this script renders it or they do: where the
+# camera stands, where the wanderer stands, and the falling snow round the camera (views_common.Stage, and
+# views_common.snowfall_mesh for the snow). A "gN" height is N metres above what one stands on there
+# (views_common.stand_height), found in the scene as built.
+_GROUND = []
+
+
+def view_pose(name):
+    """The pose of a named view of views.json (views_common.view_pose)."""
+    if not _GROUND:
+        _GROUND.append(views_common.Ground(SCENE))
+    return views_common.view_pose(name, VIEWS["views"][name], _GROUND[0])
+
+
 def setup_camera():
+    """The render camera, standing where the regression view (views.json: the old hero shot) puts it. LAYOUT keeps
+    that pose for the Unity builder whatever view is rendered, and export_unity.py, which renders no view, sends
+    it to Unity as the scene camera. A views_common.Stage then moves the camera to the view to render."""
     cd = bpy.data.cameras.new("PlayerCam")
-    cd.lens = CAM_LENS
-    cd.sensor_width = CAM_SENSOR
     co = bpy.data.objects.new("PlayerCam", cd)
-    co.location = (CAM_XY[0], CAM_XY[1], ground_height(*CAM_XY) + CAM_H)
-    co.rotation_euler = (math.radians(90 - CAM_PITCH_DOWN), 0, math.radians(-CAM_YAW_RIGHT))
+    views_common.pose_camera(co, view_pose(VIEWS["regression"]))
     SCENE.collection.objects.link(co)
     SCENE.camera = co
-    cd.clip_end = 2000
     LAYOUT["camera"] = dict(pos=list(co.location), rot=list(co.rotation_euler), lens=cd.lens, sensor=cd.sensor_width)
     return co
 
@@ -4151,6 +4176,286 @@ def setup_render():
     setup_bloom()
 
 
+# ============================================================== ground fit
+# The ground-fit report: whether the things in the Props and Village collections rest on what is under them, or
+# float above it or sink into it. It only reports; nothing is moved.
+#
+# Most of those objects gather many loose pieces in one mesh (the wrecked bridge's logs, posts and crib, the
+# stepping stones, the rocks, the ice, the shrubs, the village shore's posts, stacks and rails), so a piece is a
+# connected part of the mesh, a mesh island. These objects are each built as one structure and are taken whole:
+FIT_WHOLE = ("RuneStone", "Woodpile", "Fence_1")        # and every house of HOUSES
+# and these hang in the air on purpose, and are listed as hanging
+FIT_HANGING = ("Lantern",)
+# A piece is held up when one of its points lies within FIT_GAP metres above the ground or the river bed, or
+# below them; when it is ice lying on the water; or when it touches, in its own lower part (its lowest FIT_LOW
+# metres, or its lower half if that is more), another piece that is held up. Anything else floats, even when it
+# touches others higher up (the crib's lowest logs touch only the logs laid across them) or when a few pieces
+# lie on one another with none of them on the ground. Each such cluster is reported once, at its lowest pieces;
+# what lies on them is listed as what they carry. Whether a piece would balance where it rests is not checked.
+FIT_GAP = 0.08
+FIT_LOW = 0.15
+# A piece is sunk when more than FIT_SUNK of its height lies below the ground or the river bed, except for what
+# is bedded in on purpose: rock, stone and earth, snow, ice and dry grass (by the names of their materials;
+# the rocks are built half buried, the mound rises out of the snow, the clods show through it), wooden steps
+# dug into a slope, and posts, stems and stakes, which stand in the ground (any piece more than twice as tall as
+# it is wide).
+FIT_SUNK = 0.4
+FIT_BEDDED = ("Rock", "Stone", "Boulder", "Granite", "Earth", "Snow", "Ice", "Grass", "StepWood")
+FIT_ROOTED = ("Shrubs",)        # objects whose stems grow out of the snow: bedded in it as well
+
+
+def ground_fit_report():
+    """Checks every piece of the Props and Village collections against the ground and the river bed under it (a
+    ray cast against the Terrain mesh) and against the other pieces, prints what floats or sinks, and writes the
+    report as JSON to --fit-report. Ice that lies on the water is afloat, which is no fault, and a piece wholly
+    under the water is listed as submerged. Returns the misfits."""
+    import numpy as np
+    from mathutils.bvhtree import BVHTree
+
+    dg = bpy.context.evaluated_depsgraph_get()
+    down = Vector((0.0, 0.0, -1.0))
+
+    def world_mesh(ob):
+        """The evaluated mesh of ob in world space: points, triangles, each triangle's material, edges."""
+        ev = ob.evaluated_get(dg)
+        me = ev.to_mesh()
+        me.calc_loop_triangles()
+        co = np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get("co", co)
+        mw = np.array(ob.matrix_world, dtype=np.float64)
+        co = co.reshape(-1, 3).astype(np.float64) @ mw[:3, :3].T + mw[:3, 3]
+        tris = np.empty(len(me.loop_triangles) * 3, np.int32)
+        me.loop_triangles.foreach_get("vertices", tris)
+        tmat = np.empty(len(me.loop_triangles), np.int32)
+        me.loop_triangles.foreach_get("material_index", tmat)
+        edges = np.empty(len(me.edges) * 2, np.int32)
+        me.edges.foreach_get("vertices", edges)
+        mats = [m.name if m else "" for m in me.materials] or [""]
+        ev.to_mesh_clear()
+        return co, tris.reshape(-1, 3), tmat, edges.reshape(-1, 2), mats
+
+    def islands(n, edges):
+        """A label for each point: the connected part of the mesh it belongs to."""
+        parent = list(range(n))
+
+        def root(a):
+            while parent[a] != a:
+                parent[a] = parent[parent[a]]
+                a = parent[a]
+            return a
+        for a, b in edges.tolist():
+            ra, rb = root(a), root(b)
+            if ra != rb:
+                parent[ra] = rb
+        return np.unique(np.array([root(i) for i in range(n)], dtype=np.int64), return_inverse=True)[1].reshape(-1)
+
+    tco, ttris, *_ = world_mesh(bpy.data.objects["Terrain"])
+    terrain = BVHTree.FromPolygons(tco.tolist(), ttris.tolist())
+    water = bpy.data.objects["RiverWater"]
+    water_z = max((water.matrix_world @ v.co).z for v in water.data.vertices)
+
+    def ground(x, y):
+        """The height of the terrain, or of the river bed under the water, at (x, y)."""
+        hit = terrain.ray_cast(Vector((x, y, 1000.0)), down)
+        return hit[0].z if hit[0] is not None else ground_height(x, y)
+
+    whole = set(FIT_WHOLE) | {h["name"] for h in HOUSES}
+    pieces, gco, gtris, owner = [], [], [], []
+    base = 0
+    for cname in ("Props", "Village"):
+        for ob in coll(cname).objects:
+            if ob.type != "MESH":
+                continue
+            co, tris, tmat, edges, mats = world_mesh(ob)
+            how = "hanging" if ob.name in FIT_HANGING else ("whole" if ob.name in whole else "pieces")
+            lab = islands(len(co), edges) if how == "pieces" else np.zeros(len(co), np.int64)
+            tlab = lab[tris[:, 0]] if len(tris) else np.zeros(0, np.int64)
+            first = len(pieces)
+            for k in range(int(lab.max()) + 1 if len(lab) else 0):
+                pts = np.nonzero(lab == k)[0]
+                mine = np.nonzero(tlab == k)[0]
+                count = {}
+                for m in tmat[mine].tolist():
+                    name = mats[min(m, len(mats) - 1)]
+                    count[name] = count.get(name, 0) + 1
+                pieces.append(dict(ob=ob.name, coll=cname, how=how, piece=k, co=co[pts],
+                                   tris=np.searchsorted(pts, tris[mine]),
+                                   mat=max(count, key=count.get) if count else ""))
+            gco.append(co)
+            gtris.append(tris + base)
+            owner.append(tlab + first)
+            base += len(co)
+    gco = np.concatenate(gco)
+    gtris = np.concatenate(gtris)
+    owner = np.concatenate(owner)
+    tri_low = gco[gtris][:, :, 2].min(1)
+    every = BVHTree.FromPolygons(gco.tolist(), gtris.tolist())
+    span = [float(p["co"][:, 2].max() - p["co"][:, 2].min()) for p in pieces]
+
+    def under(i, p):
+        """What is under the point p of piece i: (distance down to another piece, that piece, whether p is inside
+        it), passing through piece i itself; None if nothing is. p is inside the piece when the ray meets the
+        piece's underside first and crosses its surface an odd number of times."""
+        o = Vector(p)
+        went = 0.0
+        first = None
+        for _ in range(500):
+            loc, nrm, tri, dist = every.ray_cast(o, down, 12.0 - went)
+            if loc is None:
+                break
+            j = int(owner[tri])
+            if first is None and j != i:
+                first = [went + dist, j, nrm.z < 0.0, 0]
+            if first is not None:
+                if went + dist > first[0] + span[first[1]] + 0.01:
+                    break
+                first[3] += j == first[1]
+            went += dist + 1e-4
+            o = loc + down * 1e-4
+        if first is None:
+            return None
+        return first[0], first[1], first[2] and first[3] % 2 == 1
+
+    def label(j):
+        p = pieces[j]
+        return p["ob"] if p["how"] != "pieces" else "%s piece %d" % (p["ob"], p["piece"])
+
+    rows, lies_on, held_by = [], [], []
+    for i, p in enumerate(pieces):
+        co = p["co"]
+        zmin, zmax = float(co[:, 2].min()), float(co[:, 2].max())
+        height = zmax - zmin
+        width = float(max(np.ptp(co[:, 0]), np.ptp(co[:, 1])))
+        clear = co[:, 2] - np.array([ground(x, y) for x, y in co[:, :2].tolist()])
+        low = int(np.argmin(co[:, 2]))
+        band = zmin + max(FIT_LOW, 0.5 * height)
+        below, above = set(), set()
+        # the pieces it lies on or in: under its points, or crossing its faces (a plate on a post's top, rails
+        # through a post); a crossing is as high as the higher of the two faces' lowest points
+        for q in co.tolist():
+            hit = under(i, q)
+            if hit is not None and (hit[0] <= FIT_GAP or hit[2]):
+                (below if q[2] <= band else above).add(hit[1])
+        if len(p["tris"]):
+            own = BVHTree.FromPolygons(co.tolist(), p["tris"].tolist())
+            own_low = co[p["tris"]][:, :, 2].min(1)
+            for a, b in own.overlap(every):
+                j = int(owner[b])
+                if j != i:
+                    (below if max(own_low[a], tri_low[b]) <= band else above).add(j)
+        row = dict(object=p["ob"], collection=p["coll"], taken=p["how"], piece=p["piece"] if p["how"] == "pieces" else None,
+                   material=p["mat"], at=[round(float(co[:, 0].mean()), 2), round(float(co[:, 1].mean()), 2)],
+                   z=[round(zmin, 3), round(zmax, 3)], lowest=[round(float(v), 3) for v in co[low]],
+                   gap=round(float(clear[low]), 3), clearance=round(float(clear.min()), 3))
+        if p["how"] == "hanging":
+            row["status"] = "hanging"
+        elif clear.min() <= FIT_GAP:
+            row["status"] = "ground"
+        elif "Ice" in p["mat"] and zmin <= water_z + FIT_GAP and co[low][2] - clear[low] < water_z:
+            row["status"] = "afloat"
+        depth = max(0.0, -float(clear.min()))
+        row["sunk"] = round(depth / max(height, 1e-6), 3)
+        bedded = (any(word in p["mat"] for word in FIT_BEDDED) or p["ob"] in FIT_ROOTED
+                  or height > 2.0 * width)
+        row["sunk_fault"] = row["sunk"] > FIT_SUNK and not bedded and p["how"] != "hanging"
+        if zmax < water_z and co[low][2] - clear[low] < water_z:
+            row["submerged"] = True
+        rows.append(row)
+        lies_on.append(below)
+        held_by.append(above)
+
+    # what holds a piece up holds up what lies on it, and so on upwards
+    carried = [[] for _ in rows]
+    for i, below in enumerate(lies_on):
+        for j in below:
+            carried[j].append(i)
+    todo = [i for i, r in enumerate(rows) if "status" in r]
+    while todo:
+        j = todo.pop()
+        for i in carried[j]:
+            if "status" not in rows[i]:
+                rows[i]["status"] = "rests"
+                rows[i]["on"] = sorted(label(k) for k in lies_on[i] if "status" in rows[k])[:4]
+                todo.append(i)
+    # the rest float, in clusters of pieces that lie on one another: each is reported at the pieces in it that
+    # lie on nothing (or, where they all lie on one another, at its lowest piece), with what they carry
+    loose = {i for i, r in enumerate(rows) if "status" not in r}
+    while loose:
+        cluster, todo = set(), [loose.pop()]
+        while todo:
+            i = todo.pop()
+            cluster.add(i)
+            for j in list(lies_on[i]) + carried[i]:
+                if j in loose:
+                    loose.discard(j)
+                    todo.append(j)
+        roots = [i for i in cluster if not lies_on[i]] or [min(cluster, key=lambda i: rows[i]["z"][0])]
+        for i in cluster:
+            r = rows[i]
+            if i in roots:
+                r["status"] = "floats"
+                if held_by[i]:
+                    r["held_from_above_by"] = sorted(label(j) for j in held_by[i])[:4]
+                if len(cluster) > len(roots):
+                    r["carries"] = sorted(label(j) for j in cluster if j not in roots)
+            else:
+                r["status"] = "on floating"
+                r["on"] = sorted(label(k) for k in lies_on[i])[:4]
+    for r in rows:
+        r["misfit"] = r["status"] == "floats" or r["sunk_fault"]
+    misfits = [r for r in rows if r["misfit"]]
+    objects = []
+    for cname in ("Props", "Village"):
+        for ob in coll(cname).objects:
+            mine = [r for r in rows if r["object"] == ob.name]
+            if not mine:
+                continue
+            tally = {}
+            for r in mine:
+                tally[r["status"]] = tally.get(r["status"], 0) + 1
+            objects.append(dict(object=ob.name, collection=cname, taken=mine[0]["taken"], pieces=len(mine),
+                                statuses=tally, sunk=sum(r["sunk_fault"] for r in mine),
+                                misfits=sum(r["misfit"] for r in mine)))
+    print("ground fit: %d pieces of %d objects; %d misfits (float more than %.2f m above what is under them, or more than"
+          " %d%% of their height sunk)" % (len(rows), len(objects), len(misfits), FIT_GAP, FIT_SUNK * 100))
+    for o in objects:
+        print("  %-14s %-6s %4d %s%s" % (o["object"], o["taken"], o["pieces"],
+                                        ", ".join("%s %d" % kv for kv in sorted(o["statuses"].items())),
+                                        ", sunk %d" % o["sunk"] if o["sunk"] else ""))
+    for r in rows:
+        if r["status"] == "hanging":
+            print("  hanging: %s, its lowest point %.2f m above the ground" % (r["object"], r["gap"]))
+    for r in misfits:
+        what = []
+        if r["status"] == "floats":
+            what.append("floats %.2f m above the %s" % (r["gap"], "river bed" if r["lowest"][2] - r["gap"] < water_z else "ground"))
+            if r.get("held_from_above_by"):
+                what.append("held only from above by " + ", ".join(r["held_from_above_by"]))
+            if r.get("carries"):
+                what.append("with %d more pieces lying on it: %s" % (len(r["carries"]), ", ".join(r["carries"][:3])
+                                                                    + (", ..." if len(r["carries"]) > 3 else "")))
+        if r["sunk_fault"]:
+            what.append("%d%% of its height below the ground" % round(r["sunk"] * 100))
+        print("  MISFIT %s%s (%s) at (%.2f, %.2f), z %.2f..%.2f: %s" % (
+            r["object"], "" if r["piece"] is None else " piece %d" % r["piece"], r["material"], r["at"][0], r["at"][1],
+            r["z"][0], r["z"][1], "; ".join(what)))
+    afloat = [r for r in rows if r["status"] == "afloat"]
+    under_water = [r for r in rows if r.get("submerged")]
+    if afloat:
+        print("  afloat (ice on the water, no fault): %d pieces" % len(afloat))
+    if under_water:
+        print("  submerged (wholly under the water): %d pieces, %s" % (
+            len(under_water), ", ".join(sorted({"%s (%s)" % (r["object"], r["material"]) for r in under_water}))))
+    if ARGS.fit_report:
+        with open(ARGS.fit_report, "w") as fh:
+            json.dump(dict(about="Ground fit of the Props and Village collections (build_scene.py ground_fit_report)",
+                           float_gap=FIT_GAP, low_part=FIT_LOW, sunk_share=FIT_SUNK, bedded=list(FIT_BEDDED),
+                           water_z=round(water_z, 3), objects=objects, misfits=misfits,
+                           hanging=[r for r in rows if r["status"] == "hanging"], afloat=afloat, submerged=under_water,
+                           pieces=rows), fh, indent=1)
+    return misfits
+
+
 # ============================================================== main
 def main():
     build_materials()
@@ -4161,8 +4466,8 @@ def main():
     stone = build_runestone()
     sx, sy = STONE_AT                       # where the reference shot shows its foot
     stone.location = (sx, sy, ground_height(sx, sy) - stone_mound(sx, sy))
-    # its front faces the hero camera
-    stone.rotation_euler = (0, 0, math.atan2(-(sx - CAM_XY[0]), sy - CAM_XY[1]))
+    # its front faces the placement frame's eye, where the hero camera stood
+    stone.rotation_euler = (0, 0, math.atan2(-(sx - PLACE_XY[0]), sy - PLACE_XY[1]))
     # the arm comes out of the top coil of the carving and reaches forward, so the lantern lights the carved face
     lantern, lpos = build_lantern((0.29, -0.215, 2.32), (0.71, -0.47, 2.32))
     lantern.parent = stone
@@ -4186,14 +4491,14 @@ def main():
                 post=1.25, snow=(0.07, 0.03), thick=0.075, wood="oldlog")
     # the causeway of the ford: six blocks stepping out from the near bank to the crib of the wrecked bridge, and a
     # low one beside them upstream, where the reference shows them: (frame x, frame y of the middle of the top,
-    # top height, width, depth, turn from square to the hero camera in degrees)
+    # top height, width, depth, turn from square to the placement frame's eye in degrees)
     stones = []
     for fx, fy, top, wx, wy, turn in ((0.503, 0.599, 0.15, 1.45, 0.88, -3), (0.532, 0.5785, 0.17, 1.12, 0.85, 4),
                                       (0.559, 0.555, 0.18, 1.22, 0.88, -2), (0.583, 0.5345, 0.18, 1.2, 0.88, 5),
                                       (0.607, 0.5215, 0.18, 1.0, 0.85, -4), (0.625, 0.509, 0.18, 0.95, 0.85, 3),
                                       (0.532, 0.539, 0.06, 0.66, 0.55, 20)):
         q = frame_point(fx, fy, top)
-        stones.append((q.x, q.y, top, wx, wy, math.radians(turn) - math.atan2(q.x - CAM_XY[0], q.y - CAM_XY[1])))
+        stones.append((q.x, q.y, top, wx, wy, math.radians(turn) - math.atan2(q.x - PLACE_XY[0], q.y - PLACE_XY[1])))
     build_stepping_stones(stones)
     build_bridge()
     # the water's edge of the near bank where the ice stands: (place across the picture, down the picture)
@@ -4223,6 +4528,9 @@ def main():
     build_clods()
     px, py = 0.03, 0.62                     # where the reference shot shows the wanderer's feet
     build_character((px, py, ground_height(px, py) - 0.02), math.radians(14))
+    # its own place, where it stands in a view that names no player (views_common.place_wanderer)
+    wanderer = bpy.data.objects["Wanderer"]
+    wanderer["home"] = list(wanderer.location) + list(wanderer.rotation_euler)
     LAYOUT["player"] = dict(pos=[px, py, ground_height(px, py)], yaw=math.radians(14))
     build_village_shore()
     smoke = build_village()
@@ -4246,6 +4554,13 @@ def main():
     for i, p in enumerate(protos):
         p.location = (0, -500 - i * 20, 0)  # prototypes parked out of view
     place_forest(protos)
+    # The prototypes stand parked far to the south, where views other than the hero shot see them on the
+    # horizon, so they are hidden from rendering. The forest's trees are objects of their own that share the
+    # prototypes' meshes, so they still show, and export_unity.py skips this collection and exports those meshes
+    # with the trees (it shows the prototypes again only for its ambient measurement, ambient_shares).
+    coll("TreeProtos").hide_render = True
+    for ob in coll("TreeProtos").objects:
+        ob.hide_render = True
     build_mountains()
     build_far_hills()
     build_moon()
@@ -4339,24 +4654,34 @@ def main():
     # the lantern's reach leaves the lantern unlit as well, but the wanderer does cast a shadow in it
     bpy.data.objects["LanternReach"].light_linking.receiver_collection = unlit
     cam = setup_camera()
-    build_snowfall(cam.location)
+    # the first view to render (by default the regression view, the old hero shot): the camera, the wanderer and
+    # the falling snow round the camera. --save keeps the scene as it is set up for this view
+    stage = views_common.Stage(SCENE)
+    stage.apply(view_pose(VIEW_NAMES[0]))
     setup_render()
+    misfits = ground_fit_report()
     if ARGS.layout:
         with open(ARGS.layout, "w") as fh:
             json.dump(dict(layout=LAYOUT, materials=MATSPEC), fh, indent=1)
     if ARGS.save:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(ARGS.save))
-    if ARGS.plan:
-        cam.data.type = "ORTHO"
-        cam.data.ortho_scale = 70
-        cam.location = (2, 25, 150)
-        cam.rotation_euler = (0, 0, 0)
-        for n in ("Atmosphere", "Forest"):
-            coll(n).hide_render = True
-        SCENE.cycles.samples = 8
-    if ARGS.render:
-        SCENE.render.filepath = os.path.abspath(ARGS.render)
-        bpy.ops.render.render(write_still=True)
+    for i, name in enumerate(VIEW_NAMES):
+        if i:
+            stage.apply(view_pose(name))
+        if ARGS.plan:
+            cam.data.type = "ORTHO"
+            cam.data.ortho_scale = 70
+            cam.location = (2, 25, 150)
+            cam.rotation_euler = (0, 0, 0)
+            for n in ("Atmosphere", "Forest"):
+                coll(n).hide_render = True
+            SCENE.cycles.samples = 8
+        if ARGS.render:
+            SCENE.render.filepath = os.path.abspath(ARGS.render.replace("{name}", name))
+            bpy.ops.render.render(write_still=True)
+    if ARGS.strict and misfits:
+        print("--strict: the ground-fit report lists %d misfits" % len(misfits))
+        sys.exit(1)
 
 
 main()

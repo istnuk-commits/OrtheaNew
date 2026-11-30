@@ -1,5 +1,5 @@
 {
- "about": "Named cameras for Hearthfield Ford. Blender coordinates: x east, y north, z up (Unity = x, z, y). A z given as 'gN' is N metres above the ground (or anything solid but water) under that point. kind 'free' is a fixed camera; 'game' is the game's follow camera (close: 4 m behind, 1.6 m up; far: 9 m behind, 3.5 m up; it looks at the player's head at 1.5 m; 17.5 mm on a 36 mm sensor is a 60 degree vertical field of view), and 'player' gives the wanderer's feet and heading in degrees clockwise from north; 'plan' is a top-down orthographic view (center, ortho width in metres). A free view gives either a 'look' point or yaw (degrees right of north) and pitch (degrees, negative is down).",
+ "about": "Named cameras for Hearthfield Ford. Blender coordinates: x east, y north, z up (Unity = x, z, y). A z given as 'gN' is N metres above what one stands on at that point: the ground, or the top of a stone, a rock, the bridge's deck or a step (anything in the Terrain, Props or Village collections but the water, the foam, the ice shards, the dry grass and the hanging lantern), found by a ray cast down from 2 m above the ground or the water, so never a roof; beyond the terrain's edge it is z 0 (views_common.stand_height, which build_scene.py and the view tools share). kind 'free' is a fixed camera; 'game' is the game's follow camera (close: 4 m behind, 1.6 m up; far: 9 m behind, 3.5 m up; it looks at the player's head at 1.5 m; 17.5 mm on a 36 mm sensor is a 60 degree vertical field of view), and 'player' gives the wanderer's feet and heading in degrees clockwise from north; 'plan' is a top-down orthographic view (center, ortho width in metres). A free view gives either a 'look' point or yaw (degrees right of north) and pitch (degrees, negative is down).",
  "main": "village_approach",
  "regression": "hero",
  "sets": {
@@ -48,12 +48,12 @@
    "eye": [
     0.7,
     -4.3,
-    "g2.5"
+    2.7656591024994857
    ],
    "yaw": 6.0,
    "pitch": -9.6,
    "lens": 24.0,
-   "note": "the old hero shot (dream-loop rounds 1-50); kept as a regression view"
+   "note": "the old hero shot (dream-loop rounds 1-50); kept as a regression view. Its eye is pinned 2.5 m over the ground as build_scene.py's ground_height has it there (as the placement frame PLACE_* stands), so the regression camera, and the scene camera exported to Unity, never move"
   },
   "village_approach": {
    "kind": "free",
@@ -409,10 +409,10 @@
    "look": [
     0.03,
     0.62,
-    1.1
+    1.25
    ],
-   "lens": 50.0,
-   "note": "the avatar from the front"
+   "lens": 24.0,
+   "note": "the avatar from the front, head to boots: at its own place by the rune stone (2.4 m away) its soles stand at z 0.24, so a 24 mm lens looking at 1 m over them frames the whole figure"
   },
   "wanderer_side": {
    "kind": "free",
@@ -424,10 +424,10 @@
    "look": [
     0.03,
     0.62,
-    1.0
+    1.2
    ],
-   "lens": 50.0,
-   "note": "the avatar from its right side"
+   "lens": 24.0,
+   "note": "the avatar from its right side, head to boots (as wanderer_front)"
   }
  }
 }

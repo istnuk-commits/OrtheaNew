@@ -105,6 +105,10 @@ def write_omesh(path, ob):
     # a second UV set where the mesh has one: the rune stone's carving
     others = [layer for layer in me.uv_layers if layer != me.uv_layers.active]
     uvl2 = others[0].data if others else None
+    # whether the file carries that second UV set, settled while the mesh is still there: the mesh is freed
+    # before the file is written, and asking the freed layer then gave the wrong answer now and then (the rune
+    # stone's carving went missing from some exports)
+    has_uv2 = bool(uvl2)
     normals = me.corner_normals
     mats = [m.name if m else "Default" for m in me.materials] or ["Default"]
     verts = {}
@@ -146,7 +150,7 @@ def write_omesh(path, ob):
     with open(path, "wb") as fh:
         fh.write(b"OMSH")
         # version 2 carries a second UV set after the first
-        fh.write(struct.pack("<III", 2 if uvl2 else 1, len(pos), len(used)))
+        fh.write(struct.pack("<III", 2 if has_uv2 else 1, len(pos), len(used)))
         for name, idx in used:
             nb = name.encode("utf-8")
             fh.write(struct.pack("<H", len(nb)))
@@ -158,7 +162,7 @@ def write_omesh(path, ob):
             fh.write(struct.pack("<3f", *n))
         for t in uvs:
             fh.write(struct.pack("<2f", *t))
-        if uvl2:
+        if has_uv2:
             for t in uvs2:
                 fh.write(struct.pack("<2f", *t))
         for _, idx in used:
@@ -643,8 +647,9 @@ def haze_layout(tex_dir):
     ambient (HAZE_SKY_SHARE), the moon's light, which it throws forwards (`anisotropy`), and the glow of the
     lamps around it (HAZE_LAMP_GLOW, and each lamp's power and openness in the lights). `density` is the
     average, for Unity's own fog on the water, the mist and the snowfall. The haze also thins across the hero
-    view (HAZE_THINS): `thin` gives the hero camera's place and axes, where the thinning starts and ends (as the
-    tangent of a point's angle right of the view) and the share of the haze that is left beyond."""
+    view (HAZE_THINS): `thin` gives the placement frame's eye and axes (build_scene.py: the hero camera, frozen),
+    where the thinning starts and ends (as the tangent of a point's angle right of the view) and the share of the
+    haze that is left beyond."""
     ob = bpy.data.objects["DistanceHaze"]
     nodes = ob.active_material.node_tree.nodes
     volume = next(n for n in nodes if n.bl_idname == "ShaderNodeVolumeScatter")
@@ -659,8 +664,8 @@ def haze_layout(tex_dir):
     eye, forward = frame_ray(0.5, 0.5)
     right = (frame_ray(1.0, 0.5)[1] - frame_ray(0.0, 0.5)[1]).normalized()
     thin = dict(eye=u_vec(eye), right=u_vec(right), forward=u_vec(forward),
-                start=round((HAZE_THINS[0] - 0.5) * CAM_SENSOR / CAM_LENS, 5),
-                end=round((HAZE_THINS[1] - 0.5) * CAM_SENSOR / CAM_LENS, 5), rest=HAZE_THINS[2])
+                start=round((HAZE_THINS[0] - 0.5) * PLACE_SENSOR / PLACE_LENS, 5),
+                end=round((HAZE_THINS[1] - 0.5) * PLACE_SENSOR / PLACE_LENS, 5), rest=HAZE_THINS[2])
     return dict(color=[round(c * AMBIENT_STRENGTH * k, 5) for c, k in zip(AMBIENT, HAZE_SKY_SHARE)],
                 scatter=[round(HAZE_DENSITY * c, 7) for c in scatter[:3]],
                 density=[round(HAZE_DENSITY * 0.5 * c, 7) for c in scatter[:3]],
@@ -721,6 +726,15 @@ def ambient_shares(ambient):
     builder hands it to Unity as the material's occlusion. Returns the shares and the share over the whole
     picture, for materials the hero view hardly shows. Changes the scene, so it comes last."""
     scene = bpy.context.scene
+    # build_scene.py hides the parked tree prototypes from rendering, but the shares were measured with them in
+    # the scene, and they are measured the same way here so that the export stays as it was. The prototypes make
+    # Cycles instance every spruce of the forest: Spruce_Slim and Spruce_Edge have one tree each, and without its
+    # prototype such a tree is built into the scene instead, which rounds differently and so changes the noise
+    # (four shares move by 0.001 without them).
+    protos = bpy.data.collections["TreeProtos"]
+    protos.hide_render = False
+    for ob in protos.objects:
+        ob.hide_render = False
     for ob in bpy.data.objects:
         if ob.type == "LIGHT" or ob.name.startswith("Smoke") or any(c.name == "Atmosphere" for c in ob.users_collection):
             ob.hide_render = True

@@ -1,0 +1,356 @@
+"""What a view of Hearthfield Ford costs in Unity: the triangles and draw calls its camera would draw there, and
+the triangles that would cast shadows near it.
+
+    <blender python> tricount.py --blend scene.blend [--views a,b | --set probes_core] --out FILE.json [--exit-zero]
+
+The views are those of views.json, set up with the same code as render_views.py and build_scene.py
+(views_common.Stage): a view with a 'player' puts the Wanderer there (the falling snow is left out). What is
+counted is what export_unity.py sends to Unity, as it sends it: every mesh object outside its skipped
+collections, each with its evaluated mesh (modifiers applied, as the exporter's depsgraph has them), the
+triangles of a two-sided material twice (the exporter writes a turned copy of each), and objects that share a
+mesh each counted in full. Objects hidden from renders are left out, and so are the tree prototypes and the
+Atmosphere collection whatever the exporter does with them.
+
+For each view:
+  main     every object whose world bounding box meets what the camera sees. The box is the one Unity culls
+           with: the mesh's own box turned into the world and boxed again. The camera is Unity's (near 0.08 m,
+           far 1400 m) with the view's lens on a 36 mm wide 16:9 picture. The mirror-only group is left out:
+           the game camera does not draw it. The sky dome (export_unity.sky_dome, always drawn) is added as
+           the group 'Sky'.
+  shadow   the objects that cast shadows in Unity (all but the RiverWater and Moon meshes and the mirror-only
+           group) whose box comes within 60 m of the camera, seen or not. The same count at 90 m, the shadow
+           distance the Unity project sets today, is in the JSON as shadow_90m.
+  draw calls  one per object per material it uses (a submesh of the exported mesh). This is before Unity's
+           static batching, which merges objects that share a material, so it is an upper bound.
+Plans are counted too (their orthographic box from above), but they are not game views and are not held to
+the budget.
+
+Budget for the GTX 1050 laptop: main pass at most 2.0M triangles, shadow casters within 60 m at most 1.5M,
+draw calls of the main pass at most about 1500 (the shadow pass's are listed beside them). The table marks each number over its budget with '!' and names the views over
+budget. The exit code is 2 when a game view is over budget (0 with --exit-zero).
+
+Not counted: the Crest water's own surface and its draw calls, the smoke and other particles, post effects, and
+the repeats of the shadow casters (the moon's shadow has 4 cascades, and the lantern's point light draws its
+casters into 6 cube faces within its reach); each of those draws the casters again.
+"""
+import argparse
+import json
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy  # noqa: E402
+import numpy as np  # noqa: E402
+from mathutils import Vector  # noqa: E402
+
+import views_common as vc  # noqa: E402
+
+NEAR, FAR = 0.08, 1400.0            # the Unity camera's clip planes (HearthfieldFordBuilder.cs)
+SHADOW_REACH = 60.0                 # shadow casters are counted this far from the camera
+SHADOW_DISTANCE_UNITY = 90.0        # the shadow distance the Unity project sets today (QualitySettings)
+BUDGET = dict(main_tris=2000000, shadow_tris=1500000, draw_calls=1500)
+SKY_DOME_TRIS = 96 * 48 * 2         # export_unity.sky_dome: 96 by 48 quads, one material, no shadow
+EXCLUDE_COLLECTIONS = {"TreeProtos", "Atmosphere"}
+GROUPS = ("Terrain", "Props", "Village", "Forest", "Backdrop", "Character", "Sky")
+
+
+def parse_args():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--blend", required=True, help="the saved scene (build_scene.py --save)")
+    ap.add_argument("--out", required=True, help="the JSON file to write")
+    ap.add_argument("--views", default=None, help="view names, comma separated")
+    ap.add_argument("--set", default=None, help="a set of views from views.json (default probes_core)")
+    ap.add_argument("--views-json", default=vc.VIEWS_JSON)
+    ap.add_argument("--exit-zero", action="store_true", help="exit 0 even when a view is over budget")
+    return ap.parse_args(argv)
+
+
+# ============================================================== what each object costs
+def rendered_collections(view_layer):
+    """The collections whose objects render: neither they nor a parent hidden from renders or left out of
+    the view layer."""
+    on = set()
+
+    def walk(lc):
+        if lc.exclude or lc.collection.hide_render:
+            return
+        on.add(lc.collection.name)
+        for child in lc.children:
+            walk(child)
+
+    walk(view_layer.layer_collection)
+    return on
+
+
+def counted_objects(rules, view_layer):
+    """(object, group) for each object Unity gets and draws, and the names of those left out as hidden."""
+    on = rendered_collections(view_layer)
+    kept, hidden = [], []
+    for ob, group, _ in vc.unity_objects(rules):
+        colls = {c.name for c in ob.users_collection}
+        if colls & EXCLUDE_COLLECTIONS:
+            continue
+        if ob.hide_render or not colls & on:
+            hidden.append(ob.name)
+            continue
+        kept.append((ob, group))
+    return kept, hidden
+
+
+def mesh_costs(objects, rules, dg):
+    """(triangles, draw calls) of each object as export_unity.write_omesh writes its mesh: the evaluated mesh,
+    the triangles of a two-sided material twice, and one submesh for each material that has triangles. Objects
+    that share a mesh and have no modifiers share the count."""
+    cache = {}
+    out = []
+    for ob in objects:
+        key = ob.data.name if not ob.modifiers else None
+        if key is not None and key in cache:
+            out.append(cache[key])
+            continue
+        ev = ob.evaluated_get(dg)
+        me = ev.to_mesh()
+        me.calc_loop_triangles()
+        mats = [m.name if m else "Default" for m in me.materials] or ["Default"]
+        n = len(me.loop_triangles)
+        index = np.zeros(n, np.int32)
+        if n:
+            me.loop_triangles.foreach_get("material_index", index)
+        per = np.bincount(np.minimum(index, len(mats) - 1), minlength=len(mats))
+        tris = sum(int(per[i]) * (2 if mats[i] in rules["TWO_SIDED"] else 1) for i in range(len(mats)))
+        calls = int((per > 0).sum())
+        ev.to_mesh_clear()
+        cost = (tris, calls)
+        if key is not None:
+            cache[key] = cost
+        out.append(cost)
+    return out
+
+
+def world_boxes(objects, dg):
+    """Each object's world bounding box as Unity has it (renderer.bounds): the corners of its own box turned
+    into the world, boxed again. Two (N, 3) arrays: the low and the high corners."""
+    lo = np.zeros((len(objects), 3))
+    hi = np.zeros((len(objects), 3))
+    for k, ob in enumerate(objects):
+        ev = ob.evaluated_get(dg)
+        m = ev.matrix_world
+        corners = np.array([tuple(m @ Vector(c)) for c in ev.bound_box])
+        lo[k] = corners.min(axis=0)
+        hi[k] = corners.max(axis=0)
+    return lo, hi
+
+
+# ============================================================== what a camera sees
+def view_planes(pose, aspect=16.0 / 9.0):
+    """The planes round what a view's camera sees, as rows (nx, ny, nz, d): a point p is on the seen side of
+    a plane when n.p + d >= 0."""
+    eye, rot = pose["eye"], pose["rot"]
+    right = rot @ Vector((1.0, 0.0, 0.0))
+    up = rot @ Vector((0.0, 1.0, 0.0))
+    fwd = rot @ Vector((0.0, 0.0, -1.0))
+    rows = []
+
+    def plane(n, through):
+        rows.append((n.x, n.y, n.z, -n.dot(through)))
+
+    if pose["kind"] == "plan":
+        w = pose["ortho"]
+        h = w / aspect
+        plane(right, eye - right * (w / 2.0))
+        plane(-right, eye + right * (w / 2.0))
+        plane(up, eye - up * (h / 2.0))
+        plane(-up, eye + up * (h / 2.0))
+        plane(fwd, eye + fwd)
+        plane(-fwd, eye + fwd * (vc.PLAN_HEIGHT + 2000.0))
+    else:
+        tan_w, tan_h = vc.frustum_tans(pose, aspect)
+        plane(right + fwd * tan_w, eye)
+        plane(-right + fwd * tan_w, eye)
+        plane(up + fwd * tan_h, eye)
+        plane(-up + fwd * tan_h, eye)
+        plane(fwd, eye + fwd * NEAR)
+        plane(-fwd, eye + fwd * FAR)
+    return np.array(rows)
+
+
+def boxes_seen(planes, lo, hi):
+    """Which boxes meet the space between the planes. A box is out when its corner furthest along a plane's
+    normal is still on the wrong side of that plane (the test Unity's culling makes, so a box near a corner
+    of the view can count as seen when it is not)."""
+    seen = np.ones(len(lo), bool)
+    for nx, ny, nz, d in planes:
+        n = np.array((nx, ny, nz))
+        far_corner = np.where(n >= 0.0, hi, lo)
+        seen &= far_corner @ n + d >= 0.0
+    return seen
+
+
+def box_distance(point, lo, hi):
+    """How far each box is from a point (0 for a point inside it)."""
+    p = np.array(tuple(point))
+    return np.linalg.norm(np.clip(p, lo, hi) - p, axis=1)
+
+
+def tally(mask, tris, calls, groups, extra=None):
+    """Triangles, objects, draw calls and triangles by group of the objects in a mask; extra is a (group,
+    triangles, calls) added on top (the sky dome)."""
+    by = {g: 0 for g in GROUPS}
+    for g in set(groups[mask]):
+        by[g] = int(tris[mask & (groups == g)].sum())
+    total, ncalls = int(tris[mask].sum()), int(calls[mask].sum())
+    if extra is not None:
+        by[extra[0]] = by.get(extra[0], 0) + extra[1]
+        total += extra[1]
+        ncalls += extra[2]
+    return dict(tris=total, objects=int(mask.sum()), draw_calls=ncalls,
+                by_group={g: v for g, v in by.items() if v or g in GROUPS[:5]})
+
+
+def top_meshes(mask, tris, meshes, count=6):
+    """The meshes that cost the most in a mask: mesh name, objects, triangles."""
+    out = {}
+    for k in np.flatnonzero(mask):
+        n, t = out.get(meshes[k], (0, 0))
+        out[meshes[k]] = (n + 1, t + int(tris[k]))
+    best = sorted(out.items(), key=lambda kv: -kv[1][1])[:count]
+    return [dict(mesh=name, objects=n, tris=t) for name, (n, t) in best]
+
+
+def over_budget(main, shadow):
+    """The budget lines a game view breaks, in words."""
+    over = []
+    if main["tris"] > BUDGET["main_tris"]:
+        over.append("main %s > %s triangles" % (mega(main["tris"]), mega(BUDGET["main_tris"])))
+    if shadow["tris"] > BUDGET["shadow_tris"]:
+        over.append("shadow casters %s > %s triangles" % (mega(shadow["tris"]), mega(BUDGET["shadow_tris"])))
+    if main["draw_calls"] > BUDGET["draw_calls"]:
+        over.append("%d > %d draw calls" % (main["draw_calls"], BUDGET["draw_calls"]))
+    return over
+
+
+def mega(n):
+    return "%.2fM" % (n / 1e6)
+
+
+# ============================================================== the table
+def print_tables(rows):
+    print()
+    print("%-16s %-5s %10s %6s %6s | %10s %6s %6s | %s" % (
+        "view", "kind", "main tris", "calls", "objs", "shadow 60m", "calls", "objs", "verdict"))
+    print("-" * 110)
+    for r in rows:
+        m, s = r["main"], r["shadow"]
+        if r["kind"] == "plan":
+            print("%-16s %-5s %10s %6d %6d | %10s %6s %6s | plan: not a game view, no budget" % (
+                r["name"], r["kind"], "{:,}".format(m["tris"]), m["draw_calls"], m["objects"], "-", "-", "-"))
+            continue
+        mark = lambda over: "!" if over else " "   # noqa: E731
+        print("%-16s %-5s %9s%s %5d%s %6d | %9s%s %6d %6d | %s" % (
+            r["name"], r["kind"], "{:,}".format(m["tris"]), mark(m["tris"] > BUDGET["main_tris"]),
+            m["draw_calls"], mark(m["draw_calls"] > BUDGET["draw_calls"]), m["objects"],
+            "{:,}".format(s["tris"]), mark(s["tris"] > BUDGET["shadow_tris"]), s["draw_calls"], s["objects"],
+            "OVER: " + "; ".join(r["over"]) if r["over"] else "within budget"))
+    print("budget: main <= %s triangles, shadow casters within %d m <= %s, main draw calls <= %d ('!' marks a "
+          "number over it)" % (mega(BUDGET["main_tris"]), SHADOW_REACH, mega(BUDGET["shadow_tris"]), BUDGET["draw_calls"]))
+    print()
+    print("main pass by group, thousands of triangles")
+    print("%-16s " % "view" + " ".join("%9s" % g for g in GROUPS))
+    for r in rows:
+        by = r["main"]["by_group"]
+        print("%-16s " % r["name"] + " ".join("%9.1f" % (by.get(g, 0) / 1000.0) for g in GROUPS))
+
+
+# ============================================================== main
+def main():
+    args = parse_args()
+    doc = vc.load_json(args.views_json)
+    names = vc.pick_views(doc, args.views, args.set)
+    started = time.time()
+
+    bpy.ops.wm.open_mainfile(filepath=os.path.abspath(args.blend))
+    scene = bpy.context.scene
+    ground = vc.Ground(scene)
+    stage = vc.Stage(scene, snow=False)
+    rules = vc.exporter_rules()
+    pairs, hidden = counted_objects(rules, bpy.context.view_layer)
+    objects = [ob for ob, _ in pairs]
+    groups = np.array([g for _, g in pairs])
+    meshes = np.array([ob.data.name for ob in objects])
+    dg = bpy.context.evaluated_depsgraph_get()
+    costs = mesh_costs(objects, rules, dg)
+    tris = np.array([c[0] for c in costs], np.int64)
+    calls = np.array([c[1] for c in costs], np.int64)
+    drawn = groups != "Mirrors"
+    casts = drawn & ~np.isin(meshes, list(vc.UNITY_NO_SHADOW))
+    sky = ("Sky", SKY_DOME_TRIS, 1)
+
+    everything = np.ones(len(objects), bool)
+    scene_total = tally(everything, tris, calls, groups)
+    report = dict(
+        blend=os.path.abspath(args.blend),
+        views_json=os.path.abspath(args.views_json),
+        budget=dict(BUDGET, shadow_reach_m=SHADOW_REACH, draw_calls_of="the main pass"),
+        camera=dict(near=NEAR, far=FAR, sensor_mm=vc.SENSOR, aspect="16:9"),
+        exporter_rules_read=rules["read_from_exporter"],
+        scene=dict(objects=len(objects), meshes=len(set(meshes)), tris=scene_total["tris"],
+                   draw_calls=scene_total["draw_calls"], by_group=scene_total["by_group"],
+                   left_out_hidden=hidden),
+        not_counted=["Crest water surface and its draw calls", "smoke and other particles", "post effects",
+                     "shadow casters drawn again for each of the moon's 4 cascades and the lantern's 6 cube faces",
+                     "static batching, which merges draw calls of objects that share a material"],
+        views={},
+    )
+    rows = []
+    for name in names:
+        pose = vc.view_pose(name, doc["views"][name], ground)
+        stage.apply(pose)
+        dg = bpy.context.evaluated_depsgraph_get()
+        lo, hi = world_boxes(objects, dg)
+        seen = boxes_seen(view_planes(pose), lo, hi) & drawn
+        main_cost = tally(seen, tris, calls, groups, sky)
+        rec = dict(kind=pose["kind"], eye=[round(v, 2) for v in pose["eye"]], heading=round(pose["heading"], 1),
+                   pitch=round(pose["pitch"], 1), main=main_cost, top_meshes=top_meshes(seen, tris, meshes))
+        if pose["kind"] == "plan":
+            rec.update(ortho=pose["ortho"], shadow=None, shadow_90m=None, over=[],
+                       verdict="plan: not a game view, no budget")
+        else:
+            dist = box_distance(pose["eye"], lo, hi)
+            shadow = tally(casts & (dist <= SHADOW_REACH), tris, calls, groups)
+            rec.update(lens=pose["lens"], shadow=shadow,
+                       shadow_90m=tally(casts & (dist <= SHADOW_DISTANCE_UNITY), tris, calls, groups),
+                       shadow_top_meshes=top_meshes(casts & (dist <= SHADOW_REACH), tris, meshes))
+            rec["over"] = over_budget(main_cost, shadow)
+            rec["verdict"] = "OVER: " + "; ".join(rec["over"]) if rec["over"] else "within budget"
+        if pose["player"]:
+            rec["player"] = [round(v, 2) for v in pose["player"]]
+        report["views"][name] = rec
+        rows.append(dict(name=name, kind=pose["kind"], main=main_cost, shadow=rec["shadow"], over=rec["over"]))
+    stage.restore()
+
+    report["over_budget"] = [r["name"] for r in rows if r["over"]]
+    report["seconds"] = round(time.time() - started, 1)
+    out = os.path.abspath(args.out)
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    with open(out, "w") as fh:
+        json.dump(report, fh, indent=1)
+
+    print("scene: %d objects (%d meshes), %s triangles, %d draw calls; %s" % (
+        len(objects), len(set(meshes)), "{:,}".format(scene_total["tris"]), scene_total["draw_calls"],
+        ", ".join("%s %s" % (g, "{:,}".format(v)) for g, v in scene_total["by_group"].items() if v)))
+    if hidden:
+        print("left out, hidden from renders: %s" % ", ".join(hidden))
+    print_tables(rows)
+    games = [r for r in rows if r["kind"] != "plan"]
+    print()
+    print("%d of %d game views over budget%s; wrote %s in %.1f s" % (
+        len(report["over_budget"]), len(games),
+        (": " + ", ".join(report["over_budget"])) if report["over_budget"] else "", out, report["seconds"]))
+    if report["over_budget"] and not args.exit_zero:
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()
