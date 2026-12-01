@@ -52,7 +52,11 @@ Numbers to keep in mind: viewpoint A took **50 dream-loop rounds** to go from 2.
 
 - Good for target pictures, textures and object pictures. Each image is costly, because it reaches the container only as screenshots.
 - **Get the prompt right the first time:** one subject, plain flat background, the whole object or figure at about 75% of the height with margins, square 1024 or 1254 px, no text, in the approved style. Each framing fix costs a whole new image.
-- Capture recipe: hide the overlay canvas before typing, send, poll for a *visible* stop button, then draw the finished image into the canvas at 1:1 and take all six zoom tiles in **one** `browser_batch` call. Stitch with `stitch_k.py`.
+- **Use the tools in `art/tools/astra/`** (page helpers, tile stitcher, turnaround aligner, with a step list). Rewriting them cost tokens in every session until 1 December.
+- Capture recipe: hide the overlay canvas before typing, send, poll for a *visible* stop button, then draw the finished image into the canvas at 1:1 and take all six zoom tiles in **one** `browser_batch` call. Wait half a second between drawing a tile and zooming it: once a zoom returned the previous tile. The stitcher reports the worst overlap error; over 100 means a stale tile.
+- Send the next prompt as the first action of the capture batch, so Astra draws while the last picture is captured. On 1 December, ten object pictures and four turnaround views took about 40 minutes this way.
+- **Object pictures:** one object per prompt, in the same chat as the approved target picture, with the fixed preamble in the tools README. Describe how the object is built, with sizes: the first jetty section came out as a table.
+- **Turnaround views come out at different sizes** (a side view at 74% of the front view's height). Line them up with `align_turnaround.py` instead of asking for redraws.
 - **Measure the capture scale at the start of every session**, because the browser pane's size changes. A zoom returns its region at the screenshot's own resolution ("not magnified"), so draw a numbered grid first, then give the overlay canvas the screenshot frame's size in canvas pixels; one canvas pixel is then one captured pixel. With the 800x600 frame of 1 December (pane 1024x768 CSS pixels at 1.25): six 800x600 tiles cover 1672x941 (x 0, 436, 872; y 0, 341) and six cover 1254x1254 (x 0, 454; y 0, 327, 654). Stitch with K = 1.0.
 - To give Astra a picture from the container (a render to refine), upload it to Canva with the Canva tools (`www.canva.com` is allowed), then in the browser page load Canva's image URL into a canvas and hand it to ChatGPT's file input with a `DataTransfer`. The browser runs on the laptop, so Canva's media hosts work there even though the container cannot reach them. Use the file input nearest the *visible* composer; the page holds several.
 - Pictures Astra made earlier need no upload, even for a new chat: they sit in the page as `blob:` images (alt text "Generated image"). Draw one into a canvas, keep the blob, open the new chat with the sidebar's **New chat** button (it keeps the page's script state, unlike loading a URL) and attach the blob.
@@ -81,6 +85,7 @@ Numbers to keep in mind: viewpoint A took **50 dream-loop rounds** to go from 2.
 ## 9. André's laptop
 
 - The laptop session sees none of this thread. Brief it with everything: paths, limits, what not to touch, push rules. While it runs, the folder tools are off.
+- Brief the laptop in batches while the pictures are being drawn. Each new brief reaches the running session ("queue it after the earlier batches"), so Tripo makes models while Astra draws the next pictures. Commit each batch of input pictures to the working branch; the laptop fetches them read-only and takes them out with `git archive`.
 - Standing limits: write only in `C:\Users\istnu\Desktop\tripo-hearthfield`; `OrtheaNew-current` is read and fetch only; never touch the old `OrtheaNew` copy or save a Unity scene; push only to approved side branches, never forced.
 
 ## 10. Token checklist for the next zone
@@ -91,5 +96,5 @@ Numbers to keep in mind: viewpoint A took **50 dream-loop rounds** to go from 2.
 4. Fixed judge prompt, short numbered verdicts, the same camera every round.
 5. Low-sample region renders between judged frames.
 6. Large files read by `grep -n` and line ranges, never whole.
-7. Browser captures batched into one call per image.
+7. Browser captures batched into one call per image, with the tools in `art/tools/astra/`.
 8. A different approach after three flat rounds.
