@@ -39,6 +39,8 @@ namespace Orthea.Areas
         public float yaw;
         public float pitch = 12f;
         public float lookSensitivity = 3f;
+        [Tooltip("What the camera keeps out of: everything but the trees' trunks and the Ignore Raycast layer (the walls round the deep water), which it passes through (the scene builder sets it).")]
+        public LayerMask cameraBlockers = Physics.DefaultRaycastLayers;
 
         private CharacterController _controller;
         private float _verticalSpeed;
@@ -124,8 +126,9 @@ namespace Orthea.Areas
             var rotation = Quaternion.Euler(pitch, yaw, 0);
             var pivot = player.position + lookOffset + rotation * framingOffset;
             var wanted = pivot - rotation * Vector3.forward * distance;
-            // keep the camera out of hills and walls
-            if (Physics.SphereCast(pivot, 0.25f, wanted - pivot, out var hit, distance, ~0, QueryTriggerInteraction.Ignore)
+            // keep the camera out of hills and walls; it passes through the trees' trunks and through what is on
+            // Ignore Raycast, the walls round the deep water that only stop the player (cameraBlockers)
+            if (Physics.SphereCast(pivot, 0.25f, wanted - pivot, out var hit, distance, cameraBlockers, QueryTriggerInteraction.Ignore)
                 && hit.transform != player)
             {
                 wanted = pivot + (wanted - pivot).normalized * Mathf.Max(0.5f, hit.distance - 0.1f);

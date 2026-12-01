@@ -759,13 +759,24 @@ def sky():
     dl = np.angle(np.exp(1j * (lon - sun_lon)))
     low = np.array(srgb("4f4468"), float)
     mid = np.array(srgb("3c385e"), float)
-    # the upper sky is dark blue over the afterglow and a little lighter to the right of it
-    east = smooth(lon, -0.09, 0.05)[..., None]
+    # the upper sky is dark blue over the afterglow and a little lighter to the right of it, as far round as the
+    # east; from there it darkens again towards the south, so that the picture's two ends, which meet due south,
+    # are the same colour
+    east = (smooth(lon, -0.09, 0.05) * (1 - smooth(lon, 1.5, 3.0)))[..., None]
     top = lerp(np.array(srgb("283060"), float), np.array(srgb("3a4070"), float), east)
     zen = np.array(srgb("14183a"), float)
     c = lerp(low, mid, smooth(el, 2.0, 6.5))
     c = lerp(c, top, smooth(el, 6.5, 10.0))
     c = lerp(c, zen, smooth(el, 20.0, 60.0))
+    # Opposite the afterglow the earth's own shadow lies on the sky: a band of dark slate blue a few degrees high
+    # along the horizon, and over it the Belt of Venus, a faint rose band fading up into the night. Both are broad
+    # and fade a long way round towards the sun; their top edges wander a little.
+    anti = np.angle(np.exp(1j * (lon - sun_lon - np.pi)))         # radians from the point opposite the sun
+    across = 1 - smooth(np.abs(anti), 0.8, 1.9)                    # none of it within 70 degrees of the sun
+    edge = 5.2 + 0.5 * np.sin(3.0 * lon + 0.7) + 0.3 * np.sin(7.0 * lon + 2.1)
+    shadow = across * (1 - smooth(el, edge - 2.0, edge + 1.5))
+    belt = across * np.exp(-((el - edge - 5.0) / 4.0) ** 2)
+    c = lerp(c, srgb("262a4c"), (shadow * 0.75)[..., None])
     # afterglow: a wide mauve halo, and over it a broad band of fire lying on the far hills, hottest and
     # yellowest down on the ridge. Its top edge sinks away from the sun, and above it the sky goes salmon, then
     # rose into the purple
@@ -818,10 +829,15 @@ def sky():
     cl2 = fbm(h, w, 2.0, 137, lo=10, aniso=(0.2, 1.0))
     cloud = 0.7 * cl + 0.3 * cl2
     cmask = smooth(cloud, 0.38, 0.56) * smooth(el, 7.5, 10.0) * (1 - smooth(el, 40.0, 70.0))
+    # the glow's light on the clouds and the clear sky right of it reaches only so high: above the top of the hero
+    # shot (13 degrees up) it fades out, so that it stands as no pale column up to the zenith
     bright = smooth(lon, -0.1, 0.06) * (1 - smooth(lon, 0.2, 0.45)) * smooth(el, 9.8, 11.2)
+    bright = bright * (1 - smooth(el, 14.0, 22.0))
     cloudcol = lerp(srgb("1c1e46"), srgb("847cb6"), (bright * smooth(cl, 0.42, 0.66))[..., None])   # soft-lit
     cloudcol = lerp(cloudcol, srgb("6a4664"), np.clip(halo * 2.2, 0, 1) * 0.8)
     c = lerp(c, cloudcol, cmask * 0.92)
+    # the Belt of Venus is the air's own glow, so it lies over the clouds as well
+    c = lerp(c, srgb("7a5274"), (belt * 0.4)[..., None])
     # the clear sky between the banks is a little lighter on the right as well
     c = lerp(c, srgb("585a98"), (bright * (1 - cmask) * smooth(el, 8.0, 11.0) * 0.5)[..., None])
     grade = np.array(WHITE_LEVEL) / (2.0 ** EXPOSURE * SKY_STRENGTH)
@@ -844,10 +860,19 @@ def sky():
     big = v > 0.8
     st[sy[big] + 1, (sx[big] + 1) % w] += 0.4 * v[big]
     st = st * (1 - cmask * 0.45) * smooth(el, 5.0, 9.0) * (1 - np.clip(halo * 2.0 + high * 1.5, 0, 1))
+    st = st * (1 - 0.6 * belt)
     c = c + st[..., None] * 255
+    # Below the horizon the sky is never seen but through gaps in the land far off, and in what mirrors catch: there
+    # it is the haze over the distant land, the colour the horizon has in each direction, darkening a little and
+    # turning towards a dusky violet further down. No dark band can show under the horizon, from however high.
     below = lat < 0
-    dark = to_srgb(to_linear(lerp(low, srgb("0b0a12"), smooth(-lat, 0, 0.2))) * grade)
-    c[below] = dark[below]
+    # the last row above the horizon, column by column, softened along the horizon (round the picture's ends too),
+    # so that the streaks of the afterglow do not run on downwards
+    horizon = gaussian_filter(np.clip(c[h // 2 - 1], 0, 255), (w / 360.0 * 4.0, 0), mode="wrap")[None, :, :]
+    haze = to_srgb(to_linear(np.array(srgb("3e3858"), float)) * grade)
+    down = smooth(-el, 0.0, 4.0)[..., None]
+    dusk = to_srgb(to_linear(lerp(horizon, haze, down * 0.8)) * (1.0 - 0.2 * smooth(-el, 0.0, 15.0)[..., None]))
+    c[below] = dusk[below]
     Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)).save(os.path.join(OUT, "sky_pano.png"))
 
 
@@ -866,53 +891,43 @@ def moon():
     Image.fromarray(img.astype(np.uint8), "RGBA").save(os.path.join(OUT, "moon.png"))
 
 
-# ---------------------------------------------------------------- the mountain behind the village
-# One picture for the whole mountain wall of build_scene.py (build_mountains), laid out for the hero camera: U
-# runs along the skyline, V up the slope as that camera sees it, from eye level (0) to the crest
-# (MOUNTAIN_CREST_V), and above the crest lies the far side. The skyline is build_scene.py's SKYLINE, (place
-# across the hero picture, height of the ridge in the picture): keep the two tables and the two crest values
-# the same.
-MOUNTAIN_SKYLINE = [(-0.7, 0.24), (0.0, 0.232), (0.17, 0.228), (0.25, 0.240), (0.30, 0.232), (0.34, 0.212), (0.38, 0.194),
-                    (0.46, 0.124), (0.48, 0.107), (0.52, 0.100), (0.56, 0.094), (0.70, 0.07), (0.9, 0.06), (1.7, 0.10)]
-MOUNTAIN_CREST_V = 0.875
+# ---------------------------------------------------------------- the mountains round the valley
+# One picture for the whole ring of mountains of build_scene.py (build_mountains), whose shape mountain_ring.py
+# gives by bearing round the middle of the valley: U runs once round the ring from due south, V up the climb as
+# the placement frame's eye (the old hero camera) sees it, from the forest's edge (0) to the crest
+# (mountain_ring.CREST_V), and above the crest lies the far side. Its shapes keep the sizes they had in the old
+# picture painted for the hero shot alone: places across in widths of that shot, heights in its heights
+# (mountain_ring.DEG_PER_PICTURE_WIDTH and _HEIGHT), so the high mountains north of the valley look as they did.
+MOUNTAIN_W = 8192
 MOUNTAIN_EYE_LEVEL = 0.30       # where eye level lies in the hero picture
-# Two tables by place across the hero picture, read off the reference. How brightly the snow there catches
-# the last light: the long left flank, the bright summit, the face beyond it that turns away, and the snow face
-# right of the tall spruces. And how far down the dark fringe of trees on the crest reaches (picture heights).
-MOUNTAIN_LIGHT = [(0.36, 0.25), (0.40, 0.3), (0.435, 0.4), (0.455, 0.75), (0.465, 0.95), (0.48, 1.0), (0.488, 0.95),
-                  (0.50, 0.5), (0.515, 0.4), (0.535, 0.45), (0.545, 0.9), (0.562, 0.85), (0.575, 0.35), (0.62, 0.3)]
-MOUNTAIN_FRINGE = [(0.30, 0.010), (0.42, 0.010), (0.45, 0.008), (0.47, 0.005), (0.49, 0.004), (0.505, 0.0035),
-                   (0.52, 0.005), (0.545, 0.003), (0.56, 0.004), (0.60, 0.006)]
-
-
-def table_at(points, x):
-    """The value of a table of (place, value) pairs at x, with a soft step from one pair to the next (as
-    build_scene.py reads its SKYLINE)."""
-    xs, ys = np.array(points).T
-    k = np.clip(np.searchsorted(xs, x) - 1, 0, len(xs) - 2)
-    return ys[k] + (ys[k + 1] - ys[k]) * smooth(x, xs[k], xs[k + 1])
 
 
 def mountain():
-    """The far mountain at dusk, painted for the hero camera. A dark fringe of trees runs along the crest.
-    Below it the slope is snow between trees: open under the crest and down chutes that follow the fall line,
-    most of all under the bright summit, and closing up towards a ragged tree line, below which the forest is
-    dark. Seen from the village the trees break the snow into short dashes down the slope. The low hills on
-    the left carry no snow. The last light comes from the left and the scene's own light is too even to show
-    it, so it is painted in (MOUNTAIN_LIGHT). The colours are those of daylight: white snow, blue-grey snow in
-    shade, nearly black forest; the material's tint turns them to dusk."""
-    w, h = 4096, 1024
-    n = int(h * MOUNTAIN_CREST_V)                               # rows of the slope the camera sees, crest first
-    x0, x1 = MOUNTAIN_SKYLINE[0][0], MOUNTAIN_SKYLINE[-1][0]
-    fx = (x0 + (x1 - x0) * (np.arange(w) + 0.5) / w)[None, :]
-    sky = table_at(MOUNTAIN_SKYLINE, fx)
-    d = (np.arange(n) + 0.5)[:, None] / n * (MOUNTAIN_EYE_LEVEL - sky)     # depth below the crest, picture heights
+    """The mountains at dusk all round the valley. A dark fringe of trees runs along the crest. Below it the
+    slope is snow between trees: open under the crest and down chutes that follow the fall line, most of all
+    under the bright summit north of the valley, and closing up towards a ragged tree line, below which the
+    forest is dark. Seen from the village the trees break the snow into short dashes down the slope. The low
+    hills under the afterglow carry no snow. The last light comes from the north-west and the scene's own light
+    is too even to show it, so it is painted in (mountain_ring.LIGHT). Haze veils the distant range in the
+    south. The colours are those of daylight: white snow, blue-grey snow in shade, nearly black forest; the
+    material's tint turns them to dusk. The picture repeats across, so the ring has no seam."""
+    import mountain_ring as ring
+    w, h = MOUNTAIN_W, 1024
+    n = int(h * ring.CREST_V)                                   # rows of the climb, crest first
+    theta = -180.0 + 360.0 * (np.arange(w) + 0.5) / w
+    el_c, el_f, light_col, fringe_col, lean_col, veil_col = np.array([ring.picture_column(t) for t in theta]).T
+    span = 360.0 / ring.DEG_PER_PICTURE_WIDTH                   # the ring's length in widths of the hero picture
+    fx = (theta / ring.DEG_PER_PICTURE_WIDTH)[None, :]          # place round the ring in those widths
+    sky = MOUNTAIN_EYE_LEVEL - (el_c / ring.DEG_PER_PICTURE_HEIGHT)[None, :]     # where the crest would show
+    depth = ((el_c - el_f) / ring.DEG_PER_PICTURE_HEIGHT)[None, :]               # crest to forest's edge
+    d = (np.arange(n) + 0.5)[:, None] / n * depth               # depth below the crest, picture heights
     cols = np.arange(w)[None, :]
+    wide = 2.4 / span               # the old picture spanned 2.4 widths in 4096 columns: its shapes keep their size
 
     def field(beta, seed, lo, hi, aniso):
         """Noise laid out in picture units, so that a shape keeps its size in the hero shot wherever it lies:
-        its 1024 rows span a depth of 0.25 picture heights, its columns are the picture's."""
-        f = fbm(1024, w, beta, seed, lo=lo, hi=hi, aniso=aniso)
+        its 1024 rows span a depth of 0.25 picture heights, its columns run round the ring."""
+        f = fbm(1024, w, beta, seed, lo=lo, hi=hi, aniso=(aniso[0], aniso[1] * wide))
         f = (f - f.mean()) / f.std()
         return f[(d * 4096).astype(int) % 1024, cols]
 
@@ -927,32 +942,34 @@ def mountain():
 
     # how deep the snow reaches below the crest: further on the high summit and the lit faces, nothing on the
     # low hills
-    light = table_at(MOUNTAIN_LIGHT, fx + 0.004 * patch.clip(-2, 2))
+    light = np.interp(fx + 0.004 * patch.clip(-2, 2), fx[0], light_col, period=span)
     reach = (0.15 * np.clip(0.205 - sky, 0, None) + 0.04) * smooth(sky, 0.194, 0.178) * (0.6 + 0.6 * light)
-    fringe = table_at(MOUNTAIN_FRINGE, fx) * (1 + 0.3 * jag.clip(-2, 2))
+    fringe = fringe_col[None, :] * (1 + 0.3 * jag.clip(-2, 2))
     under = d - fringe                                          # depth below the foot of the fringe
     tl = np.clip(under / np.maximum(reach, 1e-4), -1, 2)        # 0 at the fringe, 1 at the tree line
 
-    # the chutes: about one every 0.0055 of the picture's width, each with its own width, length and
-    # brightness, wider where the crest is snowy and on the lit faces, where they run together; on the left
-    # flank they lean a little with the fall line
+    # the chutes: about one every 0.0055 of the hero picture's width, each with its own width, length and
+    # brightness, wider where the crest is snowy and on the lit faces, where they run together; on the long
+    # left flank of the bright summit they lean a little with the fall line
     rng = np.random.default_rng(311)
-    gap = 0.0055
-    cx = np.arange(x0, x1, gap)
-    m = len(cx)
-    cx = cx + rng.uniform(-0.45, 0.45, m) * gap
+    m = int(round(span / 0.0055))
+    gap = span / m
+    cx = -span / 2 + (np.arange(m) + 0.5) * gap + rng.uniform(-0.45, 0.45, m) * gap
     half = rng.uniform(0.0010, 0.0026, m) * (rng.random(m) > 0.2)    # half width at the top; a fifth are missing
     length = rng.uniform(0.25, 1.15, m)                          # as a share of the snow's reach there
     start = rng.uniform(0.0, 0.004, m)                           # how far below the fringe it begins
     shine = rng.uniform(0.0, 1.0, m)
-    lean = -0.05 * (1 - smooth(fx, 0.44, 0.48))
-    xs = fx + lean * d + 0.0007 * wander
-    k = np.clip(np.searchsorted(cx, xs), 1, m - 1)
-    k = np.where(np.abs(xs - cx[k - 1]) < np.abs(xs - cx[k]), k - 1, k)
+    xs = fx + lean_col[None, :] * d + 0.0007 * wander
+    xs = (xs + span / 2) % span - span / 2                       # round the ring
+    ring_cx = np.concatenate([cx[-1:] - span, cx, cx[:1] + span])    # the chutes, with one more at each end
+    k = np.clip(np.searchsorted(ring_cx, xs), 1, m + 1)
+    k = np.where(np.abs(xs - ring_cx[k - 1]) < np.abs(xs - ring_cx[k]), k - 1, k)
+    off = xs - ring_cx[k]
+    k = (k - 1) % m
     t = (under - start[k]) / np.maximum(length[k] * reach, 1e-4)  # 0 at the head of its chute, 1 at its foot
     width = half[k] * (0.4 + 0.5 * smooth(snowy, -1.0, 1.0) + 0.6 * smooth(light, 0.5, 1.0))
     width = width * (1 + 0.3 * rag.clip(-2, 2))
-    chute = (1 - smooth(np.abs(xs - cx[k]) / np.maximum(width, 1e-6), 0.3, 1.0)) * smooth(t, -0.08, 0.0)
+    chute = (1 - smooth(np.abs(off) / np.maximum(width, 1e-6), 0.3, 1.0)) * smooth(t, -0.08, 0.0)
     chute = chute * (1 - smooth(t, 0.5, 1.0))
 
     # how much of the ground between the trees lies open: most under the crest and down the chutes, less on
@@ -972,18 +989,28 @@ def mountain():
     dusting = (0.6 * smooth(mottle, 0.3, 2.2) + 0.4 * smooth(stripe, 0.8, 2.2)) * smooth(under, -0.002, 0.002)
     forest = lerp(dark, dusted, dusting)                         # the fringe on the crest is the darkest
     snow_col = lerp(shade_snow, sun_snow, np.clip(bright, 0, 1))
-    slope = gaussian_filter(lerp(forest, snow_col, snow), (1.5, 0.5, 0))   # a little soft, as the distance makes it
+    slope = lerp(forest, snow_col, snow)
+    # the haze between the valley and the distant range: its forest greyer, its snow a little dimmer
+    veil = to_linear(np.array(srgb("6d7f88"), float))
+    slope = lerp(slope, veil, np.broadcast_to(veil_col[None, :], snow.shape))
+    slope = gaussian_filter(slope, (1.5, 0.5, 0), mode=("reflect", "wrap", "reflect"))   # a little soft, as far off
 
     # the same shapes as relief: faces turned to the light rise to the right, the chutes are grooves and the
     # trees stand up from the snow
     face = light - light.mean(axis=1, keepdims=True)
     big = np.cumsum(face, axis=1) * 0.036
-    big = big - big[:, -1:] * (np.arange(w)[None, :] + 1) / w                  # no step where the picture ends
+    big = big - big[:, -1:] * (np.arange(w)[None, :] + 1) / w                  # no step where the ring closes
     hgt = big - 0.04 * chute + 0.02 * (1 - snow)
     # the far side, above the crest row: the same slope seen from behind, squeezed into the rows that are left
     rows = np.concatenate([np.linspace(n - 1, 0, h - n).round().astype(int), np.arange(n)])
     save_rgb("mountain_albedo.png", to_srgb(slope[rows]))
-    save_rgb("mountain_normal.png", normal_from_height(hgt[rows], 1.0))
+    # tipped as much per pixel as the old picture's normals were (normal_from_height scales with the width)
+    hgt = hgt[rows]
+    gx = (np.roll(hgt, -1, 1) - np.roll(hgt, 1, 1)) * 0.5 * 16.0
+    gy = (np.roll(hgt, -1, 0) - np.roll(hgt, 1, 0)) * 0.5 * 4.0
+    ln = np.sqrt(gx * gx + gy * gy + 1.0)
+    nrm = np.stack([-gx / ln, gy / ln, 1.0 / ln], -1)
+    save_rgb("mountain_normal.png", (nrm * 0.5 + 0.5) * 255)
 
 
 def snowbranch():

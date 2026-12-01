@@ -1,5 +1,5 @@
 {
- "about": "Named cameras for Hearthfield Ford. Blender coordinates: x east, y north, z up (Unity = x, z, y). A z given as 'gN' is N metres above what one stands on at that point: the ground, or the top of a stone, a rock, the bridge's deck or a step (anything in the Terrain, Props or Village collections but the water, the foam, the ice shards, the dry grass and the hanging lantern), found by a ray cast down from 2 m above the ground or the water, so never a roof; beyond the terrain's edge it is z 0 (views_common.stand_height, which build_scene.py and the view tools share). kind 'free' is a fixed camera; 'game' is the game's follow camera (close: 4 m behind, 1.6 m up; far: 9 m behind, 3.5 m up; it looks at the player's head at 1.5 m; 17.5 mm on a 36 mm sensor is a 60 degree vertical field of view), and 'player' gives the wanderer's feet and heading in degrees clockwise from north; 'plan' is a top-down orthographic view (center, ortho width in metres). A free view gives either a 'look' point or yaw (degrees right of north) and pitch (degrees, negative is down).",
+ "about": "Named cameras for Hearthfield Ford. Blender coordinates: x east, y north, z up (Unity = x, z, y). A z given as 'gN' is N metres above what one stands on at that point: the ground, or the top of a stone, a rock, the bridge's deck or a step (anything in the Terrain, Props or Village collections but the water, the foam, the ice shards, the dry grass and the hanging lantern), found by a ray cast down from 2 m above the ground or the water, so never a roof; beyond the terrain's edge it is z 0 (views_common.stand_height, which build_scene.py and the view tools share). kind 'free' is a fixed camera; 'game' is the game's follow camera, placed as SpeedTest.cs places it (views_common.game_camera), and gives only 'player' (the wanderer's feet and heading in degrees clockwise from north) and 'preset' (close: 4 m behind, 1.6 m up; far: 9 m behind, 3.5 m up, both from the feet of the game's walker as its CharacterController rests there): the camera looks at the point 1.5 m above those feet, comes in towards it where a sphere of 0.25 m cast from there hits a collider (stopping 0.05 m short, never nearer than 0.4 m), and sees the game's 60 degrees from the picture's top to its bottom (17.54 mm on the 36 mm sensor); 'plan' is a top-down orthographic view (center, ortho width in metres). A free view gives either a 'look' point or yaw (degrees right of north) and pitch (degrees, negative is down).",
  "main": "village_approach",
  "regression": "hero",
  "sets": {
@@ -126,17 +126,6 @@
   "close_ford": {
    "kind": "game",
    "preset": "close",
-   "eye": [
-    1.54,
-    7.9,
-    1.8
-   ],
-   "look": [
-    5.0,
-    9.9,
-    1.7
-   ],
-   "lens": 17.5,
    "player": [
     5.0,
     9.9,
@@ -147,17 +136,6 @@
   "close_village": {
    "kind": "game",
    "preset": "close",
-   "eye": [
-    15.31,
-    14.56,
-    "g1.6"
-   ],
-   "look": [
-    16.0,
-    18.5,
-    "g1.5"
-   ],
-   "lens": 17.5,
    "player": [
     16.0,
     18.5,
@@ -168,17 +146,6 @@
   "close_lane": {
    "kind": "game",
    "preset": "close",
-   "eye": [
-    18.67,
-    40.17,
-    "g1.6"
-   ],
-   "look": [
-    21.5,
-    43.0,
-    "g1.5"
-   ],
-   "lens": 17.5,
    "player": [
     21.5,
     43.0,
@@ -189,17 +156,6 @@
   "far_south": {
    "kind": "game",
    "preset": "far",
-   "eye": [
-    -0.67,
-    1.69,
-    "g3.5"
-   ],
-   "look": [
-    -3.0,
-    -7.0,
-    "g1.5"
-   ],
-   "lens": 17.5,
    "player": [
     -3.0,
     -7.0,
@@ -210,17 +166,6 @@
   "far_east": {
    "kind": "game",
    "preset": "far",
-   "eye": [
-    22.63,
-    17.16,
-    "g3.5"
-   ],
-   "look": [
-    30.0,
-    12.0,
-    "g1.5"
-   ],
-   "lens": 17.5,
    "player": [
     30.0,
     12.0,
@@ -276,17 +221,6 @@
   "gate_in": {
    "kind": "game",
    "preset": "far",
-   "eye": [
-    -27.56,
-    -78.86,
-    "g3.5"
-   ],
-   "look": [
-    -26.0,
-    -70.0,
-    "g1.5"
-   ],
-   "lens": 17.5,
    "player": [
     -26.0,
     -70.0,
@@ -297,17 +231,6 @@
   "gate_out": {
    "kind": "game",
    "preset": "far",
-   "eye": [
-    -22.44,
-    -51.14,
-    "g3.5"
-   ],
-   "look": [
-    -24.0,
-    -60.0,
-    "g1.5"
-   ],
-   "lens": 17.5,
    "player": [
     -24.0,
     -60.0,
@@ -318,17 +241,6 @@
   "edge_west": {
    "kind": "game",
    "preset": "far",
-   "eye": [
-    -64.69,
-    17.67,
-    "g3.5"
-   ],
-   "look": [
-    -56.0,
-    20.0,
-    "g1.5"
-   ],
-   "lens": 17.5,
    "player": [
     -56.0,
     20.0,
@@ -339,38 +251,16 @@
   "edge_north": {
    "kind": "game",
    "preset": "far",
-   "eye": [
-    5.0,
-    55.0,
-    "g3.5"
-   ],
-   "look": [
-    5.0,
-    64.0,
-    "g1.5"
-   ],
-   "lens": 17.5,
    "player": [
-    5.0,
-    64.0,
-    0.0
+    4.0,
+    70.0,
+    340.0
    ],
-   "note": "the player facing the north ridge from the village's back"
+   "note": "the player facing the north ridge from the village's back, just north of the PoolHouse (its roof shows in the corner), with the far camera clear of the roofs"
   },
   "forest_south": {
    "kind": "game",
    "preset": "close",
-   "eye": [
-    -32.43,
-    -6.94,
-    "g1.6"
-   ],
-   "look": [
-    -35.0,
-    -10.0,
-    "g1.5"
-   ],
-   "lens": 17.5,
    "player": [
     -35.0,
     -10.0,
@@ -381,23 +271,12 @@
   "lake_south": {
    "kind": "game",
    "preset": "far",
-   "eye": [
-    -25.5,
-    18.21,
-    "g3.5"
-   ],
-   "look": [
-    -30.0,
-    26.0,
-    "g1.5"
-   ],
-   "lens": 17.5,
    "player": [
-    -30.0,
-    26.0,
-    330.0
+    -24.5,
+    28.0,
+    305.0
    ],
-   "note": "on the lake's south shore looking north-west over the water"
+   "note": "on the lake's south shore at the water's edge, looking north-west over the water past a spruce of the shore wood, with the far camera clear of the crowns"
   },
   "wanderer_front": {
    "kind": "free",

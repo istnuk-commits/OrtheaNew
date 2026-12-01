@@ -6,7 +6,8 @@ with the zone drawn over them, and a contact sheet of the lot.
 
 The views are those of views.json next to this file (see its 'about' and views_common.py):
   free  a fixed camera: an eye and a look point, or an eye with yaw and pitch;
-  game  the game's follow camera: eye and look as given, and the Wanderer stands at 'player' [x, y, heading];
+  game  the game's follow camera behind the Wanderer, who stands at 'player' [x, y, heading]: 'preset' close or
+        far, placed as the game places it, pulled in where a collider is in the way (views_common.game_camera);
   plan  a top-down orthographic view of 'ortho' metres across, centred on 'center'.
 A height "gN" is N metres above what one stands on at the point (views_common.stand_height). Any view with a
 'player' puts the Wanderer there; the others stand it at its own place, by the rune stone. The falling snow is
@@ -17,8 +18,8 @@ build_scene.py sets its views up with, so a view rendered here looks as build_sc
 Writes DIR/<view>.png for each view; with --zone, DIR/<view>_zone.png for each plan, with a labelled 10 m grid,
 the zone square, the boundary, the gate, the road, the paths, the ford band, the reserved spots and the spawn;
 with --sheet, DIR/sheet.png, every view of the run with its name. DIR/render_log.json records where each camera
-stood, where the Wanderer and the snow wedge were, any wall between a game camera and its player, and how long
-each view took.
+stood, where the Wanderer stood, how many snowflakes each camera got, how far a collider pulled a game camera in
+and by what, and how long each view took.
 """
 import argparse
 import json
@@ -29,7 +30,6 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
-from mathutils import Vector  # noqa: E402
 
 import draw2d  # noqa: E402
 import views_common as vc  # noqa: E402
@@ -72,35 +72,6 @@ def setup_render(scene, samples):
     scene.render.image_settings.color_depth = "8"
     # the scene's data stays loaded between the views, so only what changed is sent to Cycles again
     scene.render.use_persistent_data = True
-
-
-def collider_names():
-    return {ob.name for ob, _group, collider in vc.unity_objects() if collider}
-
-
-def camera_blocked(scene, pose, colliders):
-    """For a game view: the distance from the player's head (the point the game camera turns round) to the
-    first collider on the way to the camera, if one is closer than the camera. The game pulls its camera in to
-    there (SpeedTest.cs, LateUpdate)."""
-    if pose["feet"] is None:
-        return None
-    pivot = pose["feet"] + Vector((0.0, 0.0, vc.LOOK_HEIGHT))
-    to_eye = pose["eye"] - pivot
-    dist = to_eye.length
-    d = to_eye.normalized()
-    dg = bpy.context.evaluated_depsgraph_get()
-    origin = pivot.copy()
-    travelled = 0.0
-    for _ in range(50):
-        hit, loc, _n, _i, ob, _m = scene.ray_cast(dg, origin, d, distance=dist - travelled)
-        if not hit:
-            return None
-        travelled = (loc - pivot).length
-        name = getattr(ob, "original", ob).name
-        if name in colliders:
-            return dict(distance=round(travelled, 2), of=round(dist, 2), by=name)
-        origin = loc + d * 0.01
-    return None
 
 
 def render_view(scene, path):
@@ -171,7 +142,6 @@ def main():
     setup_render(scene, args.samples)
     ground = vc.Ground(scene)
     stage = vc.Stage(scene, plan_atmo=args.plan_atmo, hide=[n for n in args.hide.split(",") if n.strip()])
-    colliders = collider_names()
 
     log = dict(blend=os.path.abspath(args.blend), res=args.res, samples=args.samples, views={})
     old_log = {}
@@ -197,20 +167,21 @@ def main():
         if pose["kind"] == "plan":
             rec.update(ortho=pose["ortho"], metres_per_pixel=round(pose["ortho"] / width, 4))
         else:
-            rec.update(lens=pose["lens"], look=[round(v, 2) for v in pose["look"]] if pose["look"] else None,
-                       snow=stage.snow_wedge(pose))
+            rec.update(lens=round(pose["lens"], 3), look=[round(v, 2) for v in pose["look"]] if pose["look"] else None,
+                       snow=stage.snow_info(pose))
         if pose["player"]:
             wpos = stage.wanderer.location if stage.wanderer is not None else None
             rec["wanderer"] = dict(feet=[round(v, 2) for v in pose["feet"]], heading=pose["player"][2],
                                    location=[round(v, 3) for v in wpos] if wpos is not None else None,
                                    rotation_z_deg=round(math.degrees(stage.wanderer.rotation_euler.z), 2))
             if pose["kind"] == "game":
-                rec["camera_blocked"] = camera_blocked(scene, pose, colliders)
+                rec["wanderer"]["walker_feet_z"] = round(pose["walker_feet"], 3)
+                rec["camera_pulled_in"] = pose["pulled"]
         log["views"][name] = rec
         note = ""
-        if rec.get("camera_blocked"):
-            b = rec["camera_blocked"]
-            note = "  (the game would pull this camera in to %.1f of %.1f m: %s is in the way)" % (b["distance"], b["of"], b["by"])
+        if rec.get("camera_pulled_in"):
+            b = rec["camera_pulled_in"]
+            note = "  (pulled in to %.2f of %.2f m from the pivot: %s is in the way)" % (b["to"], b["of"], b["by"])
         print("VIEW %-18s %-5s %6.1f s  eye (%s)%s" % (name, pose["kind"], seconds,
                                                          ", ".join("%.2f" % v for v in pose["eye"]), note), flush=True)
     stage.restore()
