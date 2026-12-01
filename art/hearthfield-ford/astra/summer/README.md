@@ -15,5 +15,8 @@ Sizes come from `art/hearthfield-ford/assets.md`. Tripo's models come out at an 
 | `lantern_post.png` | lantern post with a hanging iron lantern | 2.6 tall, lantern at 2.2 | 6,000 |
 | `standing_stone.png` | plain mossy standing stone (two at the arrival, nine at the Stone Ring) | 1.6 to 2.2 tall | 6,000 |
 | `jetty_section.png` | jetty section (planks across, posts reaching into the water) | 2 long, 1.2 wide | 6,000 |
+| `woodpile.png` | woodpile shelter with a thatched roof | 2.8 x 1.2, 2.2 tall | 15,000 |
+| `chopping_block.png` | chopping block with an axe and split logs | 0.5 across, 0.5 tall | 8,000 |
+| `barrel.png` | barrel | 0.9 tall, 0.6 across | 6,000 |
 
 Each picture was put together from six screen captures of a 1254 x 1254 original.
