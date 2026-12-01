@@ -18,5 +18,7 @@ Sizes come from `art/hearthfield-ford/assets.md`. Tripo's models come out at an 
 | `woodpile.png` | woodpile shelter with a thatched roof | 2.8 x 1.2, 2.2 tall | 15,000 |
 | `chopping_block.png` | chopping block with an axe and split logs | 0.5 across, 0.5 tall | 8,000 |
 | `barrel.png` | barrel | 0.9 tall, 0.6 across | 6,000 |
+| `wall_section.png` | dry-stone wall section, ends cut flat for joining | 2 long, 0.9 tall, 0.6 thick | 8,000 |
+| `fence_section.png` | post-and-rail fence section | 2 long, 1.1 tall | 6,000 |
 
 Each picture was put together from six screen captures of a 1254 x 1254 original.
