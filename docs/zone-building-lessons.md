@@ -34,7 +34,11 @@ Numbers to keep in mind: viewpoint A took **50 dream-loop rounds** to go from 2.
 
 ## 4. Build for play, not for one picture
 
-- A hero shot can be faked (backdrops, objects only where the camera looks). André then asked for a place you can walk round, seen from several viewpoints. Start every zone with a **layout map** at true scale (paths, sight lines, landmarks, edges), then the hero views.
+- A hero shot can be faked (backdrops, objects only where the camera looks). André then asked for a place you can walk round, seen from several viewpoints. **Start every zone with a map** (André's rule, 1 December 2026): a rough top-down sketch at true scale, with a metre grid and the player's height (1.8 m) marked, showing edges, entrances, paths and their widths, building footprints, water, slopes, landmarks and where the player arrives. Then make the target pictures.
+- Mark every viewpoint on the map as a pin and a direction, with distances to the main landmarks. You then see which parts of the zone no picture covers, and the pictures and the built zone agree on how far apart things are, which is where they usually drift.
+- **Take the asset list from the map, not from the pictures.** Hearthfield's Tripo list came from one picture, so the backs of buildings, the paths out of the village and the shoreline were never on it. Split the list into unique pieces and repeated props, each with a rough count and a real size (a barrel about 0.9 m, a door about 2.2 m). The count tells you how many Tripo models to make.
+- Tripo's models come out at arbitrary scale: scale each one to the size on the list when importing, not by eye, and keep one human-sized reference (the wanderer) in every zone scene to check new models against.
+- Keep the map a labelled sketch; polishing it slows the work without telling you more. Keep the map, asset list and viewpoints together in the zone's folder, and update them when a picture or model changes something.
 - Gather the gameplay numbers in one set of questions at the start. The question doc for the bigger map worked: André answered in minutes (walking speed 5 m/s, at least 8 minutes to walk across, open forest edge, steps, viewpoint C at 250 m).
 - Keep the cheap checks every round: walk check (`walkcheck.py`), triangle counts (`tricount.py`), probes from the viewpoints.
 
@@ -74,8 +78,8 @@ Numbers to keep in mind: viewpoint A took **50 dream-loop rounds** to go from 2.
 
 ## 10. Token checklist for the next zone
 
-1. Style sheet, target picture and sample props approved by André before round 1.
-2. Layout map at true scale and the gameplay numbers agreed in one set of questions.
+1. Map at true scale with the viewpoints and the asset list (counts and sizes), and the gameplay numbers agreed in one set of questions.
+2. Style sheet, target picture and sample props approved by André before round 1.
 3. Image-model textures and Tripo models from the first rounds.
 4. Fixed judge prompt, short numbered verdicts, the same camera every round.
 5. Low-sample region renders between judged frames.
