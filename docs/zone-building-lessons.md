@@ -47,6 +47,8 @@ Numbers to keep in mind: viewpoint A took **50 dream-loop rounds** to go from 2.
 - Good for target pictures, textures and object pictures. Each image is costly, because it reaches the container only as screenshots.
 - **Get the prompt right the first time:** one subject, plain flat background, the whole object or figure at about 75% of the height with margins, square 1024 or 1254 px, no text, in the approved style. Each framing fix costs a whole new image.
 - Capture recipe: hide the overlay canvas before typing, send with Return, poll for the stop button, then draw the finished image into the canvas at 1:1 and take all six zoom tiles in **one** `browser_batch` call. Stitch with `stitch_k.py`. On André's laptop one zoom of the 800x534 region shows the 640x427 backing at 1.25x (viewport 640x428 CSS pixels, device pixel ratio 1.25). Measure the scale once before trusting a stitch.
+- To give Astra a picture from the container (a render to refine), upload it to Canva with the Canva tools (`www.canva.com` is allowed), then in the browser page load Canva's image URL into a canvas and hand it to ChatGPT's file input with a `DataTransfer`. The browser runs on the laptop, so Canva's media hosts work there even though the container cannot reach them. A picture Astra already made in the same chat needs no upload: refer to it in words.
+- If Return does not send the message, click the send arrow.
 - "Policy check temporarily unavailable" means retry.
 - Never read or mention the titles of André's other ChatGPT chats.
 
