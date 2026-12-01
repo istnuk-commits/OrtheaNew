@@ -20,7 +20,9 @@ The `astra_*` textures stay as the plain version: a few materials still use them
 
 ## The serpent on the rune stone
 
-`src/knotwork_a.png` is a different kind of painting: a height map of a carved serpent band (white is the serpent, black the ground between its coils), three times as tall as it is wide. `runes()` in `texgen.py` turns it into the stone's carving: a broad groove round the serpent's body, the ground cut back a little, and the dots along the body drilled deep. The band on the stone carries two serpents, the lower one mirrored. Blender cuts the carving into the stone with `runes_mask.png`; Unity draws it with `runes_detail_albedo.png` and `runes_detail_normal.png`.
+The carving is no longer painted: `runes()` in `texgen.py` draws it. It is one serpent whose body runs down the band, round a loop at the bottom, back up and round a loop at the top, so its two halves twist round each other in five crossings, over and under in turn, as on the reference's stone. Its body has a groove along each edge and a row of drilled dots down its middle, and where one half passes over the other, its grooves and dots run on across the one beneath. Blender cuts the carving into the stone with `runes_mask.png`; Unity draws it with `runes_detail_albedo.png` and `runes_detail_normal.png`.
+
+`src/knotwork_a.png`, a height map of a carved serpent band painted by Astra, was the first carving: two separate knots with a gap between them, which the judges asked to replace with one continuous serpent. Nothing reads it now; it is kept for reference.
 
 The paintings in `src/` were put together from four screen captures each (three for the serpent band). A few pixels are missing where the captures meet (the middle column and row), which `tileset.py` keeps away from the tile borders.
 

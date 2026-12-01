@@ -19,6 +19,7 @@ Shader "Orthea/TileVariants"
         _BumpScale ("Normal strength", Float) = 1
         _Glossiness ("Smoothness", Range(0, 1)) = 0.2
         _Metallic ("Metallic", Range(0, 1)) = 0
+        _AmbientShare ("Share of the ambient light", Range(0, 1)) = 1
         // x, y: columns and rows of versions on the sheet. z: tile cells per UV unit. w: seed (a whole number)
         _Sheet ("Columns, rows, cells per UV unit, seed", Vector) = (4, 2, 2, 0)
     }
@@ -37,6 +38,7 @@ Shader "Orthea/TileVariants"
         float _BumpScale;
         half _Glossiness;
         half _Metallic;
+        half _AmbientShare;
         float4 _Sheet;
 
         struct Input
@@ -90,6 +92,7 @@ Shader "Orthea/TileVariants"
             o.Normal = normal;
             o.Metallic = _Metallic;
             o.Smoothness = _Glossiness;
+            o.Occlusion = _AmbientShare;
             o.Alpha = 1.0;
         }
         ENDCG

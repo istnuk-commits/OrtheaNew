@@ -1,0 +1,433 @@
+{
+ "about": "Named cameras for Hearthfield Ford. Blender coordinates: x east, y north, z up (Unity = x, z, y). A z given as 'gN' is N metres above what one stands on at that point: the ground, or the top of a stone, a rock, the bridge's deck or a step (anything in the Terrain, Props or Village collections but the water, the foam, the ice shards, the dry grass and the hanging lantern), found by a ray cast down from 2 m above the ground or the water, so never a roof; beyond the terrain's edge it is z 0 (views_common.stand_height, which build_scene.py and the view tools share). kind 'free' is a fixed camera; 'game' is the game's follow camera (close: 4 m behind, 1.6 m up; far: 9 m behind, 3.5 m up; it looks at the player's head at 1.5 m; 17.5 mm on a 36 mm sensor is a 60 degree vertical field of view), and 'player' gives the wanderer's feet and heading in degrees clockwise from north; 'plan' is a top-down orthographic view (center, ortho width in metres). A free view gives either a 'look' point or yaw (degrees right of north) and pitch (degrees, negative is down).",
+ "main": "village_approach",
+ "regression": "hero",
+ "sets": {
+  "main": [
+   "village_approach"
+  ],
+  "candidates": [
+   "village_approach",
+   "ford_frontier",
+   "establishing_road"
+  ],
+  "probes_core": [
+   "plan_zone",
+   "plan_core",
+   "close_ford",
+   "close_village",
+   "far_south",
+   "far_east",
+   "high_sw",
+   "high_ne"
+  ],
+  "probes_full": [
+   "plan_zone",
+   "plan_core",
+   "close_ford",
+   "close_village",
+   "close_lane",
+   "far_south",
+   "far_east",
+   "lake_west",
+   "high_sw",
+   "high_ne",
+   "gate_in",
+   "gate_out",
+   "edge_west",
+   "edge_north",
+   "forest_south",
+   "lake_south",
+   "wanderer_front",
+   "wanderer_side"
+  ]
+ },
+ "views": {
+  "hero": {
+   "kind": "free",
+   "eye": [
+    0.7,
+    -4.3,
+    2.7656591024994857
+   ],
+   "yaw": 6.0,
+   "pitch": -9.6,
+   "lens": 24.0,
+   "note": "the old hero shot (dream-loop rounds 1-50); kept as a regression view. Its eye is pinned 2.5 m over the ground as build_scene.py's ground_height has it there (as the placement frame PLACE_* stands), so the regression camera, and the scene camera exported to Unity, never move"
+  },
+  "village_approach": {
+   "kind": "free",
+   "eye": [
+    12.2,
+    21.0,
+    "g3.5"
+   ],
+   "look": [
+    17.5,
+    50.0,
+    "g2.0"
+   ],
+   "lens": 24.0,
+   "player": [
+    13.9,
+    29.8,
+    10.9
+   ],
+   "note": "main view: stepping off the ford onto the village bank, at the far game camera's height, looking up the lane to the Hall; the player 9 m ahead (spot to be settled on the path)"
+  },
+  "ford_frontier": {
+   "kind": "free",
+   "eye": [
+    15.4,
+    12.0,
+    "g6.2"
+   ],
+   "look": [
+    -6.0,
+    -8.0,
+    "g1.0"
+   ],
+   "lens": 24.0,
+   "note": "candidate: from the watch-tower platform back south-west across the ford"
+  },
+  "establishing_road": {
+   "kind": "free",
+   "eye": [
+    -6.0,
+    -16.0,
+    "g14"
+   ],
+   "look": [
+    4.0,
+    34.0,
+    "g4"
+   ],
+   "lens": 24.0,
+   "note": "candidate: from the road out of the southern forest, over the whole valley"
+  },
+  "plan_zone": {
+   "kind": "plan",
+   "center": [
+    25.0,
+    18.0
+   ],
+   "ortho": 360.0,
+   "note": "the whole zone square, x -74..126, y -82..118"
+  },
+  "plan_core": {
+   "kind": "plan",
+   "center": [
+    14.0,
+    26.0
+   ],
+   "ortho": 135.0,
+   "note": "ford, village and pool at path scale"
+  },
+  "close_ford": {
+   "kind": "game",
+   "preset": "close",
+   "eye": [
+    1.54,
+    7.9,
+    1.8
+   ],
+   "look": [
+    5.0,
+    9.9,
+    1.7
+   ],
+   "lens": 17.5,
+   "player": [
+    5.0,
+    9.9,
+    60.0
+   ],
+   "note": "the player on the last stone heading for the crib and the deck"
+  },
+  "close_village": {
+   "kind": "game",
+   "preset": "close",
+   "eye": [
+    15.31,
+    14.56,
+    "g1.6"
+   ],
+   "look": [
+    16.0,
+    18.5,
+    "g1.5"
+   ],
+   "lens": 17.5,
+   "player": [
+    16.0,
+    18.5,
+    10.0
+   ],
+   "note": "up path P3 from the spit into the village"
+  },
+  "close_lane": {
+   "kind": "game",
+   "preset": "close",
+   "eye": [
+    18.67,
+    40.17,
+    "g1.6"
+   ],
+   "look": [
+    21.5,
+    43.0,
+    "g1.5"
+   ],
+   "lens": 17.5,
+   "player": [
+    21.5,
+    43.0,
+    45.0
+   ],
+   "note": "the lane between the Hall and the LongHouse, toward the back yard"
+  },
+  "far_south": {
+   "kind": "game",
+   "preset": "far",
+   "eye": [
+    -0.67,
+    1.69,
+    "g3.5"
+   ],
+   "look": [
+    -3.0,
+    -7.0,
+    "g1.5"
+   ],
+   "lens": 17.5,
+   "player": [
+    -3.0,
+    -7.0,
+    195.0
+   ],
+   "note": "down the road toward the forest mouth and the gate"
+  },
+  "far_east": {
+   "kind": "game",
+   "preset": "far",
+   "eye": [
+    22.63,
+    17.16,
+    "g3.5"
+   ],
+   "look": [
+    30.0,
+    12.0,
+    "g1.5"
+   ],
+   "lens": 17.5,
+   "player": [
+    30.0,
+    12.0,
+    125.0
+   ],
+   "note": "across the green to the smithy site and the river downstream"
+  },
+  "lake_west": {
+   "kind": "free",
+   "eye": [
+    -8.0,
+    47.0,
+    11.0
+   ],
+   "look": [
+    -80.0,
+    47.0,
+    3.0
+   ],
+   "lens": 24.0,
+   "note": "raised view west over the lake: its closed end, the south bank and the west ridge"
+  },
+  "high_sw": {
+   "kind": "free",
+   "eye": [
+    -55.0,
+    -45.0,
+    "g40"
+   ],
+   "look": [
+    10.0,
+    30.0,
+    "g10"
+   ],
+   "lens": 24.0,
+   "note": "high oblique from beyond the south-west boundary over the whole bowl"
+  },
+  "high_ne": {
+   "kind": "free",
+   "eye": [
+    60.0,
+    90.0,
+    "g30"
+   ],
+   "look": [
+    5.0,
+    8.0,
+    "g12"
+   ],
+   "lens": 24.0,
+   "note": "high oblique from the north-east slope back toward the ford"
+  },
+  "gate_in": {
+   "kind": "game",
+   "preset": "far",
+   "eye": [
+    -27.56,
+    -78.86,
+    "g3.5"
+   ],
+   "look": [
+    -26.0,
+    -70.0,
+    "g1.5"
+   ],
+   "lens": 17.5,
+   "player": [
+    -26.0,
+    -70.0,
+    10.0
+   ],
+   "note": "arriving from Oldroot Edge: just inside the gate, looking up the road"
+  },
+  "gate_out": {
+   "kind": "game",
+   "preset": "far",
+   "eye": [
+    -22.44,
+    -51.14,
+    "g3.5"
+   ],
+   "look": [
+    -24.0,
+    -60.0,
+    "g1.5"
+   ],
+   "lens": 17.5,
+   "player": [
+    -24.0,
+    -60.0,
+    190.0
+   ],
+   "note": "leaving: on the road, looking out through the gate"
+  },
+  "edge_west": {
+   "kind": "game",
+   "preset": "far",
+   "eye": [
+    -64.69,
+    17.67,
+    "g3.5"
+   ],
+   "look": [
+    -56.0,
+    20.0,
+    "g1.5"
+   ],
+   "lens": 17.5,
+   "player": [
+    -56.0,
+    20.0,
+    75.0
+   ],
+   "note": "the player at the west boundary facing in, the camera 9 m outside it"
+  },
+  "edge_north": {
+   "kind": "game",
+   "preset": "far",
+   "eye": [
+    5.0,
+    55.0,
+    "g3.5"
+   ],
+   "look": [
+    5.0,
+    64.0,
+    "g1.5"
+   ],
+   "lens": 17.5,
+   "player": [
+    5.0,
+    64.0,
+    0.0
+   ],
+   "note": "the player facing the north ridge from the village's back"
+  },
+  "forest_south": {
+   "kind": "game",
+   "preset": "close",
+   "eye": [
+    -32.43,
+    -6.94,
+    "g1.6"
+   ],
+   "look": [
+    -35.0,
+    -10.0,
+    "g1.5"
+   ],
+   "lens": 17.5,
+   "player": [
+    -35.0,
+    -10.0,
+    220.0
+   ],
+   "note": "inside the south-west forest belt at walking height"
+  },
+  "lake_south": {
+   "kind": "game",
+   "preset": "far",
+   "eye": [
+    -25.5,
+    18.21,
+    "g3.5"
+   ],
+   "look": [
+    -30.0,
+    26.0,
+    "g1.5"
+   ],
+   "lens": 17.5,
+   "player": [
+    -30.0,
+    26.0,
+    330.0
+   ],
+   "note": "on the lake's south shore looking north-west over the water"
+  },
+  "wanderer_front": {
+   "kind": "free",
+   "eye": [
+    0.0,
+    3.0,
+    1.75
+   ],
+   "look": [
+    0.03,
+    0.62,
+    1.25
+   ],
+   "lens": 24.0,
+   "note": "the avatar from the front, head to boots: at its own place by the rune stone (2.4 m away) its soles stand at z 0.24, so a 24 mm lens looking at 1 m over them frames the whole figure"
+  },
+  "wanderer_side": {
+   "kind": "free",
+   "eye": [
+    2.4,
+    0.9,
+    1.4
+   ],
+   "look": [
+    0.03,
+    0.62,
+    1.2
+   ],
+   "lens": 24.0,
+   "note": "the avatar from its right side, head to boots (as wanderer_front)"
+  }
+ }
+}

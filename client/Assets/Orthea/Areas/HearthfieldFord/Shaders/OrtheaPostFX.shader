@@ -1,4 +1,5 @@
-// Bloom, exposure, white balance, ACES tonemapping and vignette for the Hearthfield Ford showcase.
+// Bloom, exposure and white level for the Hearthfield Ford showcase: the same grade as the Blender render
+// ("Standard" view, an exposure and a white level; see art/hearthfield-ford/grade.py), plus an optional look.
 // Driven by Scripts/OrtheaPostFX.cs on the camera (built-in render pipeline, OnRenderImage).
 Shader "Hidden/Orthea/PostFX"
 {
@@ -37,12 +38,6 @@ Shader "Hidden/Orthea/PostFX"
         return s * 0.25;
     }
 
-    // Narkowicz's ACES filmic curve
-    half3 ACES (half3 x)
-    {
-        return saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14));
-    }
-
     half4 FragPrefilter (v2f i) : SV_Target
     {
         half3 c = Box4(i.uv, 1) * _Exposure;
@@ -60,8 +55,10 @@ Shader "Hidden/Orthea/PostFX"
     {
         half3 c = tex2D(_MainTex, i.uv).rgb * _Exposure;
         c += tex2D(_BloomTex, i.uv).rgb * _BloomIntensity;
-        c *= _WhiteBalance;
-        c = ACES(c);
+        // Scale to the white level and clip, as Blender's "Standard" view does. No film curve: the scene's
+        // lights were balanced against exactly this, and a film curve darkens the dusk's shadows and
+        // washes out the lamp-lit snow.
+        c = saturate(c * _WhiteBalance);
         half l = dot(c, half3(0.2126, 0.7152, 0.0722));
         c = lerp(l.xxx, c, _Saturation);
         c = c + _Lift * (1 - c);

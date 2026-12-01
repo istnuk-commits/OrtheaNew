@@ -27,6 +27,10 @@ namespace Orthea.Areas.Editor
         // Unnamed user layers for the things that some lamp leaves alone or lights alone (the wanderer, the
         // lantern's own iron): Unity sorts what a light reaches by layer. Layer 9 is CrestRiver's.
         private static readonly int[] LinkLayers = { 8, 10, 11, 12 };
+        // The sky as the camera sees it, and the dimmer sky and the things that only mirrors see (the
+        // reflection probe's view). Two more unnamed user layers.
+        internal const int SkyLayer = 13;
+        internal const int MirrorLayer = 14;
         private const string MaterialsDir = Root + "/Materials";
         private const string TexturesDir = Root + "/Textures";
         private const string MeshesDir = Root + "/Meshes";
@@ -37,7 +41,9 @@ namespace Orthea.Areas.Editor
         // the stamp this Unity session has already asked about, so the question comes once
         private const string AskedKey = "Orthea.HearthfieldFord.AskedAbout";
         // raise this when a change to the builder itself should rebuild scenes that were built before it
-        private const string BuilderVersion = "4";
+        private const string BuilderVersion = "13";
+        // alpha materials that are blended rather than cut out: their pictures are partly see-through all over
+        private static readonly HashSet<string> SoftAlpha = new HashSet<string> { "StoneFrost" };
         private const string TileShaderName = "Orthea/TileVariants";
         internal const string TileShaderPath = Root + "/Shaders/TileVariants.shader";
 
@@ -205,6 +211,11 @@ namespace Orthea.Areas.Editor
         {
             // physically based lighting needs linear colour space
             if (PlayerSettings.colorSpace != ColorSpace.Linear) PlayerSettings.colorSpace = ColorSpace.Linear;
+            // The lamps' strengths in the layout are linear, as Blender counts them. A new project reads a
+            // lamp's colour times its strength as a gamma value instead: the lantern's 346 then came out
+            // about a thousand times too bright and whited out a third of the picture, and the moon came out
+            // seven times too weak.
+            GraphicsSettings.lightsUseLinearIntensity = true;
             QualitySettings.shadows = ShadowQuality.All;
             QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
             QualitySettings.shadowDistance = 90f;
@@ -249,11 +260,15 @@ namespace Orthea.Areas.Editor
                 {
                     // a sheet of tile versions can be 4096 on its long side (16 log courses of 256 x 1024),
                     // and the rune stone's carving is a band six times as tall as it is wide
-                    var tall = name.StartsWith("tiles_") || name.StartsWith("runes_");
+                    // and the mountain is one picture of the whole wall, 4096 wide so its trees keep their strokes
+                    var tall = name.StartsWith("tiles_") || name.StartsWith("runes_") || name.StartsWith("mountain_");
                     Set(ti.maxTextureSize, tall ? 4096 : 2048, v => ti.maxTextureSize = v);
                     // the carving and the cookies are single pictures: nothing of them may show beyond their border
                     var clamp = name == "puff" || name.StartsWith("runes_") || isCookie;
-                    Set(ti.wrapMode, clamp ? TextureWrapMode.Clamp : TextureWrapMode.Repeat, v => ti.wrapMode = v);
+                    // the mountain and the roof slopes are laid on once from foot to top, and repeat only across
+                    var once = name.StartsWith("mountain_") || name.StartsWith("roofslope_");
+                    Set(ti.wrapModeU, clamp ? TextureWrapMode.Clamp : TextureWrapMode.Repeat, v => ti.wrapModeU = v);
+                    Set(ti.wrapModeV, clamp || once ? TextureWrapMode.Clamp : TextureWrapMode.Repeat, v => ti.wrapModeV = v);
                 }
                 if (isCookie)
                 {
@@ -318,6 +333,82 @@ namespace Orthea.Areas.Editor
                 Mathf.LinearToGammaSpace(linear.b), linear.a);
         }
 
+        /// <summary>
+        /// The noise that breaks up the haze, as the exporter sampled it from the Blender scene (one byte per
+        /// sample, x running fastest, then height, then depth), as a 3D texture asset. Null if it is missing.
+        /// </summary>
+        /// <summary>A black texture: as an occlusion map it lets the strength alone set the occlusion.</summary>
+        private static Texture2D NoAmbient()
+        {
+            var path = $"{TexturesDir}/NoAmbient.asset";
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (texture != null) return texture;
+            texture = new Texture2D(4, 4, TextureFormat.RGBA32, false) { name = "NoAmbient" };
+            texture.SetPixelData(new byte[4 * 4 * 4], 0);
+            texture.Apply(false, false);
+            AssetDatabase.CreateAsset(texture, path);
+            return texture;
+        }
+
+        private static Texture3D HazeNoise(JToken noise)
+        {
+            if (noise == null) return null;
+            var size = (JArray)noise["size"];
+            int nx = (int)size[0], ny = (int)size[1], nz = (int)size[2];
+            var source = $"{TexturesDir}/{(string)noise["file"]}";
+            if (!File.Exists(source))
+            {
+                Debug.LogWarning("Hearthfield Ford: the haze noise " + source + " is missing, so the haze is even.");
+                return null;
+            }
+            var bytes = File.ReadAllBytes(source);
+            if (bytes.Length != nx * ny * nz)
+            {
+                Debug.LogWarning($"Hearthfield Ford: the haze noise has {bytes.Length} samples, not {nx}x{ny}x{nz}.");
+                return null;
+            }
+            var texture = new Texture3D(nx, ny, nz, TextureFormat.R8, false)
+            {
+                name = "HazeNoise", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
+            };
+            texture.SetPixelData(bytes, 0);
+            texture.Apply(false, false);
+            var path = $"{TexturesDir}/HazeNoise.asset";
+            AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(texture, path);
+            return texture;
+        }
+
+        /// <summary>
+        /// The light the haze scatters besides the ambient: the moon's, and the glow of the lamps that stand in
+        /// the open (a point lamp's power times the share of its light that gets out into the air, times the
+        /// layout's lamp_glow, over 16 pi squared: what the haze's glow integral needs).
+        /// </summary>
+        private static void HazeLights(OrtheaHaze haze, JArray lights, float lampGlow)
+        {
+            var positions = new List<Vector4>();
+            var colors = new List<Vector4>();
+            foreach (var l in lights)
+            {
+                if ((string)l["kind"] == "directional" && (string)l["name"] == "Moonlight")
+                {
+                    // Unity's light strength leaves out the 1/pi of the diffuse term; the haze wants irradiance
+                    var e = Linear(l["color"]) * (float)l["intensity"] * Mathf.PI;
+                    haze.moonLight = new Vector3(e.r, e.g, e.b);
+                    haze.moonDirection = V3(l["dir"]).normalized;
+                    continue;
+                }
+                var power = (float?)l["power"] ?? 0f;
+                var open = (float?)l["open"] ?? 0f;
+                if (power <= 0f || open <= 0f || lampGlow <= 0f || positions.Count == OrtheaHaze.MaxLamps) continue;
+                var c = Linear(l["color"]) * (power * open * lampGlow / (16f * Mathf.PI * Mathf.PI));
+                positions.Add(V3(l["pos"]));
+                colors.Add(new Vector4(c.r, c.g, c.b, 0f));
+            }
+            haze.lampPositions = positions.ToArray();
+            haze.lampColors = colors.ToArray();
+        }
+
         private static Material LoadOrCreate(string path, Shader shader)
         {
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -379,8 +470,14 @@ namespace Orthea.Areas.Editor
                 mat.SetFloat("_BumpScale", (float?)spec["normal_strength"] ?? 1f);
                 mat.SetFloat("_Metallic", (float?)spec["metal"] ?? 0f);
                 mat.SetFloat("_Glossiness", 1f - ((float?)spec["rough"] ?? 0.8f));
+                // The Blender scene's ambient light reaches far less into a tree, under the eaves or into the
+                // folds of a cloak than onto open snow, and Unity's ambient does not know that. Each material
+                // takes the share of Unity's ambient that it gets in the Blender render (measured by
+                // export_unity.py) as its occlusion, which Unity applies to the ambient and the reflections.
+                var ambientShare = Mathf.Clamp((float?)spec["ambient_share"] ?? 1f, 0.05f, 1f);
                 if (mixesTiles)
                 {
+                    mat.SetFloat("_AmbientShare", ambientShare);
                     // the shader picks a version per tile cell; it has none of the Standard shader's other settings
                     mat.SetVector("_Sheet", new Vector4((float)sheet["cols"], (float)sheet["rows"],
                         (float)sheet["cells"], (float)sheet["seed"]));
@@ -401,6 +498,10 @@ namespace Orthea.Areas.Editor
                 }
                 if (normal != null) mat.EnableKeyword("_NORMALMAP");
                 mat.SetFloat("_GlossMapScale", 1f);
+                // the Standard shader's occlusion is its map's green, drawn towards 1 by 1 - strength: with a
+                // black map, the occlusion is the strength's complement
+                mat.SetTexture("_OcclusionMap", ambientShare < 1f ? NoAmbient() : null);
+                mat.SetFloat("_OcclusionStrength", 1f - ambientShare);
 
                 // The rune stone's carving: a darkening and a relief drawn over the granite. They are laid out
                 // on the mesh's second UV set, the band on the stone's dressed face.
@@ -417,19 +518,37 @@ namespace Orthea.Areas.Editor
                 var emission = spec["emission"];
                 if (emissionStrength > 0f && emission != null && emission.HasValues)
                 {
-                    // same radiance as in the Blender render; the camera applies the same exposure
-                    var e = Linear(emission) * emissionStrength;
+                    // same radiance as in the Blender render; the camera applies the same exposure. In Blender
+                    // a material with a picture that is not cut out glows in the picture times its tint (the
+                    // window panes and their bars, the stone of the lantern pillar), so it does here too
+                    var pictured = albedo != null && !cutout;
+                    var e = (pictured ? tint : Linear(emission)) * emissionStrength;
+                    mat.SetTexture("_EmissionMap", pictured ? albedo : null);
                     mat.SetColor("_EmissionColor", ToGamma(e));
                     mat.EnableKeyword("_EMISSION");
                     mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
                 }
                 else
                 {
+                    mat.SetTexture("_EmissionMap", null);
                     mat.SetColor("_EmissionColor", Color.black);
                     mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
                 }
 
-                if (cutout)
+                if (cutout && SoftAlpha.Contains(name))
+                {
+                    // a thin skin whose picture is see-through in part (the rime on the ford's stones, a thin
+                    // veil everywhere and thicker patches): blended over what lies under it, as in Blender
+                    mat.SetFloat("_Mode", 2);
+                    mat.SetOverrideTag("RenderType", "Transparent");
+                    mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+                    mat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+                    mat.SetInt("_ZWrite", 0);
+                    mat.EnableKeyword("_ALPHABLEND_ON");
+                    mat.renderQueue = (int)RenderQueue.Transparent;
+                    mat.SetColor("_Color", ToGamma(tint));
+                }
+                else if (cutout)
                 {
                     // spruce needle cards: alpha cutout
                     mat.SetFloat("_Mode", 1);
@@ -483,6 +602,17 @@ namespace Orthea.Areas.Editor
             // the Blender camera sees the sky at its world strength, then the scene exposure
             sky.SetFloat("_Intensity", (float?)layout["sky_strength"] ?? 1f);
             result["SkyDome"] = sky;
+            // in the Blender world, whatever mirrors the sky sees it at a fraction of its strength: the
+            // reference's water is darker than its sky
+            var mirrorSky = LoadOrCreate($"{MaterialsDir}/SkyDomeMirror.mat", Shader.Find("Orthea/SkyDome"));
+            mirrorSky.SetTexture("_MainTex", Tex("sky_pano.png"));
+            mirrorSky.SetFloat("_Intensity", ((float?)layout["sky_strength"] ?? 1f) * ((float?)layout["water_sky"] ?? 1f));
+            // drawn just before the camera's dome, so that where a view shows both (the Scene view), the
+            // camera's dome covers it
+            mirrorSky.renderQueue = sky.shader.renderQueue - 1;
+            EditorUtility.SetDirty(sky);
+            EditorUtility.SetDirty(mirrorSky);
+            result["SkyDomeMirror"] = mirrorSky;
 
             var puff = Shader.Find("Orthea/SoftParticle");
             result["SnowParticle"] = ParticleMaterial("SnowParticle", puff, new Color(0.92f, 0.94f, 1f, 0.9f), 0.2f);
@@ -530,23 +660,47 @@ namespace Orthea.Areas.Editor
             }
 
             // Blender's light linking: a lamp can leave some things alone, or light one thing and nothing else.
-            // Each thing a lamp names gets a layer of its own, and the lamps' culling masks do the rest.
+            // The things lamps name go on layers of their own, and the lamps' culling masks do the rest.
+            //
+            // Under deferred shading Unity can keep lamps off at most four layers in all: it marks them in four
+            // stencil bits. So a lamp that lights one thing alone does not leave out the 31 other layers. It
+            // leaves out only the ones in use: the Default layer, where everything else is, and the other
+            // linked things. Default then counts as one of the four.
+            //
+            // That leaves three layers, so the export sorts the things lamps name into groups that can share one:
+            // no lamp that reaches one of them would light them differently (export_unity.py, link_groups). Each
+            // group gets a layer. An older layout without groups gives each thing a layer of its own.
+            var lampsForOneThing = ((JArray)layout["lights"]).Any(l => (l["only"] as JArray)?.Count > 0);
+            var linkLayersFree = lampsForOneThing ? LinkLayers.Length - 1 : LinkLayers.Length;
+            var sharing = new List<List<string>>();
+            if (layout["link_groups"] is JArray linkGroups)
+                sharing.AddRange(linkGroups.Select(g => g.Select(n => (string)n).ToList()));
+            else
+                foreach (var l in (JArray)layout["lights"])
+                foreach (var key in new[] { "only", "skip" })
+                foreach (var n in l[key] as JArray ?? new JArray())
+                    if (!sharing.Any(g => g.Contains((string)n))) sharing.Add(new List<string> { (string)n });
             var linkLayer = new Dictionary<string, int>();
-            foreach (var l in (JArray)layout["lights"])
-            foreach (var key in new[] { "only", "skip" })
-            foreach (var n in l[key] as JArray ?? new JArray())
+            for (var g = 0; g < sharing.Count; g++)
+            foreach (var linked in sharing[g])
             {
-                var linked = (string)n;
-                if (linkLayer.ContainsKey(linked)) continue;
-                if (linkLayer.Count < LinkLayers.Length) linkLayer[linked] = LinkLayers[linkLayer.Count];
-                else Debug.LogWarning("Hearthfield Ford: no layer left for " + linked + ", so every lamp lights it.");
+                if (g < linkLayersFree) linkLayer[linked] = LinkLayers[g];
+                else Debug.LogWarning("Hearthfield Ford: no layer left for " + linked + ", so lamps cannot leave it out.");
             }
+            var linkedLayers = linkLayer.Values.Aggregate(0, (mask, layer) => mask | 1 << layer);
             int LinkMask(JToken names)
             {
                 var mask = 0;
                 foreach (var n in names as JArray ?? new JArray())
                     if (linkLayer.TryGetValue((string)n, out var layer)) mask |= 1 << layer;
                 return mask;
+            }
+            int LampMask(JToken lamp)
+            {
+                var only = LinkMask(lamp["only"]);
+                var skip = LinkMask(lamp["skip"]);
+                if (only != 0) skip |= (1 | linkedLayers) & ~only;
+                return ~skip;
             }
 
             GameObject wanderer = null;
@@ -580,6 +734,13 @@ namespace Orthea.Areas.Editor
                 if (meshName == "Moon") mr.shadowCastingMode = ShadowCastingMode.Off;
                 if ((bool?)o["collider"] == true) go.AddComponent<MeshCollider>().sharedMesh = mesh;
                 if (linkLayer.TryGetValue(go.name, out var linkedLayer)) go.layer = linkedLayer;
+                if (group == "Mirrors")
+                {
+                    // seen only in reflections, as in the Blender scene
+                    go.layer = MirrorLayer;
+                    mr.shadowCastingMode = ShadowCastingMode.Off;
+                    mr.receiveShadows = false;
+                }
                 if (group == "Character")
                 {
                     wanderer = go;
@@ -636,7 +797,33 @@ namespace Orthea.Areas.Editor
             {
                 // Blender's threshold is before exposure; ours is after it
                 post.bloomThreshold = (float)bloom["threshold"] * Mathf.Pow(2f, post.exposure);
-                post.bloomIntensity = (float)bloom["strength"] * 1.5f;
+                post.bloomIntensity = (float)bloom["strength"];
+            }
+            // Under deferred shading Unity's fog leaves everything solid untouched: the scene's haze is laid
+            // over the solid things by this, with the Blender haze volume's own numbers.
+            var fog = layout["fog"];
+            var haze = camGo.AddComponent<OrtheaHaze>();
+            haze.shader = Shader.Find("Hidden/Orthea/Haze");
+            haze.color = V3(fog["color"]);
+            haze.density = V3(fog["density"]);
+            haze.foot = (float)fog["foot"];
+            haze.top = (float)fog["top"];
+            haze.boxMin = V3(fog["box_min"]);
+            haze.boxMax = V3(fog["box_max"]);
+            // the haze's own noise, its forward throw of the moonlight and the glow of the lamps in it
+            haze.scatter = fog["scatter"] != null ? V3(fog["scatter"]) : haze.density * 2f;
+            haze.noise = HazeNoise(fog["noise"]);
+            haze.anisotropy = (float?)fog["anisotropy"] ?? 0f;
+            HazeLights(haze, (JArray)layout["lights"], (float?)fog["lamp_glow"] ?? 0f);
+            // it thins across the hero view: thick over the pool, thin in front of the forest behind the village
+            var thin = fog["thin"];
+            haze.thins = thin != null;
+            if (thin != null)
+            {
+                haze.thinEye = V3(thin["eye"]);
+                haze.thinForward = V3(thin["forward"]);
+                haze.thinRight = V3(thin["right"]);
+                haze.thinning = new Vector3((float)thin["start"], (float)thin["end"], (float)thin["rest"]);
             }
             showcase.viewCamera = cam;
 
@@ -660,6 +847,19 @@ namespace Orthea.Areas.Editor
             skyRenderer.lightProbeUsage = LightProbeUsage.Off;
             skyRenderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
             showcase.skyDome = sky.transform;
+            // the camera sees this dome; the reflection probe sees a dimmer one in the same place, and so do
+            // the water and everything else that mirrors the sky
+            sky.layer = SkyLayer;
+            var mirrorSky = new GameObject("SkyDome (mirrored)") { layer = MirrorLayer };
+            mirrorSky.transform.SetParent(sky.transform, false);
+            mirrorSky.AddComponent<MeshFilter>().sharedMesh = sky.GetComponent<MeshFilter>().sharedMesh;
+            var mirrorRenderer = mirrorSky.AddComponent<MeshRenderer>();
+            mirrorRenderer.sharedMaterial = materials["SkyDomeMirror"];
+            mirrorRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            mirrorRenderer.receiveShadows = false;
+            mirrorRenderer.lightProbeUsage = LightProbeUsage.Off;
+            mirrorRenderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            cam.cullingMask &= ~(1 << MirrorLayer);
 
             // ---- lights
             var lightsGroup = Group("Lights");
@@ -667,13 +867,19 @@ namespace Orthea.Areas.Editor
             var lanternFollowers = new List<Light>();
             foreach (var l in (JArray)layout["lights"])
             {
+                // a lamp that lights only some things, none of which got a layer, would light everything in
+                // its beam: it is left out instead (it is a warm touch on a few props in the Blender scene)
+                if ((l["only"] as JArray)?.Count > 0 && LinkMask(l["only"]) == 0)
+                {
+                    Debug.LogWarning("Hearthfield Ford: no layer for what " + (string)l["name"] + " lights, so it is left out.");
+                    continue;
+                }
                 var go = new GameObject((string)l["name"]);
                 go.transform.SetParent(lightsGroup, false);
                 var light = go.AddComponent<Light>();
                 light.color = Linear(l["color"]).gamma;
                 light.intensity = (float)l["intensity"];
-                var only = LinkMask(l["only"]);
-                light.cullingMask = (only != 0 ? only : ~0) & ~LinkMask(l["skip"]);
+                light.cullingMask = LampMask(l);
                 if ((string)l["kind"] == "directional")
                 {
                     light.type = LightType.Directional;
@@ -727,11 +933,12 @@ namespace Orthea.Areas.Editor
             RenderSettings.skybox = null;
             RenderSettings.sun = GameObject.Find("Moonlight")?.GetComponent<Light>();
             CrestRiver.Build(root.transform, riverWater, cam, RenderSettings.sun, layout);
-            var fog = layout["fog"];
+            // Unity's own fog is for what the haze pass does not reach: the water, the mist and the snowfall.
+            // It has one thickness for all colours and all heights: the haze's near the ground.
             RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogMode = FogMode.Exponential;
             RenderSettings.fogColor = ToGamma(Linear(fog["color"]));
-            RenderSettings.fogDensity = (float)fog["density"];
+            RenderSettings.fogDensity = (haze.density.x + haze.density.y + haze.density.z) / 3f;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
 
             var probeGo = new GameObject("Reflection Probe");
@@ -747,6 +954,8 @@ namespace Orthea.Areas.Editor
             probe.boxProjection = false;
             probe.farClipPlane = 1400f;
             probe.importance = 1;
+            // the probe sees the dimmer sky, and never Crest's clip mesh
+            probe.cullingMask &= ~(1 << SkyLayer | 1 << CrestRiver.CrestInputLayer);
 
             // ---- particles
             var fx = Group("Effects");
@@ -837,18 +1046,23 @@ namespace Orthea.Areas.Editor
         /// </summary>
         private static void Mist(Transform parent, string name, Material material, Vector3 center, Vector3 size, float strength)
         {
-            var ps = NewSystem(parent, name, material, center);
+            // The mist lies low over the water: the Blender volume is thickest at its foot and gone at its
+            // top, size.y above. So the puffs are wide and low and stay level, and they start in the lower
+            // part of the box. Round puffs as wide as these stood five metres tall and hid the far bank.
+            var ps = NewSystem(parent, name, material, center + Vector3.down * (size.y * 0.2f));
             var main = ps.main;
             main.startLifetime = 18f;
             main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(5f, 11f);
-            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startSize3D = true;
+            main.startSizeX = new ParticleSystem.MinMaxCurve(5f, 11f);
+            main.startSizeY = new ParticleSystem.MinMaxCurve(size.y * 0.55f, size.y * 0.85f);
+            main.startSizeZ = 1f;
             main.maxParticles = 600;
             var emission = ps.emission;
             emission.rateOverTime = 22f * strength * (size.x * size.z) / (58f * 22f);
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(size.x, size.y * 0.6f, size.z);
+            shape.scale = new Vector3(size.x, size.y * 0.3f, size.z);
             var vel = ps.velocityOverLifetime;
             vel.enabled = true;
             vel.space = ParticleSystemSimulationSpace.World;
