@@ -52,16 +52,23 @@ Numbers to keep in mind: viewpoint A took **50 dream-loop rounds** to go from 2.
 
 - Good for target pictures, textures and object pictures. Each image is costly, because it reaches the container only as screenshots.
 - **Get the prompt right the first time:** one subject, plain flat background, the whole object or figure at about 75% of the height with margins, square 1024 or 1254 px, no text, in the approved style. Each framing fix costs a whole new image.
-- Capture recipe: hide the overlay canvas before typing, send with Return, poll for the stop button, then draw the finished image into the canvas at 1:1 and take all six zoom tiles in **one** `browser_batch` call. Stitch with `stitch_k.py`. On André's laptop one zoom of the 800x534 region shows the 640x427 backing at 1.25x (viewport 640x428 CSS pixels, device pixel ratio 1.25). Measure the scale once before trusting a stitch.
-- To give Astra a picture from the container (a render to refine), upload it to Canva with the Canva tools (`www.canva.com` is allowed), then in the browser page load Canva's image URL into a canvas and hand it to ChatGPT's file input with a `DataTransfer`. The browser runs on the laptop, so Canva's media hosts work there even though the container cannot reach them. A picture Astra already made in the same chat needs no upload: refer to it in words.
-- If Return does not send the message, click the send arrow.
-- To preview a whole picture cheaply, draw it scaled into at most 640x427 canvas pixels and zoom at a scale below 1. One canvas pixel shows as 1.25 screen pixels, so a bigger preview silently cuts off the right and bottom fifth (this once caused a needless redraw).
+- Capture recipe: hide the overlay canvas before typing, send, poll for a *visible* stop button, then draw the finished image into the canvas at 1:1 and take all six zoom tiles in **one** `browser_batch` call. Stitch with `stitch_k.py`.
+- **Measure the capture scale at the start of every session**, because the browser pane's size changes. A zoom returns its region at the screenshot's own resolution ("not magnified"), so draw a numbered grid first, then give the overlay canvas the screenshot frame's size in canvas pixels; one canvas pixel is then one captured pixel. With the 800x600 frame of 1 December (pane 1024x768 CSS pixels at 1.25): six 800x600 tiles cover 1672x941 (x 0, 436, 872; y 0, 341) and six cover 1254x1254 (x 0, 454; y 0, 327, 654). Stitch with K = 1.0.
+- To give Astra a picture from the container (a render to refine), upload it to Canva with the Canva tools (`www.canva.com` is allowed), then in the browser page load Canva's image URL into a canvas and hand it to ChatGPT's file input with a `DataTransfer`. The browser runs on the laptop, so Canva's media hosts work there even though the container cannot reach them. Use the file input nearest the *visible* composer; the page holds several.
+- Pictures Astra made earlier need no upload, even for a new chat: they sit in the page as `blob:` images (alt text "Generated image"). Draw one into a canvas, keep the blob, open the new chat with the sidebar's **New chat** button (it keeps the page's script state, unlike loading a URL) and attach the blob.
+- **Start a new chat for a new look.** A long chat full of old pictures can pull new ones back towards them. Images were made in **Work** mode (model "GPT-6.2 Astra Light"); Chat mode offers a different model.
+- Send with the **Send** button found by `find` (it moves as the message grows). The page also keeps a hidden Stop button after a reply, so check that the stop button is visible before treating Astra as busy.
+- Type each prompt as one paragraph: a new line sends the message early.
+- To preview a whole picture cheaply, draw it scaled to fit inside the measured frame (800x450 for a wide picture) and zoom that region. Drawing a preview bigger than the frame silently cuts off its right and bottom edges (this once caused a needless redraw).
 - "Policy check temporarily unavailable" means retry.
 - Never read or mention the titles of André's other ChatGPT chats.
 
 ## 7. Canva
 
 - Canva can generate images, but the container cannot fetch the results: `media.canva.com` and `export-download.canva.com` are blocked by this environment's network settings. If André allows those two hosts, Canva becomes a far cheaper image route than screen captures from Astra.
+- **Moving pictures from the laptop:** `create-upload-url` gives a single-use link that expires after about 30 minutes. The laptop session sends one raw-bytes POST per file with Windows' `curl.exe` and gets back a `mediaId`. Then `create-design` ("a single full-bleed image... using the referenced image only", format "Presentation (16:9)"), `export-design` as PNG, and load the export URL in the browser.
+- `create-design` sometimes returns a blank white page. Check the export's pixels in the browser before using it, and run `create-design` again if it is blank (the second try worked).
+- Square "Instagram Post" designs failed to export twice ("Not allowed to access design"), while 16:9 presentations exported fine. `get-assets` shows a 200-pixel thumbnail of an upload, which is enough to check what it is.
 
 ## 8. Tripo (image to 3D, on André's laptop)
 
