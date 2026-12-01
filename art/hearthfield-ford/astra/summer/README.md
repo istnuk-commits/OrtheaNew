@@ -20,5 +20,8 @@ Sizes come from `art/hearthfield-ford/assets.md`. Tripo's models come out at an 
 | `barrel.png` | barrel | 0.9 tall, 0.6 across | 6,000 |
 | `wall_section.png` | dry-stone wall section, ends cut flat for joining | 2 long, 0.9 tall, 0.6 thick | 8,000 |
 | `fence_section.png` | post-and-rail fence section | 2 long, 1.1 tall | 6,000 |
+| `wanderer_tpose_front.png`, `_left.png`, `_back.png`, `_right.png` | the wanderer (player character) in a T-pose from four sides, for Tripo's multiview model and for rigging | 1.8 tall | 30,000 |
 
 Each picture was put together from six screen captures of a 1254 x 1254 original.
+
+The four T-pose views share one framing: each was scaled and shifted so the top of his hair is at y = 37 and his boot soles at y = 1200 (1,163 px from hair to soles), with his body axis in the same place. `left` shows his left side, so he faces the left edge of the picture; `right` shows his right side. The walking staff from the target picture is left out, so it can be a separate prop. The un-aligned originals are in the project's shared folder.
