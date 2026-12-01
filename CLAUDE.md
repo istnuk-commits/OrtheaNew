@@ -11,6 +11,7 @@ This file is for AI developers on this project. André owns the game, and the de
 - After changing `Orthea.Sim` or `Orthea.Protocol`, run `dotnet build` in `server/` and **commit the refreshed DLLs** in `client/Assets/Plugins/Orthea/`. They are committed on purpose, so André can open the Unity project without installing .NET. CI fails if they are stale. The builds are deterministic.
 - Network hosting logic lives in `Orthea.Protocol/RealmHost.cs`, which is shared by the dedicated server and the Unity "host a world" mode. Don't duplicate it in either one.
 - Unity cannot run in cloud sessions. Client changes are checked by compiling against the `UnityEngine.Modules` reference assemblies, and André plays them on their own computer.
+- Before building or restyling a zone's art, read `docs/zone-building-lessons.md`: lock the look with André first, then use image-model textures and image-to-3D models from the first rounds.
 
 ## Commands
 
