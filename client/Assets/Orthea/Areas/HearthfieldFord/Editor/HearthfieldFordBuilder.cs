@@ -31,6 +31,10 @@ namespace Orthea.Areas.Editor
         // reflection probe's view). Two more unnamed user layers.
         internal const int SkyLayer = 13;
         internal const int MirrorLayer = 14;
+        // The capsules round the trees' trunks: the player walks into them, the follow camera's SphereCast leaves
+        // them out (AreaShowcase.cameraBlockers), so the camera does not jump in front of every trunk it passes.
+        // One more unnamed user layer; nothing is drawn on it.
+        internal const int TrunkLayer = 15;
         private const string MaterialsDir = Root + "/Materials";
         private const string TexturesDir = Root + "/Textures";
         private const string MeshesDir = Root + "/Meshes";
@@ -41,7 +45,7 @@ namespace Orthea.Areas.Editor
         // the stamp this Unity session has already asked about, so the question comes once
         private const string AskedKey = "Orthea.HearthfieldFord.AskedAbout";
         // raise this when a change to the builder itself should rebuild scenes that were built before it
-        private const string BuilderVersion = "13";
+        private const string BuilderVersion = "16";
         // alpha materials that are blended rather than cut out: their pictures are partly see-through all over
         private static readonly HashSet<string> SoftAlpha = new HashSet<string> { "StoneFrost" };
         private const string TileShaderName = "Orthea/TileVariants";
@@ -132,7 +136,7 @@ namespace Orthea.Areas.Editor
                     stamp == SessionState.GetString(AskedKey, "")) return;
             }
             if (EditorApplication.isCompiling || EditorApplication.isUpdating ||
-                AssetDatabase.LoadAssetAtPath<Mesh>(MeshesDir + "/Terrain.omesh") == null)
+                AssetDatabase.LoadAssetAtPath<Mesh>(MeshesDir + "/RiverWater.omesh") == null)
             {
                 // the meshes may still be importing on the very first open
                 if (++_autoBuildTries < 60) EditorApplication.delayCall += AutoBuildOnce;
@@ -260,9 +264,11 @@ namespace Orthea.Areas.Editor
                 {
                     // a sheet of tile versions can be 4096 on its long side (16 log courses of 256 x 1024),
                     // and the rune stone's carving is a band six times as tall as it is wide
-                    // and the mountain is one picture of the whole wall, 4096 wide so its trees keep their strokes
-                    var tall = name.StartsWith("tiles_") || name.StartsWith("runes_") || name.StartsWith("mountain_");
-                    Set(ti.maxTextureSize, tall ? 4096 : 2048, v => ti.maxTextureSize = v);
+                    // and the mountain is one picture of the whole ring round the valley, 8192 wide so its trees
+                    // keep their strokes
+                    var tall = name.StartsWith("tiles_") || name.StartsWith("runes_");
+                    var ring = name.StartsWith("mountain_");
+                    Set(ti.maxTextureSize, ring ? 8192 : tall ? 4096 : 2048, v => ti.maxTextureSize = v);
                     // the carving and the cookies are single pictures: nothing of them may show beyond their border
                     var clamp = name == "puff" || name.StartsWith("runes_") || isCookie;
                     // the mountain and the roof slopes are laid on once from foot to top, and repeat only across
@@ -622,6 +628,127 @@ namespace Orthea.Areas.Editor
             return result;
         }
 
+        /// <summary>
+        /// The forest (export_unity.py, tree_layout): every tree a LODGroup of its prototype (LOD0), a lighter
+        /// tree (LOD1) and two crossed cards (LOD2), switching at the distances the export gives each tree for
+        /// the game camera's field of view and the LOD bias set above, and culled further off. A tree that is
+        /// only ever seen from afar is its cards alone. The prototype casts its shadow through a shadow-only copy
+        /// of LOD1, LOD1 casts its own, the cards none. The trees share their meshes and materials and are drawn
+        /// with GPU instancing (every material has it on), so they are not marked static for batching. A tree
+        /// one can walk into (inside the boundary, or just outside it: the export gives it a trunk) has a capsule
+        /// round its trunk on TrunkLayer.
+        /// </summary>
+        private static void BuildForest(JObject layout, Dictionary<string, Material[]> meshMaterials, Transform parent)
+        {
+            if (!(layout["trees"] is JObject trees)) return;
+            var protos = new List<TreeProto>();
+            foreach (var p in (JArray)trees["protos"])
+            {
+                var proto = new TreeProto
+                {
+                    Name = (string)p["name"], Size = (float)p["size"], Mid = (float)p["mid"],
+                    Height = (float)p["height"], Meshes = new Mesh[3], Materials = new Material[3][],
+                };
+                var lods = (JArray)p["lods"];
+                for (var i = 0; i < 3; i++)
+                {
+                    var meshName = (string)lods[i];
+                    proto.Meshes[i] = AssetDatabase.LoadAssetAtPath<Mesh>($"{MeshesDir}/{meshName}.omesh");
+                    if (proto.Meshes[i] == null)
+                    {
+                        Debug.LogWarning($"Hearthfield Ford: mesh {meshName} is missing");
+                        _missing++;
+                    }
+                    proto.Materials[i] = meshMaterials.TryGetValue(meshName, out var mats) ? mats : null;
+                }
+                protos.Add(proto);
+            }
+            var tanHalf = Mathf.Tan(Mathf.Deg2Rad * (float)trees["fov"] * 0.5f);
+            var bias = (float)trees["bias"];
+            var cull = (float)trees["cull"];
+            // the height on the screen (Unity's screenRelativeTransitionHeight) at which a tree this many metres
+            // big shows at this distance from the game camera, Unity's LOD bias taken into account
+            float ScreenHeight(float size, float distance) => Mathf.Clamp(bias * size / (2f * distance * tanHalf), 0.0001f, 1f);
+            float F(string text) => float.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+
+            var walkable = 0;
+            var rows = (JArray)trees["instances"];
+            for (var n = 0; n < rows.Count; n++)
+            {
+                // "prototype first-LOD x y z turn scale trunk near card"
+                var f = ((string)rows[n]).Split(' ');
+                var proto = protos[int.Parse(f[0])];
+                var cardsOnly = int.Parse(f[1]) >= 2;
+                var scale = F(f[6]);
+                var trunk = F(f[7]);
+                var go = new GameObject($"{proto.Name} {n}");
+                go.transform.SetParent(parent, false);
+                go.transform.localPosition = new Vector3(F(f[2]), F(f[3]), F(f[4]));
+                go.transform.localRotation = Quaternion.Euler(0f, F(f[5]), 0f);
+                go.transform.localScale = Vector3.one * scale;
+                var size = proto.Size * scale;
+                var group = go.AddComponent<LODGroup>();
+                group.localReferencePoint = new Vector3(0f, proto.Mid, 0f);
+                group.size = proto.Size;
+                group.fadeMode = LODFadeMode.None;
+                var cards = TreePart(go, proto, 2, ShadowCastingMode.Off, "Cards");
+                var culled = ScreenHeight(size, cull);
+                if (cardsOnly)
+                {
+                    group.SetLODs(new[] { new LOD(culled, new[] { cards }) });
+                }
+                else
+                {
+                    var near = F(f[8]);
+                    var card = F(f[9]);
+                    var lod0 = TreePart(go, proto, 0, ShadowCastingMode.Off, "LOD0");
+                    var proxy = TreePart(go, proto, 1, ShadowCastingMode.ShadowsOnly, "LOD0 shadow");
+                    var lod1 = TreePart(go, proto, 1, ShadowCastingMode.On, "LOD1");
+                    var h0 = ScreenHeight(size, near);
+                    var h1 = Mathf.Min(ScreenHeight(size, card), h0 * 0.99f);
+                    group.SetLODs(new[]
+                    {
+                        new LOD(h0, new[] { lod0, proxy }),
+                        new LOD(h1, new[] { lod1 }),
+                        new LOD(Mathf.Min(culled, h1 * 0.99f), new[] { cards }),
+                    });
+                }
+                if (trunk > 0f)
+                {
+                    // the trunk one walks into, up to a little over head height (local units: the tree is scaled)
+                    var trunkGo = new GameObject("Trunk") { layer = TrunkLayer };
+                    trunkGo.transform.SetParent(go.transform, false);
+                    var capsule = trunkGo.AddComponent<CapsuleCollider>();
+                    var height = Mathf.Min(3f / scale, proto.Height);
+                    capsule.direction = 1;
+                    capsule.radius = trunk / scale;
+                    capsule.height = Mathf.Max(height, 2f * capsule.radius);
+                    capsule.center = new Vector3(0f, height * 0.5f, 0f);
+                    walkable++;
+                }
+            }
+            Debug.Log($"Hearthfield Ford: {rows.Count} trees, {walkable} with a trunk one walks into");
+        }
+
+        private sealed class TreeProto
+        {
+            public string Name;
+            public float Size, Mid, Height;
+            public Mesh[] Meshes;
+            public Material[][] Materials;
+        }
+
+        private static Renderer TreePart(GameObject tree, TreeProto proto, int lod, ShadowCastingMode shadows, string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(tree.transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = proto.Meshes[lod];
+            var mr = go.AddComponent<MeshRenderer>();
+            if (proto.Materials[lod] != null) mr.sharedMaterials = proto.Materials[lod];
+            mr.shadowCastingMode = shadows;
+            return mr;
+        }
+
         private static Material ParticleMaterial(string name, Shader shader, Color tint, float softness)
         {
             var mat = LoadOrCreate($"{MaterialsDir}/{name}.mat", shader);
@@ -705,6 +832,8 @@ namespace Orthea.Areas.Editor
 
             GameObject wanderer = null;
             GameObject riverWater = null;
+            // what stands at infinity (the moon): hung on the sky dome below, at its offset from the camera
+            var skyBound = new List<KeyValuePair<GameObject, Vector3>>();
             foreach (var o in (JArray)layout["objects"])
             {
                 var meshName = (string)o["mesh"];
@@ -722,6 +851,21 @@ namespace Orthea.Areas.Editor
                 var q = o["rot"];
                 go.transform.localRotation = new Quaternion((float)q[0], (float)q[1], (float)q[2], (float)q[3]);
                 go.transform.localScale = V3(o["scale"]);
+                if ((bool?)o["render"] == false)
+                {
+                    // there for the physics alone (the Blockers group: the walls round the deep water, the boxes
+                    // round the crests of ice): a collider and nothing drawn, on the layer the export names. The
+                    // deep water's walls are on Ignore Raycast, so the follow camera's cast passes through them.
+                    if ((bool?)o["box"] == true)
+                    {
+                        var box = go.AddComponent<BoxCollider>();
+                        box.center = mesh.bounds.center;
+                        box.size = mesh.bounds.size;
+                    }
+                    else go.AddComponent<MeshCollider>().sharedMesh = mesh;
+                    go.layer = (int?)o["layer"] ?? 0;
+                    continue;
+                }
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var mr = go.AddComponent<MeshRenderer>();
                 mr.sharedMaterials = meshMaterials.TryGetValue(meshName, out var mats) ? mats : new[] { materials.Values.First() };
@@ -745,12 +889,20 @@ namespace Orthea.Areas.Editor
                 {
                     wanderer = go;
                 }
+                else if (o["sky_offset"] != null)
+                {
+                    // it moves with the camera, so it is not static (static batching would fix it in place)
+                    skyBound.Add(new KeyValuePair<GameObject, Vector3>(go, V3(o["sky_offset"])));
+                }
                 else
                 {
                     GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic |
                                                                StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
                 }
             }
+
+            BuildForest(layout, meshMaterials, Group("Forest"));
+            showcase.cameraBlockers = Physics.DefaultRaycastLayers & ~(1 << TrunkLayer);
 
             // ---- player
             var playerData = layout["player"];
@@ -847,6 +999,13 @@ namespace Orthea.Areas.Editor
             skyRenderer.lightProbeUsage = LightProbeUsage.Off;
             skyRenderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
             showcase.skyDome = sky.transform;
+            // the moon keeps its place in the sky wherever the camera goes: the dome follows the camera
+            // (AreaShowcase, and HearthfieldFordCapture outside Play), and it follows the dome
+            foreach (var bound in skyBound)
+            {
+                bound.Key.transform.SetParent(sky.transform, false);
+                bound.Key.transform.localPosition = bound.Value;
+            }
             // the camera sees this dome; the reflection probe sees a dimmer one in the same place, and so do
             // the water and everything else that mirrors the sky
             sky.layer = SkyLayer;

@@ -3,11 +3,13 @@
     python export_unity.py            (runs build_scene.py first, then exports)
 
 Writes into client/Assets/Orthea/Areas/HearthfieldFord/:
-  Meshes/*.omesh        one binary mesh per unique Blender mesh (see OMeshImporter.cs)
-  Textures/*.png        the textures the materials use (not every texture texgen.py makes),
-                        and one cookie_<lamp>.png per spot light: the shape of its light
-  hearthfield_ford.json scene layout: objects, materials, lights, camera, effects, and a stamp
-                        that changes whenever any of the above changes
+  Meshes/*.omesh        one binary mesh per unique Blender mesh (see OMeshImporter.cs), and each tree
+                        prototype's two lighter versions for Unity's LODGroups (<prototype>_LOD1, _LOD2)
+  Textures/*.png        the textures the materials use (not every texture texgen.py makes), one
+                        cookie_<lamp>.png per spot light: the shape of its light, and the atlas of the
+                        trees' cards (build_scene.TREE_ATLAS), which build_scene.py draws into the scene
+  hearthfield_ford.json scene layout: objects, the forest (trees), materials, lights, camera, effects, and a
+                        stamp that changes whenever any of the above changes
 
 Coordinates are converted from Blender (right-handed, Z up) to Unity (left-handed, Y up)
 by swapping Y and Z. That swap is a mirror, so triangle winding is reversed as well.
@@ -39,8 +41,13 @@ SKIP_COLLECTIONS = {"Atmosphere", "Lights", "TreeProtos"}
 # The foam sheet on the rapids is for the Blender picture: in Unity the river is Crest water, which moves
 # and makes its own foam, and a flat sheet would cut through its waves.
 SKIP_OBJECTS = {"RapidsFoam"}
-# rimed bushes and twigs are no obstacle: the player walks through them
-NO_COLLIDER = {"RiverWater", "IceShards", "Shrubs"}
+# rimed bushes and twigs are no obstacle: the player walks through them. The bare earth is a skin lying on the
+# snow, not a step; the lantern hangs out of reach. The ice is stood in for by boxes (the Blockers group)
+NO_COLLIDER = {"RiverWater", "IceShards", "Shrubs", "BareEarth", "Lantern"}
+# The Blockers group (build_scene.build_blockers) is there for the physics alone: colliders with nothing to draw,
+# each on the Unity layer its object names ("unity_layer"), boxes where its mesh is the unit box
+BLOCKERS = "Blockers"
+BLOCKER_BOX = "ColliderBox"
 # Things that in the Blender scene only mirrors see (the dark wall of forest that the fast water mirrors). In
 # Unity they are in the group "Mirrors", which only the reflection probe sees.
 MIRROR_ONLY = {"ForestShade"}
@@ -92,6 +99,11 @@ def exported(ob):
     """Whether an object goes to Unity as a model."""
     return (ob.type == "MESH" and ob.name not in SKIP_OBJECTS
             and (ob.name in MIRROR_ONLY or not {c.name for c in ob.users_collection} & SKIP_COLLECTIONS))
+
+
+def drawn(ob):
+    """Whether Unity draws an object: one it gets, but not a blocker, which is a collider alone."""
+    return exported(ob) and BLOCKERS not in {c.name for c in ob.users_collection}
 
 
 def write_omesh(path, ob):
@@ -255,11 +267,24 @@ def light_links(ob):
     return sorted(set(only)), sorted(set(skip))
 
 
-def first_hits(origin, dirs, skip=()):
+def beyond(ob, origin, reach):
+    """Whether all of an object lies further than reach metres from origin (by its bounding box)."""
+    m = ob.matrix_world
+    pts = [m @ Vector(c) for c in ob.bound_box]
+    gap = Vector([max(min(p[i] for p in pts) - origin[i], 0.0, origin[i] - max(p[i] for p in pts)) for i in range(3)])
+    return gap.length > reach
+
+
+def first_hits(origin, dirs, skip=(), reach=None):
     """How far a lamp's light travels along each direction (Blender axes) before it meets one of the things
-    Unity gets; infinite where it meets none. The things in `skip` are left out."""
+    Unity draws; infinite where it meets none. The things in `skip` are left out. Given a reach (where the
+    lamp's light has ended), so is whatever lies wholly further off, which leaves a hit further off than that
+    uncertain: it may come out infinite. Every ray is tried against every object Blender has, and the forest's
+    thousands of trees, nearly all of them far from any lamp, would otherwise make that slow."""
+    origin = Vector(origin)
     hidden = [ob for ob in bpy.data.objects
-              if ob.type == "MESH" and not ob.hide_viewport and (ob.name in skip or not exported(ob))]
+              if ob.type == "MESH" and not ob.hide_viewport
+              and (ob.name in skip or not drawn(ob) or (reach is not None and beyond(ob, origin, reach)))]
     for ob in hidden:
         ob.hide_viewport = True
     bpy.context.view_layer.update()
@@ -305,7 +330,7 @@ def point_light(ob, skip):
     z = 1.0 - 2.0 * k / 4000
     az = k * math.pi * (3.0 - math.sqrt(5.0))
     dirs = np.stack([np.sqrt(1.0 - z * z) * np.cos(az), np.sqrt(1.0 - z * z) * np.sin(az), z], -1)
-    dist = first_hits(ob.matrix_world.translation, dirs, skip)
+    dist = first_hits(ob.matrix_world.translation, dirs, skip, reach=fade[1])
     d = dist[dist < fade[1]]
     want, has, patch = cycles_light(ob, d), unity_falloff(d, rng), d ** 2
     return float(((patch * np.sqrt(want * has)).sum() / max((patch * has).sum(), 1e-9)) ** 2), rng
@@ -341,7 +366,10 @@ def spot_light(ob, only, skip, tex_dir, short=(), name=None):
     if fade and not only:
         # Unity's own fade to nothing starts at four fifths of its range: by then this lamp has ended
         rng = fade[1] / 0.8
-        dist = first_hits(origin, dirs.reshape(-1, 3)[:, [0, 2, 1]], skip).reshape(COOKIE, COOKIE)
+        # beyond the furthest of the fades (this lamp's, and those of the point lamps it makes up for) the light
+        # is nothing, as it is where the light meets nothing
+        reach = max([fade[1]] + [lamp["fade"][1] for lamp, _, _ in short])
+        dist = first_hits(origin, dirs.reshape(-1, 3)[:, [0, 2, 1]], skip, reach).reshape(COOKIE, COOKIE)
     else:
         # a lamp for something that moves (or one without a reach): the cookie is the cone alone, and the
         # strength is right at the distance of the thing it is for
@@ -558,7 +586,7 @@ def export_lights(tex_dir):
                     az = k * math.pi * (3.0 - math.sqrt(5.0))
                     dirs = np.stack([np.sqrt(1.0 - z * z) * np.cos(az), np.sqrt(1.0 - z * z) * np.sin(az), z], -1)
                     light.update(power=round(L.energy, 2),
-                                 open=round(float((first_hits(ob.matrix_world.translation, dirs, skip) > 6.0).mean()),
+                                 open=round(float((first_hits(ob.matrix_world.translation, dirs, skip, 6.0) > 6.0).mean()),
                                             3))
             # after the spot lamps' make-up for the point lamps (reaching) has taken their own strength
             intensity *= UNITY_GAIN.get(ob.name, 1.0)
@@ -673,6 +701,44 @@ def haze_layout(tex_dir):
                 anisotropy=round(volume.inputs["Anisotropy"].default_value, 3),
                 noise=dict(file="haze_noise.bytes", size=list(HAZE_NOISE_SIZE)),
                 lamp_glow=HAZE_LAMP_GLOW, thin=thin)
+
+
+def tree_layout(trees, meshes_dir, exported_meshes):
+    """The forest for Unity, where every tree is a LODGroup (HearthfieldFordBuilder.BuildForest): each prototype
+    with its three meshes (the prototype, then build_scene.build_tree_lods' LOD1 and cards), its size and the
+    height of its middle (the LODGroup's size and reference point, local metres), its height and its trunk's
+    radius; the game camera's field of view and Unity's LOD bias, for which the builder works out the LODGroups'
+    screen heights, and the distance at which every tree is culled; and every tree as one line of text (thousands
+    of them stay readable that way): "prototype first-LOD x y z turn scale trunk near card", in Unity's axes, the
+    turn in degrees about the up axis, first-LOD 2 for a tree that is only ever a card (beyond
+    build_scene.FAR_REACH), trunk the radius of the capsule one walks into (0 for a tree one cannot reach), near
+    and card the distances in metres from the camera at which it switches to LOD1 and to its cards
+    (build_scene.tree_switches)."""
+    protos, index = [], {}
+    for ob in trees:
+        me = ob.data
+        if me.name in index:
+            continue
+        index[me.name] = len(protos)
+        lods = [me.name, me["lod1"], me["lod2"]]
+        for name in lods[1:]:
+            if name not in exported_meshes:
+                vcount, tris, mats = write_omesh(os.path.join(meshes_dir, name + ".omesh"), bpy.data.objects[name])
+                exported_meshes[name] = dict(name=name, verts=vcount, tris=tris, materials=mats)
+                print("exported", name, vcount, "verts", tris, "tris")
+        protos.append(dict(name=me.name, lods=lods, size=me["tree_size"], mid=me["tree_mid"],
+                           height=round(max(v.co.z for v in me.vertices), 4), trunk=me["trunk"]))
+    rows = []
+    for ob in trees:
+        loc, rot, scl = ob.matrix_world.decompose()
+        x, y, z = u_vec(loc)
+        first = 2 if ob.get("tree_class") == "distant" else 0
+        trunk = ob["trunk"] if ob.get("collider") else 0.0
+        near, card = ob["lod_at"]
+        rows.append("%d %d %.3f %.3f %.3f %.2f %.4f %.3f %.1f %.1f" % (
+            index[ob.data.name], first, x, y, z, -math.degrees(rot.to_euler().z), scl.z, trunk, near, card))
+    lod = SCENE["tree_lod"]
+    return dict(protos=protos, fov=lod["fov"], bias=lod["bias"], cull=lod["cull"], instances=rows)
 
 
 def used_textures(materials):
@@ -810,6 +876,8 @@ def main():
     links = link_collections()
     exported_meshes = {}
     objects = []
+    trees = []
+    forest = bpy.data.collections.get("Forest")
     for ob in bpy.data.objects:
         if not exported(ob):
             continue
@@ -819,17 +887,34 @@ def main():
             vcount, tris, mats = write_omesh(os.path.join(meshes_dir, key + ".omesh"), ob)
             exported_meshes[key] = dict(name=key, verts=vcount, tris=tris, materials=mats)
             print("exported", key, vcount, "verts", tris, "tris")
+        if forest is not None and forest in ob.users_collection and "lod1" in ob.data:
+            trees.append(ob)            # the forest goes to Unity as LODGroups (tree_layout), not as objects
+            continue
         loc, rot, scl = ob.matrix_world.decompose()
         group = "Mirrors" if ob.name in MIRROR_ONLY else sorted({c.name for c in ob.users_collection} - links)[0]
-        objects.append(dict(name=ob.name, mesh=key, group=group, pos=u_vec(loc), rot=u_quat(rot),
-                            scale=[round(scl.x, 5), round(scl.z, 5), round(scl.y, 5)],
-                            collider=group in ("Terrain", "Props", "Village") and key not in NO_COLLIDER))
+        entry = dict(name=ob.name, mesh=key, group=group, pos=u_vec(loc), rot=u_quat(rot),
+                     scale=[round(scl.x, 5), round(scl.z, 5), round(scl.y, 5)],
+                     collider=group in ("Terrain", "Props", "Village", "Blockers") and key not in NO_COLLIDER)
+        if "follows_camera" in ob:
+            # what stands at infinity (the moon) keeps this offset from the camera: Unity hangs it on the sky
+            # dome, which follows the camera
+            entry["sky_offset"] = u_vec(ob["follows_camera"])
+        if group == BLOCKERS:
+            entry.update(render=False, layer=int(ob.get("unity_layer", 0)), box=key == BLOCKER_BOX)
+        objects.append(entry)
     sky_dome(os.path.join(meshes_dir, "SkyDome.omesh"))
+    forest_layout = tree_layout(trees, meshes_dir, exported_meshes)
 
     on_models = sorted({m for e in exported_meshes.values() for m in e["materials"] if m in MATSPEC})
     textures = used_textures(on_models)
     for f in textures:
-        shutil.copy(os.path.join(HERE, "textures", f), os.path.join(tex_dir, f))
+        if f == TREE_ATLAS:
+            # drawn by build_scene.py into the scene, not made by texgen.py
+            atlas = bpy.data.images[TREE_ATLAS]
+            atlas.file_format = "PNG"
+            atlas.save(filepath=os.path.join(tex_dir, f), save_copy=True)
+        else:
+            shutil.copy(os.path.join(HERE, "textures", f), os.path.join(tex_dir, f))
     lights, cookies, groups = export_lights(tex_dir)
 
     cam = SCENE.camera
@@ -841,6 +926,7 @@ def main():
     layout = dict(
         version=1,
         objects=objects,
+        trees=forest_layout,
         lights=lights,
         # the things lamps light alone or leave alone, in groups that can share one light layer each
         link_groups=groups,
@@ -852,7 +938,14 @@ def main():
         # the thinner mist over the pool below the village: strength is its density beside the river mist's
         pool_mist=dict(center=u_vec(POOL_MIST_CENTER), size=u_vec(POOL_MIST_SIZE),
                        strength=round(POOL_MIST_DENSITY / MIST_DENSITY, 3)),
-        river=[dict(p=u_vec((x, y, 0.0))) for x, y in RIVER],
+        # the river's centre line within the zone square, from the lake down into the gorge (beyond the square
+        # the gorge turns east, out of sight): its two ends give Crest's waves their heading
+        river=[dict(p=u_vec((x, y, 0.0))) for x, y in RIVER
+               if ZONE_X[0] <= x <= ZONE_X[1] and ZONE_Y[0] <= y <= ZONE_Y[1]],
+        # where the river's water is seen from close by: the zone square. Crest's depth cache covers it (the
+        # water runs on far beyond it down the gorge, where the depth matters little)
+        river_area=dict(center=u_vec(((ZONE_X[0] + ZONE_X[1]) / 2, (ZONE_Y[0] + ZONE_Y[1]) / 2, 0.0)),
+                        size=round(max(ZONE_X[1] - ZONE_X[0], ZONE_Y[1] - ZONE_Y[0]) + 20.0, 2)),
         meshes=list(exported_meshes.values()),
         materials=[dict(name=k, **{kk: (vv if vv is not None else ([] if kk == "emission" else ""))
                                    for kk, vv in MATSPEC[k].items()}) for k in on_models],
@@ -868,14 +961,17 @@ def main():
         bloom=dict(threshold=BLOOM_THRESHOLD, strength=BLOOM_STRENGTH),
     )
     shares, typical = ambient_shares(layout["ambient"])
+    # the trees' cards are never in a Blender render: they stand for whole crowns, whose snow is most of what
+    # shows of them, so they take the snow's share
+    shares.setdefault("SpruceCards", shares.get("SpruceSnow", typical))
     for m in layout["materials"]:
         m["ambient_share"] = shares.get(m["name"], typical)
     layout["stamp"] = stamp(layout, ((tex_dir, textures + cookies + ["haze_noise.bytes"]),
                                      (meshes_dir, [m + ".omesh" for m in exported_meshes] + ["SkyDome.omesh"])))
     with open(os.path.join(OUT, "hearthfield_ford.json"), "w") as fh:
         json.dump(layout, fh, indent=1)
-    print("wrote layout with", len(objects), "objects,", len(exported_meshes), "meshes,", len(lights), "lights,",
-          len(textures), "textures,", len(cookies), "cookies, stamp", layout["stamp"])
+    print("wrote layout with", len(objects), "objects,", len(trees), "trees,", len(exported_meshes), "meshes,",
+          len(lights), "lights,", len(textures), "textures,", len(cookies), "cookies, stamp", layout["stamp"])
 
 
 main()

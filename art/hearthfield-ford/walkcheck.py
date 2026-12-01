@@ -36,6 +36,9 @@ A move goes to one of the 8 neighbours, up by at most the step offset and down b
 water walkable (Unity today) and once with it blocked (intended). Routes R1-R4 run A* through reachable cells,
 each waypoint snapped to the nearest reachable cell within 3 m. A failed segment says why: the barriers a path
 must cross when they are allowed at a cost (void, deep water, slope, a solid, a step...).
+A leak is ground reached outside zone.json's boundary. The ground reached beyond the gate (zone.json "gate"), out
+of the zone square, is not one: that is the way on into the next zone (Oldroot Edge), and it is reported as the
+exit. A patch counts as that only when all of it lies outside the zone square and it touches the gate.
 """
 import argparse
 import heapq
@@ -85,7 +88,8 @@ def parse_args():
     ap.add_argument("--zone", default=vc.ZONE_JSON)
     ap.add_argument("--out", required=True)
     ap.add_argument("--cell", type=float, default=0.5, help="grid cell in metres")
-    ap.add_argument("--trees", action="store_true", help="the forest's trunks block (Unity gives them no collider yet)")
+    ap.add_argument("--trees", action="store_true",
+                    help="the forest's trunks block (in Unity only those within reach of the boundary have a collider)")
     ap.add_argument("--drop", type=float, default=None,
                     help="how far a move may go down (a fall); the default is the step offset, the same as up")
     ap.add_argument("--margin", type=float, default=6.0, help="metres checked beyond the zone square")
@@ -787,14 +791,29 @@ def main():
 
     # ---- leaks, crossings
     far_pt, near_pt = spawn, (zone.get("road") or [[0.7, -1.5]])[0]
+    gate = zone.get("gate")
+    at_gate = np.zeros(grid.X.shape, bool)
+    if gate:
+        # the cells by the gate: within half its width (and two cells) of where the road leaves the square
+        gx, gy = gate["pos"]
+        at_gate = np.hypot(grid.X - gx, grid.Y - gy) <= gate.get("width", 0.0) / 2.0 + 2.0 * grid.cell
     for name, mode in modes.items():
         cls, z, reached = shown[name]
-        leak = reached & ~in_boundary
+        outside = reached & ~in_boundary
+        # the way on: patches out of the zone square, reached through the gate (see the top of this file)
+        way_on = np.zeros(outside.shape, bool)
+        for cells in components(outside, limit=None)[0]:
+            js, is_ = np.array(cells).T
+            if not grid.square[js, is_].any() and at_gate[js, is_].any():
+                way_on[js, is_] = True
+        leak = outside & ~way_on
         comps, ncomp = components(leak)
         leaks = dict(cells=int(leak.sum()), m2=round(float(leak.sum()) * grid.cell ** 2, 1), patches=ncomp,
                      largest=[dict(cells=len(c), m2=round(len(c) * grid.cell ** 2, 1), at=examples(grid, c, 3))
                               for c in comps[:6]],
-                     outside_square_cells=int((reached & ~grid.square).sum()))
+                     outside_square_cells=int((reached & ~grid.square).sum()),
+                     beyond_gate=dict(cells=int(way_on.sum()), m2=round(float(way_on.sum()) * grid.cell ** 2, 1),
+                                      to=(gate or {}).get("to")))
         # the river: does the far bank (the spawn's) reach the near bank (where the road starts)?
         far, _ = snap(grid, Z, mode.reach, *far_pt)
         near_any, dn = snap(grid, Z, mode.ok, *near_pt)
@@ -855,9 +874,12 @@ def main():
         len(spots) - len(missing), len(spots), (": not " + ", ".join(missing)) if missing else ""))
     for name, title in (("intended", "deep water blocked"), ("today", "Unity today")):
         lk = report["modes"][name]["leaks"]
-        check("leaks_" + name, lk["cells"] == 0, "%d reachable cells (%.0f m2) outside the boundary (%s)%s" % (
+        bg = lk["beyond_gate"]
+        check("leaks_" + name, lk["cells"] == 0, "%d reachable cells (%.0f m2) outside the boundary (%s)%s%s" % (
             lk["cells"], lk["m2"], title, ("; largest patches at " + ", ".join(
-                "(%g, %g) %.0f m2" % (p["at"][0][0], p["at"][0][1], p["m2"]) for p in lk["largest"][:3])) if lk["cells"] else ""))
+                "(%g, %g) %.0f m2" % (p["at"][0][0], p["at"][0][1], p["m2"]) for p in lk["largest"][:3])) if lk["cells"] else "",
+            ("; not counted: %.0f m2 beyond the gate, the way on to %s" % (bg["m2"], bg["to"] or "the next zone"))
+            if bg["cells"] else ""))
     cr = report["crossings"]["intended"]
     check("ford", cr["connected"], "with deep water blocked the far bank (%g, %g) %s the near bank (%g, %g)" % (
         far_pt[0], far_pt[1], "reaches" if cr["connected"] else "does not reach", near_pt[0], near_pt[1]))

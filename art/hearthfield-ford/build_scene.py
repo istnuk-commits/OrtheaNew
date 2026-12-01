@@ -17,10 +17,12 @@ import sys
 import bpy  # noqa: E402  (must come before bmesh/mathutils when running as the bpy module)
 import bmesh
 from mathutils import Euler, Matrix, Quaternion, Vector, noise
+from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tilevariants  # noqa: E402
 import views_common  # noqa: E402
+import mountain_ring  # noqa: E402
 from grade import BLOOM_STRENGTH, BLOOM_THRESHOLD, EXPOSURE, SKY_STRENGTH, WHITE_LEVEL  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
@@ -251,7 +253,9 @@ def build_materials():
     nt.links.new(maps[0].outputs["Color"], bump.inputs["Height"])
     nt.links.new(bsdf.inputs["Normal"].links[0].from_socket, bump.inputs["Normal"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
-    M["snowfar"] = material("SnowVillage", "astra_snow_albedo.png", "astra_snow_normal.png", tint=(0.65, 0.59, 0.54),
+    # the snow on the stones and in the heaps along the village shore: as white as the snow round it (the lamps
+    # warm it with their light, not with its colour)
+    M["snowfar"] = material("SnowVillage", "astra_snow_albedo.png", "astra_snow_normal.png", tint=SNOW_WHITE,
                             rough=0.6, normal_strength=0.6, spec=0.35, tiles="snow")
     M["earth"] = material("FrozenEarth", "stone_albedo.png", "stone_normal.png", tint=(1.0, 0.82, 0.66), rough=0.95,
                           normal_strength=1.6, spec=0.2)
@@ -296,6 +300,10 @@ def build_materials():
                                   rough=0.95, normal_strength=1.0, spec=0.2)
     # the needles of the two spruces at the left edge of the hero shot, grey-blue under hoar frost (texgen.frostbranch)
     M["needlesfrost"] = material("SpruceNeedlesFrost", "spruce_frost.png", None, tint=(0.6, 0.6, 0.6), rough=0.8, alpha=True)
+    # the bare rock of the steep slopes and the gorge's bluffs, where no snow lies: the granite paler than as painted,
+    # frosted and dusted with snow, so that under the dusk sky it reads as rock and not as a hole in the snow
+    M["cliff"] = material("CliffRock", "astra_granite_albedo.png", "astra_granite_normal.png", tint=(1.6, 1.55, 1.6),
+                          rough=0.9, normal_strength=1.5, spec=0.3, tiles="granite")
     # the boulders and slabs by the ford: the granite as it was painted, which is dark enough under a dusk sky
     M["boulder"] = material("Boulder", "astra_granite_albedo.png", "astra_granite_normal.png", tint=(0.62, 0.58, 0.58), rough=0.9,
                             normal_strength=1.8, spec=0.25, tiles="granite")
@@ -410,6 +418,9 @@ def build_materials():
     M["needlesnear"] = material("SpruceNeedlesNear", "spruce_branch.png", None, tint=(0.05, 0.075, 0.065), rough=0.8,
                                 alpha=True)
     M["needlesnow"] = material("SpruceSnow", "spruce_snow.png", None, tint=(0.62, 0.64, 0.68), rough=0.6, alpha=True)
+    # the solid middle of a far spruce's crown (build_far_spruce): a dark green, so a far spruce reads as a dark
+    # green tree under its snow and not as a black one
+    M["core"] = material("SpruceCore", None, None, tint=(0.0045, 0.016, 0.0075), rough=0.9, spec=0.3)
     # the far mountain has a picture of its own (texgen.mountain): snow and forest in daylight colours, which this
     # tint turns to dusk. The dusk ambient lights the slope well enough, so it has no glow of its own; the haze in
     # front of it sets how dark its forest can get
@@ -436,6 +447,24 @@ def uv_rng():
     offset never changes where anything in the scene is placed."""
     _UV_SEQ[0] += 1
     return random.Random(7919 * _UV_SEQ[0])
+
+
+class uv_detour:
+    """Parts built inside 'with uv_detour(n):' take their UV offsets from a sequence of their own (number n), and
+    the main sequence goes on afterwards where it left off: parts added to the scene later leave the tile
+    versions of everything built after them as they were."""
+
+    def __init__(self, n):
+        self.start = 1000000 * n
+
+    def __enter__(self):
+        self.saved = _UV_SEQ[0]
+        _UV_SEQ[0] = self.start
+        return self
+
+    def __exit__(self, *exc):
+        _UV_SEQ[0] = self.saved
+        return False
 
 
 class Builder:
@@ -652,7 +681,58 @@ def box_uv(bm, uvl, faces, tile=1.0, off=(0, 0)):
 
 
 # ============================================================== terrain
-RIVER = [(-70, 44), (-40, 37), (-14, 31), (2, 24), (9, 14), (15, 4), (23, -10), (30, -22)]
+# The zone laid over the art (zone.json, next to this script): its boundary, the road, the gate and the foot of
+# the north ridge. The land is shaped round them in world coordinates: inside the boundary the valley floor keeps
+# the heights it had, and outside it rise the rim, the ridges, the hills and the gorge that close the valley.
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "zone.json")) as _fh:
+    ZONE = json.load(_fh)
+BOUNDARY = [tuple(p) for p in ZONE["boundary"]]
+ZONE_X = tuple(ZONE["transform"]["art_square"]["x"])
+ZONE_Y = tuple(ZONE["transform"]["art_square"]["y"])
+# the road on south of the gate, through the forest of Oldroot Edge (zone.json's road ends at the gate)
+ROAD_SOUTH = [(-27.0, -82.0), (-27.6, -100.0), (-26.8, -125.0), (-24.0, -150.0), (-21.0, -180.0), (-20.0, -215.0),
+              (-23.0, -250.0), (-26.0, -290.0), (-27.0, -330.0)]
+ROAD = [tuple(p) for p in ZONE["road"]] + ROAD_SOUTH[1:]
+
+
+def _banks(centre):
+    """The two banks of a stretch of water given by its centre line from upstream to downstream, as points
+    (x, y, half its width): (right bank, left bank), each a line of points downstream. Facing downstream the
+    right bank is the camera side's (south), the left the village side's (north)."""
+    right, left = [], []
+    n = len(centre)
+    for i, (x, y, w) in enumerate(centre):
+        ax, ay = centre[max(i - 1, 0)][:2]
+        bx, by = centre[min(i + 1, n - 1)][:2]
+        L = math.hypot(bx - ax, by - ay)
+        dx, dy = (bx - ax) / L, (by - ay) / L
+        right.append((round(x + dy * w, 2), round(y - dx * w, 2)))
+        left.append((round(x - dy * w, 2), round(y + dx * w, 2)))
+    return right, left
+
+
+# The creek that feeds the lake comes down from the west ridge: open water from its head, where it falls over a
+# step of rock (see world_rise), to the lake. (x, y, half its width) downstream
+CREEK = [(-86.0, 48.6, 0.0), (-80.0, 48.4, 1.4), (-74.0, 48.0, 1.8), (-68.5, 47.3, 2.1), (-64.6, 46.6, 2.3)]
+CREEK_HEAD = CREEK[0][:2]
+# above its head the creek runs frozen under the snow, in the gully it has cut down the ridge from the west
+CREEK_GULLY = [CREEK_HEAD, (-95.0, 50.4), (-106.0, 53.6), (-120.0, 58.6), (-140.0, 64.0), (-168.0, 69.0),
+               (-196.0, 76.0)]
+# The river leaves the valley to the south-east through a gorge with bluffs, then bends east between the
+# mountains. (x, y, half its width); the first point lies between the last points the two shores keep from the
+# reference shot, and its banks are not used
+GORGE = [(26.4, -16.1, 13.9), (30.2, -26.0, 12.0), (33.6, -35.0, 10.0), (38.2, -43.0, 8.5), (44.6, -49.6, 8.0),
+         (53.0, -54.0, 8.0), (63.0, -56.6, 8.0), (75.0, -57.8, 8.5), (90.0, -57.4, 9.0), (106.0, -56.6, 9.0),
+         (122.0, -57.6, 9.0), (138.0, -60.6, 9.0), (154.0, -62.8, 9.0), (172.0, -62.4, 9.5), (190.0, -59.4, 9.5),
+         (208.0, -56.8, 9.5), (228.0, -57.4, 10.0), (248.0, -62.0, 10.0), (266.0, -69.0, 10.0), (284.0, -77.0, 10.0),
+         (302.0, -84.0, 10.0), (322.0, -90.0, 10.0), (344.0, -97.0, 10.0), (370.0, -106.0, 10.0),
+         (420.0, -122.0, 10.0)]
+_CREEK_BANKS = _banks(CREEK)
+_GORGE_BANKS = _banks(GORGE)
+# the river's centre line from the creek's mouth to the gorge, upstream to downstream (the Unity export takes the
+# stretch inside the zone square for the way its waves run)
+RIVER = [(-64.6, 46.6), (-40.0, 46.0), (-14.0, 40.0), (2.0, 26.0), (9.0, 14.0), (15.0, 4.0), (23.0, -10.0)] + \
+        [(x, y) for x, y, _ in GORGE[1:]]
 
 
 def river_info(x, y):
@@ -673,74 +753,176 @@ def river_info(x, y):
     return best
 
 
-# The two shores, each as a line of points from upstream to downstream. Where the hero camera sees them, the
-# points were measured from the reference shot through that camera.
-# The camera-side shore: the south side of the pool, the bank below the rune stone where the stepping stones
-# start, and the bank with the ice.
-NEAR_SHORE = [(-95, 45.5), (-71, 39.9), (-50.2, 33.9), (-31, 28.8), (-21.9, 26.5), (-14.9, 24.6), (-9.8, 22.4),
-              (-6.7, 20.0), (-4.24, 15.53), (-2.84, 11.62), (-1.89, 8.96), (-0.08, 6.72), (0.51, 5.94), (1.03, 5.25),
-              (1.22, 4.66), (1.57, 4.00), (2.09, 3.20), (2.55, 2.61), (2.99, 2.23), (3.32, 1.69), (3.55, 1.11),
-              (3.75, 0.62), (3.97, 0.28), (4.22, 0.04), (4.46, -0.17), (4.67, -0.37), (5.06, -0.73), (5.7, -1.8),
-              (6.9, -5.3), (12.5, -16.2), (18.7, -28.6), (22, -36)]
-_NEAR_LAND = NEAR_SHORE + [(22, -400), (-400, -400), (-400, 45.5)]
-_NEAR_SEGS = []
-# The village shore: the far side of the wide misty pool, the west and south sides of the village's point of
-# land, and the spit that carried the bridge.
-FAR_SHORE = [(-90, 52), (-45, 53), (-17, 53.8), (-2, 54.0), (2.6, 51.6), (6.0, 47.8), (7.6, 41.0), (7.3, 32.5),
-             (6.2, 25.5), (6.5, 22.4), (7.8, 20.8), (9.5, 20.2), (11.0, 20.0), (12.4, 18.3), (13.3, 16.0), (13.0, 13.0),
-             (12.2, 10.6), (12.3, 8.4), (13.2, 7.0), (15.5, 7.2), (18.5, 8.8), (21.5, 9.6), (24.5, 8.0), (26.7, 4.7),
-             (30.9, -1.9), (34.7, -8.0), (40.3, -16.0), (48, -32)]
-# the village land as a closed outline: the shore, closed far outside the terrain
-_FAR_LAND = FAR_SHORE + [(300, -32), (300, 400), (-90, 400)]
-_FAR_SEGS = []
+# The two shores, each as a line of points from upstream to downstream: from the creek's head down its banks,
+# round the lake, past the ford and down the gorge. Where the hero camera sees them, the points were measured from
+# the reference shot through that camera; from (-31, 28.8) and (-2, 54) downstream to the last points before the
+# gorge they are as they were.
+# The camera-side shore: the south bank of the creek, the lake's south shore with its bay and its point, the
+# south side of the pool, the bank below the rune stone where the stepping stones start, and the bank with the
+# ice.
+LAKE_SOUTH = [(-63.0, 43.6), (-61.2, 41.0), (-59.0, 37.6), (-56.6, 34.4), (-53.8, 32.2), (-50.4, 31.0), (-47.0, 31.2),
+              (-44.0, 31.9), (-41.4, 32.8), (-39.4, 33.5), (-37.8, 33.4), (-36.6, 32.3), (-35.0, 30.6), (-33.0, 29.4)]
+NEAR_SHORE = _CREEK_BANKS[0] + LAKE_SOUTH + [
+    (-31, 28.8), (-21.9, 26.5), (-14.9, 24.6), (-9.8, 22.4),
+    (-6.7, 20.0), (-4.24, 15.53), (-2.84, 11.62), (-1.89, 8.96), (-0.08, 6.72), (0.51, 5.94), (1.03, 5.25),
+    (1.22, 4.66), (1.57, 4.00), (2.09, 3.20), (2.55, 2.61), (2.99, 2.23), (3.32, 1.69), (3.55, 1.11),
+    (3.75, 0.62), (3.97, 0.28), (4.22, 0.04), (4.46, -0.17), (4.67, -0.37), (5.06, -0.73), (5.7, -1.8),
+    (6.9, -5.3), (12.5, -16.2)] + _GORGE_BANKS[0][1:]
+# The village shore: the north bank of the creek, the lake's north shore with its two bays and the point between
+# them, the far side of the wide misty pool, the west and south sides of the village's point of land, the spit
+# that carried the bridge, and the north-east bank of the gorge.
+LAKE_NORTH = [(-63.2, 49.8), (-61.4, 52.4), (-58.6, 54.6), (-55.0, 55.8), (-51.4, 56.4), (-48.4, 57.4), (-46.2, 59.4),
+              (-43.6, 61.0), (-40.6, 61.0), (-38.0, 59.6), (-36.0, 57.0), (-34.2, 54.2), (-32.6, 52.2), (-30.6, 51.0),
+              (-28.6, 51.8), (-27.4, 54.4), (-26.0, 57.0), (-24.0, 59.2), (-21.6, 60.1), (-20.1, 58.8), (-18.3, 57.0),
+              (-16.6, 55.4), (-14.6, 54.2), (-12.5, 53.86)]
+FAR_SHORE = _CREEK_BANKS[1] + LAKE_NORTH + [
+    (-2, 54.0), (2.6, 51.6), (6.0, 47.8), (7.6, 41.0), (7.3, 32.5),
+    (6.2, 25.5), (6.5, 22.4), (7.8, 20.8), (9.5, 20.2), (11.0, 20.0), (12.4, 18.3), (13.3, 16.0), (13.0, 13.0),
+    (12.2, 10.6), (12.3, 8.4), (13.2, 7.0), (15.5, 7.2), (18.5, 8.8), (21.5, 9.6), (24.5, 8.0), (26.7, 4.7),
+    (30.9, -1.9), (34.7, -8.0), (40.3, -16.0)] + _GORGE_BANKS[1][1:]
+# each shore's land as a closed outline: the shore, closed far outside the terrain. West of the creek's head the
+# two lands meet along a line, where both sides have the same ground (see ground_height)
+_NEAR_LAND = NEAR_SHORE + [(700.0, NEAR_SHORE[-1][1]), (700.0, -800.0), (-800.0, -800.0), (-800.0, CREEK_HEAD[1])]
+_FAR_LAND = FAR_SHORE + [(700.0, FAR_SHORE[-1][1]), (700.0, 800.0), (-800.0, 800.0), (-800.0, CREEK_HEAD[1])]
+# build_village_shore places its pieces by the distance along the village shore as it was first drawn, from
+# (-90, 52) by way of (-45, 53) and (-17, 53.8): the distance along the shore keeps that origin at (-2, 54)
+_FAR_ALONG_AT = ((-2, 54.0), math.hypot(45.0, 1.0) + math.hypot(28.0, 0.8) + math.hypot(15.0, 0.2))
 
 
-def _shore(x, y, line, land, segs):
-    """Metres inland from a shore line (negative over the water), and how far along the line the nearest
-    point lies, in metres from its upstream end. land is the shore closed into an outline of its land."""
-    if not segs:
-        run = 0.0
+class LineIndex:
+    """The distance from a point to a line of points, and which side of it the point lies on. It is wanted for
+    every point of the terrain, so the line's segments are sorted once into squares of CELL metres: a point
+    looks only at the segments that can be the nearest to anything in its square, and finds its side from the
+    outline's edges in its row of squares.
+
+    line: the points, open; outline: a closed outline whose inside is the positive side; start: how far along
+    the line its first point lies."""
+
+    CELL = 8.0
+
+    def __init__(self, line, outline, start=0.0):
+        self.segs = []
+        run = start
         for (ax, ay), (bx, by) in zip(line[:-1], line[1:]):
             L = math.hypot(bx - ax, by - ay)
-            segs.append((ax, ay, bx - ax, by - ay, L * L, run, L))
+            if L < 1e-9:
+                continue
+            self.segs.append((ax, ay, bx - ax, by - ay, L * L, run, L))
             run += L
-    best = 1e18
-    along = 0.0
-    for ax, ay, dx, dy, L2, run, L in segs:
+        self.edges = [(outline[i], outline[(i + 1) % len(outline)]) for i in range(len(outline))]
+        self.cells = {}
+        self.rows = {}
+
+    @staticmethod
+    def _d2(seg, x, y):
+        ax, ay, dx, dy, L2, run, L = seg
         t = ((x - ax) * dx + (y - ay) * dy) / L2
         t = 0.0 if t < 0.0 else (1.0 if t > 1.0 else t)
         ex = x - ax - dx * t
         ey = y - ay - dy * t
-        d2 = ex * ex + ey * ey
-        if d2 < best:
-            best = d2
-            along = run + L * t
-    inside = False
-    n = len(land)
-    for i in range(n):
-        ax, ay = land[i]
-        bx, by = land[(i + 1) % n]
-        if (ay > y) != (by > y) and x < ax + (bx - ax) * (y - ay) / (by - ay):
-            inside = not inside
-    d = math.sqrt(best)
-    return (d if inside else -d), along
+        return ex * ex + ey * ey, run + L * t
+
+    def _cell(self, key):
+        s = self.CELL
+        cx, cy = (key[0] + 0.5) * s, (key[1] + 0.5) * s
+        ds = [math.sqrt(self._d2(g, cx, cy)[0]) for g in self.segs]
+        near = min(ds) + s * 1.4143          # nothing in the square is nearer to any segment beyond this
+        segs = tuple(g for g, d in zip(self.segs, ds) if d <= near)
+        self.cells[key] = segs
+        return segs
+
+    def _row(self, j):
+        s = self.CELL
+        y0, y1 = j * s, (j + 1) * s
+        edges = tuple((ax, ay, bx, by) for (ax, ay), (bx, by) in self.edges if max(ay, by) >= y0 and min(ay, by) <= y1)
+        self.rows[j] = edges
+        return edges
+
+    def query(self, x, y):
+        """(metres from the line, positive inside the outline; how far along the line the nearest point lies)"""
+        s = self.CELL
+        key = (int(math.floor(x / s)), int(math.floor(y / s)))
+        segs = self.cells.get(key) or self._cell(key)
+        best = 1e18
+        along = 0.0
+        for g in segs:
+            d2, a = self._d2(g, x, y)
+            if d2 < best:
+                best, along = d2, a
+        edges = self.rows.get(key[1])
+        if edges is None:
+            edges = self._row(key[1])
+        inside = False
+        for ax, ay, bx, by in edges:
+            if (ay > y) != (by > y) and x < ax + (bx - ax) * (y - ay) / (by - ay):
+                inside = not inside
+        d = math.sqrt(best)
+        return (d if inside else -d), along
+
+
+def _far_start():
+    run, k = 0.0, FAR_SHORE.index(_FAR_ALONG_AT[0])
+    for (ax, ay), (bx, by) in zip(FAR_SHORE[:k], FAR_SHORE[1:k + 1]):
+        run += math.hypot(bx - ax, by - ay)
+    return _FAR_ALONG_AT[1] - run
+
+
+_NEAR_INDEX = LineIndex(NEAR_SHORE, _NEAR_LAND)
+_FAR_INDEX = LineIndex(FAR_SHORE, _FAR_LAND, _far_start())
+_FAR_SEGS = _FAR_INDEX.segs
+
+
+def _corridor_out():
+    """The boundary with the gate opened: the road's corridor runs on south past the gate, between walls that
+    the land rises to meet (see world_rise), and closes far beyond it."""
+    out = []
+    for p in BOUNDARY:
+        out.append(p)
+        if p == (-32, -82):
+            for y in (-100.0, -125.0, -150.0):
+                out.append((_road_x(y) - 5.0, y))
+            for y in (-150.0, -125.0, -100.0):
+                out.append((_road_x(y) + 5.0, y))
+    return out
+
+
+def _road_x(y):
+    """Where the road crosses the line at y, south of the forest mouth."""
+    for (ax, ay), (bx, by) in zip(ROAD[:-1], ROAD[1:]):
+        if by <= y <= ay:
+            return ax + (bx - ax) * (y - ay) / (by - ay)
+    return ROAD[-1][0]
+
+
+_RIM = _corridor_out()
+# the boundary as a line round the valley (closed); inside it is the positive side, so outside is negative
+_RIM_INDEX = LineIndex(_RIM + [_RIM[0]], _RIM)
+_GULLY_INDEX = LineIndex(CREEK_GULLY, CREEK_GULLY + [(-400.0, 76.0), (-400.0, -400.0)])
+_GULLY_LEN = sum(seg[6] for seg in _GULLY_INDEX.segs)
+# the foot of the north ridge, on west beyond the lake and on south along the east side down to the gorge; the
+# valley side is the inside
+_FOOT = [(-140.0, 92.0)] + [tuple(p) for p in ZONE["north_ridge_foot"]] + [(61.0, -14.0), (55.0, -28.0), (48.0, -40.0)]
+_FOOT_INDEX = LineIndex(_FOOT, _FOOT + [(48.0, -400.0), (-400.0, -400.0), (-400.0, 92.0)])
+# The pass to the north-west: north of the lake the ridges fall away, and the land runs on low between two lines
+# that open out north-north-west. From the ford and the village bank the afterglow and the moon stand low in the
+# sky that way, over the far forest; the ridges rise west and east of the pass.
+PASS_WEST = ((-37.0, 55.0), (-212.0, 330.0))
+PASS_EAST = ((17.5, 70.0), (78.0, 330.0))
 
 
 def far_shore(x, y):
     """Metres inland from the village shore (negative over the water and on the camera side), and how
     far along the shore the nearest point lies."""
-    return _shore(x, y, FAR_SHORE, _FAR_LAND, _FAR_SEGS)
+    return _FAR_INDEX.query(x, y)
 
 
 def near_shore(x, y):
     """Metres inland from the camera-side shore (negative over the water and on the village side)."""
-    return _shore(x, y, NEAR_SHORE, _NEAR_LAND, _NEAR_SEGS)[0]
+    return _NEAR_INDEX.query(x, y)[0]
 
 
 def far_point(along, inland=0.0):
     """The point at a distance along the village shore, moved inland by some metres (negative = into the water)."""
-    if not _FAR_SEGS:
-        far_shore(0.0, 0.0)
     for ax, ay, dx, dy, L2, run, L in _FAR_SEGS:
         if along <= run + L or (ax + dx, ay + dy) == FAR_SHORE[-1]:
             t = (along - run) / L
@@ -754,30 +936,293 @@ def far_along(x, y):
 
 # level ground under the houses: (x, y, radius, height, width of the slope around it). Filled in from HOUSES
 PADS = []
+# The valley floor round the ford and the village keeps its heights exactly: the shores' wobble, the shelves
+# under the water and the drifts of the new land stay outside this rectangle (x0, x1, y0, y1) and fade in over
+# KEEP_FADE metres beyond it
+KEEP = (-22.0, 47.0, -8.0, 68.0)
+KEEP_FADE = 10.0
+
+
+def keep_weight(x, y):
+    """1 inside KEEP, falling to 0 KEEP_FADE metres outside it."""
+    dx = max(KEEP[0] - x, 0.0, x - KEEP[1])
+    dy = max(KEEP[2] - y, 0.0, y - KEEP[3])
+    return 1.0 - smoothstep(0.0, KEEP_FADE, math.hypot(dx, dy))
+
+
+def ramp(t, w):
+    """0 up to t = 0, then a curve that turns into the straight line t - w / 2 at t = w: a smooth start."""
+    if t <= 0.0:
+        return 0.0
+    if t < w:
+        return t * t / (2.0 * w)
+    return t - 0.5 * w
+
+
+def soft_min(a, b, p=4.0):
+    """The smaller of two heights (both 0 or more), with the corner rounded off; 0 where either is 0."""
+    if a <= 0.0 or b <= 0.0:
+        return 0.0
+    return a * b / (a ** p + b ** p) ** (1.0 / p)
+
+
+def _side(x, y, line):
+    """Metres to the right of a line through two points (negative to its left)."""
+    (ax, ay), (bx, by) = line
+    L = math.hypot(bx - ax, by - ay)
+    return ((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / L
+
+
+def pass_weight(x, y):
+    """1 in the low pass north-west of the lake (between PASS_WEST and PASS_EAST and north of the lake), 0 where
+    the ridges stand. The ridges' feet are ragged, but on the west they only ever stand back from PASS_WEST."""
+    wob_w = 30.0 * (0.5 + 0.5 * noise.noise(Vector((x * 0.008, y * 0.008, 21.0)))) + \
+        12.0 * (0.5 + 0.5 * noise.noise(Vector((x * 0.025, y * 0.025, 22.0))))
+    wob_e = 6.0 + 14.0 * noise.noise(Vector((x * 0.013, y * 0.013, 23.0)))
+    inside_w = smoothstep(-80.0, 0.0, _side(x, y, PASS_WEST) + wob_w)      # PASS_WEST runs north: inside is its right
+    # PASS_EAST runs straight away from the ford, so the ridge's flank along it is a long gentle slope: a steep
+    # one would stand as a wall in the view from the ford
+    inside_e = smoothstep(-95.0, 0.0, -_side(x, y, PASS_EAST) + wob_e)
+    return inside_w * inside_e * smoothstep(20.0, 45.0, y)
+
+
+def peaks(x, y):
+    """0..1: the ridged shape of the mountains: broad crests and spurs with gullies between them, rougher high up."""
+    v0 = 1.0 - abs(noise.noise(Vector((x / 150.0, y / 150.0, 11.3))))
+    v1 = 1.0 - abs(noise.noise(Vector((x / 68.0, y / 68.0, 15.0))))
+    v2 = 1.0 - abs(noise.noise(Vector((x / 31.0, y / 31.0, 18.7))))
+    return (v0 * v0 + 0.45 * v1 * v1 * v0 + 0.2 * v2 * v2 * v0) / 1.65
+
+
+def valley_rise(x, y):
+    """The valley's own slope: from the ford the south bank rises gently southward, about a metre in ten, and
+    levels out in the forest of Oldroot Edge beyond the gate. 0 north of y = -6."""
+    t = -6.0 - y
+    return 0.1 * (ramp(t, 14.0) - ramp(t - 70.0, 40.0))
+
+
+def uplands(x, y):
+    """How high the land outside the valley rises above the valley floor once clear of the boundary: the ridges
+    round the valley, the mountains of the skirt beyond them, the low pass to the north-west, and the forest
+    hills to the south and along the road to Oldroot Edge."""
+    pk = peaks(x, y)
+    # the ridges round the valley, higher to the east, and beyond them an outer ring of mountains that hides the
+    # skirt's edge, falling away again just before it
+    ring = max(abs(x - 26.0), abs(y - 18.0))
+    mtn = (20.0 + 26.0 * smoothstep(40.0, 110.0, x)) * (0.5 + 0.7 * pk)
+    mtn += 40.0 * smoothstep(170.0, 285.0, ring) * (0.55 + 0.7 * pk) - 24.0 * smoothstep(300.0, 336.0, ring)
+    # south of the valley, within the strip of land the server's world runs on south (x -74..126), forest hills:
+    # 10 to 20 m high by the gate with the valley's rise, and rolling on south past it, with a swell where the
+    # skirt ends. The mountains either side of the strip have ragged feet
+    hills = 3.5 + 8.0 * pk + 2.5 * noise.noise(Vector((x * 0.017, y * 0.017, 7.7)))
+    hills += 3.0 * smoothstep(-70.0, -150.0, y) * noise.noise(Vector((x * 0.03, y * 0.03, 8.8)))
+    hills += 12.0 * smoothstep(-230.0, -300.0, y)
+    wob = 14.0 * noise.noise(Vector((x * 0.012, y * 0.012, 25.0)))
+    strip = smoothstep(ZONE_X[0] - 30.0, ZONE_X[0] + 6.0, x + wob) * smoothstep(ZONE_X[1] + 30.0, ZONE_X[1] - 6.0, x + wob)
+    w_hills = strip * smoothstep(-20.0, -42.0, y + 0.5 * wob)
+    # the pass to the north-west: as low as the valley floor as far as the far forest reaches, then rolling
+    # slowly up to the north
+    low = (7.0 * (0.7 + 0.6 * pk) + 2.0 * noise.noise(Vector((x * 0.02, y * 0.02, 27.0)))) * smoothstep(165.0, 330.0, y)
+    w_pass = pass_weight(x, y)
+    u = mtn * (1.0 - w_hills) + hills * w_hills
+    return u * (1.0 - w_pass) + low * w_pass
+
+
+# the rim: just inside the boundary the land starts to rise steeply, so that the boundary itself stands on a
+# slope too steep to climb
+RIM_IN = 1.8
+RIM_WIDTH = 4.0
+
+
+def bluff_height(x, y):
+    """How high the banks may rise straight from the water outside the valley: bluffs of 5 to 12 m in the gorge,
+    a few metres of rock where the west ridge meets the lake and the creek. Every few metres the face is broken
+    into buttresses and clefts, so that no stretch of it stands flat with a level top."""
+    gorge = smoothstep(-6.0, 16.0, x) * smoothstep(-6.0, -26.0, y)
+    big = noise.noise(Vector((x * 0.05, y * 0.05, 13.0)))
+    small = noise.noise(Vector((x * 0.17, y * 0.17, 14.0)))
+    return 4.5 + 4.0 * gorge + (1.0 + 1.5 * gorge) * big + (0.8 + 1.6 * gorge) * small
+
+
+def world_rise(x, y, dw):
+    """How far the land at (x, y), dw metres inland from the water, stands above the valley floor's own heights
+    (ground_height's land): the valley's slope south, the foot of the north ridge, and outside the boundary the
+    rim and the uplands, kept down to bluffs near the water and cut by the creek's gully. 0 inside the boundary
+    but for the north ridge's foot and the southward slope."""
+    s = valley_rise(x, y)
+    w_pass = pass_weight(x, y)
+    # the north ridge's foot rises gently from the foot line (zone.json) to the rim; it fades out at the line's
+    # two ends, west of the valley and down the east side towards the gorge
+    foot = _FOOT_INDEX.query(x, y)[0]
+    if foot < 0.0:
+        s += 0.2 * ramp(min(-foot, 12.0), 6.0) * (1.0 - w_pass) * smoothstep(-75.0, -45.0, x) * smoothstep(-45.0, -25.0, y)
+    b = -_RIM_INDEX.query(x, y)[0] + RIM_IN + 1.0 * noise.noise(Vector((x * 0.07, y * 0.07, 3.3)))
+    # past the gate the road's cutting grows shallower until the forest land closes over it
+    f = smoothstep(-88.0, -130.0, y)
+    if b <= 0.0:
+        return s + f * uplands(x, y) if f > 0.0 else s
+    # in the pass the rim is a bank of drifted snow, lower but steeper, with the land falling away behind it
+    h_rim = (4.0 + 1.0 * noise.noise(Vector((x * 0.04, y * 0.04, 5.5)))) * (1.0 - w_pass) + 3.2 * w_pass
+    rim = h_rim * smoothstep(0.0, RIM_WIDTH * (1.0 - 0.4 * w_pass), b)
+    u = uplands(x, y)
+    # how far beyond the rim the uplands reach their height: the higher, the further, so that the slopes stay
+    # mostly gentle enough for the forest, with bands of rock where they steepen
+    reach = (30.0 + 0.9 * max(u, 0.0)) * (1.0 - w_pass) + 12.0 * w_pass
+    r = rim + (u - h_rim) * smoothstep(2.0, reach, b)
+    r = r * (1.0 - f) + u * f
+    # near the water the land rises no higher than a bluff; but the rim stands along the boundary right down to
+    # the water, where the river and the creek leave the valley, so no one walks out along their shores
+    # (the face leans back further in some places than in others)
+    face = 5.0 + 2.5 * noise.noise(Vector((x * 0.08, y * 0.08, 15.0)))
+    bluff = soft_min(r, bluff_height(x, y) * smoothstep(0.3, face, dw) + 0.95 * ramp(dw - 3.0, face))
+    on_rim = 1.0 - smoothstep(RIM_WIDTH + 2.0, RIM_WIDTH + 10.0, b)
+    r = bluff + (r - bluff) * on_rim
+    # and along the creek and the gorge the snow has drifted into a steep bank at the water's edge, even where
+    # the land behind it lies low (in the passes), so that no one climbs out of the stream bed onto the land
+    # beyond the boundary. Not on the rim's inner face: there its gentle back would make a ramp up the rim
+    lip = (2.4 + 0.8 * noise.noise(Vector((x * 0.09, y * 0.09, 16.0)))) * smoothstep(0.2, 1.5, dw) * \
+        (1.0 - smoothstep(3.5, 9.0, dw)) * smoothstep(RIM_WIDTH + 1.0, RIM_WIDTH + 9.0, b)
+    if lip > 0.0:
+        r = (max(r, 0.0) ** 4 + lip ** 4) ** 0.25
+    # the creek's gully: a step of rock at the creek's head, then a frozen stream bed climbing gently westward
+    # between steep sides
+    g, along = _GULLY_INDEX.query(x, y)
+    if -40.0 < g < 40.0 and along > 0.0:
+        floor = 3.2 * smoothstep(0.0, 3.0, along) + 0.07 * along
+        # its sides fade into the ridge 30-40 m out, and the gully itself fades out over its last 40 m
+        k = smoothstep(40.0, 28.0, abs(g)) * (1.0 - smoothstep(_GULLY_LEN - 40.0, _GULLY_LEN, along))
+        r += (soft_min(r, floor + 0.85 * abs(g) + 0.2) - r) * k
+    return s + max(r, 0.0)
+
+
+def drifts(x, y):
+    """The wind's drifts and the small lumps of the snow crust, on the new land beyond the valley floor."""
+    return (0.16 * noise.noise(Vector((x * 0.12, y * 0.12, 9.1))) + 0.07 * noise.noise(Vector((x * 0.33, y * 0.33, 9.7))))
+
+
+RELIEF_WINDOW = (-12.0, 16.0, -8.0, 20.0)   # where the trodden snow near the ford is modelled (snow_relief)
+RELIEF_FEATHER = 3.0                        # beyond it the wind's crust fades out over this many metres
+
+
+def relief(x, y):
+    """snow_relief inside RELIEF_WINDOW; outside it the wind-cut crust of snow_relief fades out (feathered)."""
+    x0, x1, y0, y1 = RELIEF_WINDOW
+    if x0 < x < x1 and y0 < y < y1:
+        return snow_relief(x, y)
+    out = math.hypot(max(x0 - x, 0.0, x - x1), max(y0 - y, 0.0, y - y1))
+    if out >= RELIEF_FEATHER:
+        return 0.0
+    n1 = noise.noise(Vector((x * 1.1, y * 1.1, 2.2)))
+    n2 = noise.noise(Vector((x * 2.7, y * 2.7, 3.1)))
+    crust = 0.05 * (1.0 - abs(n2)) + 0.02 * noise.noise(Vector((x * 6.5, y * 6.5, 5.3)))
+    return (0.085 * n1 + crust) * (1.0 - smoothstep(0.0, RELIEF_FEATHER, out))
+
+
+def shores(x, y):
+    """(metres inland from the village shore, metres inland from the camera-side shore, along the village shore),
+    with a wobble outside the valley floor round the ford, so that the new shores are not drawn with a ruler."""
+    e, along = _FAR_INDEX.query(x, y)
+    n = _NEAR_INDEX.query(x, y)[0]
+    k = 1.0 - keep_weight(x, y)
+    if k > 0.0 and math.hypot(x - 3.0, y - 6.0) > 15.0:
+        wob = k * 1.4 * noise.noise(Vector((x * 0.07, y * 0.07, 17.0)))
+        e += wob
+        n += wob
+    return e, n, along
+
+
+# The river bed. The river can be crossed at the ford and nowhere else: along the ford band (zone.json) it runs
+# over a bar of gravel, a riffle, with about 0.3 m of water on it, which falls away over 1.5 to 4 m either side
+# of the band; the rest of the channel lies 2 to 2.5 m deep, and so do the lake and the creek. Only the bed well
+# under the water changes (the ground above SHALLOW_KEPT keeps its height), so the water's edge stays where it was.
+FORD_BAND = [tuple(p) for p in ZONE["ford_band"]]
+WATER_LEVEL = -0.05         # the water's surface (build_water)
+RIFFLE_BED = -0.35          # the bed on the bar, under the ford band
+RIFFLE_FLAT = 1.5           # metres either side of the band where the bar is level
+RIFFLE_EDGE = 4.0           # where it has fallen to the channel's depth
+CHANNEL_BED = -2.25         # the deep channel's bed, give or take 0.25 m
+SHALLOW_KEPT = -0.3         # the bed above this keeps its height
+_BAND_BOX = (min(p[0] for p in FORD_BAND) - RIFFLE_EDGE, max(p[0] for p in FORD_BAND) + RIFFLE_EDGE,
+             min(p[1] for p in FORD_BAND) - RIFFLE_EDGE, max(p[1] for p in FORD_BAND) + RIFFLE_EDGE)
+
+
+def line_distance(x, y, line):
+    """Metres from (x, y) to the nearest point of a line of points."""
+    best = 1e9
+    for (ax, ay), (bx, by) in zip(line[:-1], line[1:]):
+        dx, dy = bx - ax, by - ay
+        t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+        best = min(best, math.hypot(x - ax - dx * t, y - ay - dy * t))
+    return best
+
+
+def channel_bed(x, y):
+    """The deep channel's bed at (x, y): CHANNEL_BED with slow swells of a quarter of a metre."""
+    return CHANNEL_BED + 0.25 * noise.noise(Vector((x * 0.09, y * 0.09, 41.0)))
+
+
+def river_bed(x, y, h):
+    """The ground h of the valley (valley_ground) with the river bed deepened into the channel, and the riffle
+    raised under the ford band."""
+    if h >= SHALLOW_KEPT:
+        return h
+    deep = channel_bed(x, y)
+    h += (deep - h) * smoothstep(SHALLOW_KEPT, -1.1, h)
+    x0, x1, y0, y1 = _BAND_BOX
+    if x0 < x < x1 and y0 < y < y1:
+        d = line_distance(x, y, FORD_BAND)
+        if d < RIFFLE_EDGE:
+            bar = RIFFLE_BED + 0.03 * noise.noise(Vector((x * 0.8, y * 0.8, 43.0)))
+            h = max(h, bar + (deep - bar) * smoothstep(RIFFLE_FLAT, RIFFLE_EDGE, d))
+    return h
 
 
 def ground_height(x, y):
+    """The height of the ground at (x, y), or of the river bed where it lies under the water."""
+    return river_bed(x, y, valley_ground(x, y))
+
+
+def valley_ground(x, y):
+    """The ground as the valley shapes it, before the river bed is deepened and the riffle raised (river_bed)."""
     base = 0.3 + 0.18 * noise.noise(Vector((x * 0.08, y * 0.08, 0.3))) + 0.08 * noise.noise(Vector((x * 0.4, y * 0.4, 1.7)))
-    if -12 < x < 16 and -8 < y < 20:
-        base += snow_relief(x, y)
+    base += relief(x, y)
+    keep = keep_weight(x, y)
+    if keep < 1.0:
+        base += (1.0 - keep) * drifts(x, y)
+    e, n, _ = shores(x, y)
+    dw = max(e, n)
     bed = -1.4 + 0.3 * noise.noise(Vector((x * 0.2, y * 0.2, 4)))
-    e = far_shore(x, y)[0]
+    if keep < 1.0:
+        # outside the valley floor round the ford: a shallow shelf before the drop along the lake's shores inside
+        # the boundary; none in the creek and the gorge, where the water stays deep to the foot of the rock
+        b = -_RIM_INDEX.query(x, y)[0]
+        shelf = smoothstep(-2.0, -8.0, b)
+        width = 2.5 + 2.0 * noise.noise(Vector((x * 0.05, y * 0.05, 19.0)))
+        shelved = max(bed, -0.35 - 1.3 * smoothstep(width, width + 3.0, -dw))
+        deep = -1.7 + 0.3 * noise.noise(Vector((x * 0.2, y * 0.2, 4)))
+        new_bed = shelved * shelf + deep * (1.0 - shelf)
+        bed = bed * keep + new_bed * (1.0 - keep)
+    rise = world_rise(x, y, dw)
     far_land = smoothstep(-2.5, 1.5, e)
-    near_land = smoothstep(-2.6, 1.0, near_shore(x, y))     # the bank drops into the water over a few steps
+    near_land = smoothstep(-2.6, 1.0, n)     # the bank drops into the water over a few steps
+    # west of the lake the two banks meet: there the bank-side terms fade out, so the two lands agree
+    west = smoothstep(-58.0, -72.0, x)
     if far_land >= near_land:
-        # the village side: a snow slope from the water up to the houses, then the forest hill behind them
-        land = base + 0.35 * smoothstep(0, 6, e) + 0.45 * smoothstep(4, 14, e) + 0.3 * smoothstep(12, 24, e)
-        # the forest hill rises behind the hall only: seen from the ford (the placement frame's eye, where the
-        # hero camera stood), the reference keeps the mountain and the sky open to the left of it
-        bearing = math.atan2(x - PLACE_XY[0], y - PLACE_XY[1])
-        land += (max(0.0, (y - 58)) * 0.22 + max(0.0, (y - 85)) * 0.25) * smoothstep(0.27, 0.41, bearing)
+        # the village side: a snow slope from the water up to the houses
+        land = base + (0.35 * smoothstep(0, 6, e) + 0.45 * smoothstep(4, 14, e) + 0.3 * smoothstep(12, 24, e)) * (1.0 - west)
+        land += rise
         for px, py, pr, pz, blend in PADS:
             dd = math.hypot(x - px, y - py)
             if dd < pr + blend:
                 k = 1.0 - smoothstep(pr, pr + blend, dd)
                 land = land * (1 - k) + pz * k
         return bed * (1 - far_land) + land * far_land
-    land = base + max(0.0, (y - 28)) * 0.25 * smoothstep(-6, -16, x) + max(0.0, -x - 9) * 0.12
+    # the camera side rises gently westward, and further west it levels out; along the lake's south shore it
+    # rises from the water over some fifteen metres, a slope one can walk
+    u = max(0.0, -x - 9.0)
+    tilt = 0.12 * (u if u <= 16.0 else 16.0 + 10.0 * (1.0 - math.exp(-(u - 16.0) / 10.0)))
+    tilt *= 1.0 - smoothstep(-16.0, -26.0, x) * (1.0 - smoothstep(0.0, 15.0, n))
+    land = base + tilt * (1.0 - west) + rise
     return bed * (1 - near_land) + land * near_land
 
 
@@ -800,6 +1245,10 @@ PRINT_REACH = 0.36    # how far from its middle a print (with its rim) changes t
 PRINT_DEEPEST = 0.09  # prints trodden into each other sink no deeper than about this
 # the trodden path from the hero camera's side of the bank up to the first stepping stone
 FORD_PATH = ((0.68, -1.5), (0.8, 0.0), (0.88, 1.4), (0.98, 2.8), (1.15, 4.25))
+# and on the far side, from the last of the stepping stones beyond the bridge (FAR_STONES) down the bank to the
+# landing (zone.json P3's first point) and on up the spit between the boulders of the village shore, the way the
+# walkers go (walkcheck.py's route R2)
+SPIT_PATH = ((12.95, 12.0), (13.1, 11.7), (13.12, 11.35), (13.9, 11.12), (14.35, 11.38), (15.25, 11.65), (16.3, 11.8))
 # main() stands the wanderer and the woodpile on the ground height at these points: the prints keep clear of
 # them, so neither sinks into the snow
 PRINTS_KEEP_CLEAR = ((0.03, 0.62), (-2.3, 1.0))
@@ -881,6 +1330,13 @@ def _make_footprints():
         t, d = rng.uniform(0.1, 0.95), rng.uniform(0.15, 0.6)
         put(-3.13 + 1.30 * t + 0.83 * d, -0.15 + 1.95 * t - 0.56 * d, rng.uniform(0, 2 * math.pi), rng.uniform(0.04, 0.06),
             rng.uniform(0.3, 0.8), apart=0.15, size=rng.uniform(0.8, 1.0))
+    # beyond the river: the path from the last stepping stone up the village spit (SPIT_PATH), walked less often,
+    # two lanes of older prints
+    for k, (lane, stride, size, age) in enumerate(((0.05, 0.38, 1.0, 0.35), (-0.26, 0.42, 0.88, 0.7))):
+        for (ax, ay), (bx, by) in zip(SPIT_PATH[:-1], SPIT_PATH[1:]):
+            L = math.hypot(bx - ax, by - ay)
+            nx, ny = (by - ay) / L * lane, -(bx - ax) / L * lane
+            walk(ax + nx, ay + ny, bx + nx, by + ny, stride, age, sway=0.05, seed=k + 20, size=size)
 
 
 def print_shape(dx, dy, ca, sa, depth, age, size=1.0):
@@ -975,6 +1431,9 @@ def print_maps():
         px = np.ones((h, w, 4), np.float32)
         px[..., :3] = values[..., None]
         picture.pixels.foreach_set(px.ravel())
+        # packed into the .blend (as OpenEXR, every value kept), so a saved scene keeps its prints: an image made
+        # here and left unpacked comes back blank when the scene is opened again (render_views.py, the probes)
+        picture.pack()
         pictures.append(picture)
     return pictures
 
@@ -1065,14 +1524,16 @@ def near_snow(x, y):
 
 
 def ford_path(x, y):
-    """0..1: how much a point lies on the trodden path up to the stepping stones (FORD_PATH)."""
-    if y < FORD_PATH[0][1] - 0.6 or y > FORD_PATH[-1][1] + 0.6:
-        return 0.0
+    """0..1: how much a point lies on the trodden path up to the stepping stones (FORD_PATH), or on the one from the
+    stones beyond the bridge up the village spit (SPIT_PATH)."""
     best = 9.0
-    for (ax, ay), (bx, by) in zip(FORD_PATH[:-1], FORD_PATH[1:]):
-        dx, dy = bx - ax, by - ay
-        t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
-        best = min(best, math.hypot(x - ax - dx * t, y - ay - dy * t))
+    if FORD_PATH[0][1] - 0.6 <= y <= FORD_PATH[-1][1] + 0.6:
+        best = line_distance(x, y, FORD_PATH)
+    xs, ys = [p[0] for p in SPIT_PATH], [p[1] for p in SPIT_PATH]
+    if min(xs) - 0.7 <= x <= max(xs) + 0.7 and min(ys) - 0.7 <= y <= max(ys) + 0.7:
+        best = min(best, line_distance(x, y, SPIT_PATH))
+    if best >= 9.0:
+        return 0.0
     return smoothstep(0.55, 0.3, best + 0.08 * noise.noise(Vector((x * 1.7, y * 1.7, 6.1))))
 
 
@@ -1096,69 +1557,335 @@ def smoothstep(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-def build_terrain():
-    b = Builder()
-    mi = b.mi(M["snow"])
-    mi_far = b.mi(M["snowfar"])
-    # denser near the camera; three nested grids keep the vert count sane
-    regions = [((-14, 18), (-4, 26), 0.25), ((-60, 70), (-25, 160), 1.5)]
-    # single grid with non-uniform spacing
-    # finest where the hero camera sees trodden snow close up: 4 cm, so a boot print keeps its edges
+# The terrain is built in tiles, so that a view draws only the ground near it and Unity gets a collider for each
+# tile: tiles of about 32 m over the zone square and 40 m round it (TILE_X, TILE_Y), and round those a coarse
+# skirt of tiles about 96 m across (SKIRT_X, SKIRT_Y) that runs out some 330 m from the middle of the valley
+# and climbs into the mountains round it. The tile under the hero camera's near ground (HERO_TILE) keeps the
+# old terrain's grid lines exactly: 4 cm where the boot prints are, 12 cm round the ford (and adds lines about
+# 6 cm apart across the path up the village spit, for its prints). Where tiles of different grids meet, both take
+# every point that either has on the seam, so they share all the points of their seams and nothing can open
+# between them; and each point's normal is taken from the faces of all the tiles round it, so no seam shows in
+# the shading either.
+TILE_X = (-114.0, -80.0, -47.0, -14.0, 18.04, 50.0, 82.0, 114.0, 140.0, 166.0)
+TILE_Y = (-122.0, -94.0, -66.0, -38.0, -8.0, 26.2, 58.0, 90.0, 124.0, 158.0)
+SKIRT_X = (-306.0, -210.0, -114.0, -21.0, 72.0, 166.0, 262.0, 358.0)
+SKIRT_Y = (-314.0, -218.0, -122.0, -29.0, 65.0, 158.0, 254.0, 350.0)
+HERO_TILE = (-14.0, 18.04, -8.0, 26.2)
+# bare rock instead of snow where the ground is steeper than this many degrees, give or take a few
+ROCK_SLOPE = 38.0
+
+
+def hero_grid():
+    """The old terrain's grid lines within HERO_TILE (finest where the hero camera sees trodden snow close up),
+    and lines about 6 cm apart across the path up the village spit (SPIT_PATH), so that its prints keep their shape;
+    they halve and quarter the old lines there."""
+    x0, x1, y0, y1 = HERO_TILE
     xs = sorted(set([round(-80 + i * 1.6, 3) for i in range(101)] + [round(-14 + i * 0.12, 3) for i in range(268)]
                     + [round(-3.6 + i * 0.04, 3) for i in range(171)] + [round(3.26 + i * 0.06, 3) for i in range(36)]))
     ys = sorted(set([round(-25 + i * 1.6, 3) for i in range(141)] + [round(-8 + i * 0.12, 3) for i in range(160)]
                     + [round(11.2 + i * 0.25, 3) for i in range(60)] + [round(-1.0 + i * 0.06, 3) for i in range(10)]
-                    + [round(-0.4 + i * 0.04, 3) for i in range(86)] + [round(3.06 + i * 0.06, 3) for i in range(77)]))
-    xs = [x for x in xs if -80 <= x <= 80]
-    ys = [y for y in ys if -25 <= y <= 200]
-    # where the snow material draws the prints and the earth of the path, and darkens the snow in the woodpile's
-    # shadow (Blender only: the Unity export takes no vertex attributes)
-    prints = b.bm.verts.layers.float.new("prints")
-    earth = b.bm.verts.layers.float.new("earth")
-    shade = b.bm.verts.layers.float.new("shade")
-    x0, y0, step, w, h = PRINT_MAP
-    grid = []
-    for y in ys:
-        row = []
-        for x in xs:
-            v = b.bm.verts.new((x, y, ground_height(x, y)))
-            if x0 <= x <= x0 + w * step and y0 <= y <= y0 + h * step:
-                v[prints] = 1.0
-                v[earth] = path_earth(x, y)
-                v[shade] = woodpile_shade(x, y)
-            row.append(v)
-        grid.append(row)
-    for j in range(len(ys) - 1):
-        for i in range(len(xs) - 1):
-            f = b.bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
-            cx, cy = xs[i], ys[j]
-            # the village bank catches the warm village light: a less saturated snow there
-            f.material_index = mi_far if far_shore(cx, cy)[0] > -3.0 else mi
-            for loop in f.loops:
-                c = loop.vert.co
-                loop[b.uv].uv = (c.x / 3.0, c.y / 3.0)
-    return b.finish("Terrain", "Terrain")
+                    + [round(-0.4 + i * 0.04, 3) for i in range(86)] + [round(3.06 + i * 0.06, 3) for i in range(77)]
+                    + [round(10.48 + i * 0.06, 3) for i in range(12)] + [round(11.2 + i * 0.0625, 3) for i in range(20)]))
+    return [x for x in xs if x0 <= x <= x1], [y for y in ys if y0 <= y <= y1]
+
+
+def tile_lines(a, b, step):
+    """Grid lines from a to b, ends included, about step apart."""
+    n = max(3, int(math.ceil((b - a) / step - 1e-6)))
+    return [round(a + (b - a) * i / n, 3) for i in range(n)] + [b]
+
+
+def tile_step(x0, x1, y0, y1):
+    """The grid of an inner tile: 0.8 m round the hero tile, 1 m where one walks (inside the boundary, and along
+    the road on past the gate), 1.6 m on the slopes and ridges beyond."""
+    hx0, hx1, hy0, hy1 = HERO_TILE
+    if x0 <= hx1 and x1 >= hx0 and y0 <= hy1 and y1 >= hy0:
+        return 0.8
+    for i in range(9):
+        for j in range(9):
+            if _RIM_INDEX.query(x0 + (x1 - x0) * i / 8.0, y0 + (y1 - y0) * j / 8.0)[0] > -4.0:
+                return 1.0
+    return 1.6
+
+
+def terrain_tiles():
+    """(name, x0, x1, y0, y1, grid lines in x, grid lines in y) for every tile, the inner tiles first."""
+    tiles = []
+    for i in range(len(TILE_X) - 1):
+        for j in range(len(TILE_Y) - 1):
+            x0, x1, y0, y1 = TILE_X[i], TILE_X[i + 1], TILE_Y[j], TILE_Y[j + 1]
+            if (x0, x1, y0, y1) == HERO_TILE:
+                xs, ys = hero_grid()
+            else:
+                step = tile_step(x0, x1, y0, y1)
+                xs, ys = tile_lines(x0, x1, step), tile_lines(y0, y1, step)
+            tiles.append(("Terrain_%d_%d" % (i, j), x0, x1, y0, y1, xs, ys))
+    n = len(SKIRT_X) - 1
+    for i in range(n):
+        for j in range(n):
+            if 2 <= i <= n - 3 and 2 <= j <= n - 3:
+                continue                    # the inner tiles' square
+            x0, x1, y0, y1 = SKIRT_X[i], SKIRT_X[i + 1], SKIRT_Y[j], SKIRT_Y[j + 1]
+            step = 3.0 if 1 <= i <= n - 2 and 1 <= j <= n - 2 else 6.0
+            tiles.append(("TerrainSkirt_%d_%d" % (i, j), x0, x1, y0, y1, tile_lines(x0, x1, step),
+                          tile_lines(y0, y1, step)))
+    return tiles
+
+
+def _strip(lower, upper):
+    """Triangles between two rows of points that start and end at the same place: each row a list of
+    (how far along, point), in order."""
+    tris = []
+    i = j = 0
+    while i < len(lower) - 1 or j < len(upper) - 1:
+        if j == len(upper) - 1 or (i < len(lower) - 1 and lower[i + 1][0] <= upper[j + 1][0]):
+            tris.append((lower[i][1], lower[i + 1][1], upper[j][1]))
+            i += 1
+        else:
+            tris.append((lower[i][1], upper[j + 1][1], upper[j][1]))
+            j += 1
+    return tris
+
+
+def tile_faces(tile, seam_x, seam_y, vid):
+    """A tile's faces: quads between its own grid lines inside, and round its edge triangles that take in every
+    point of its seams (seam_x[x]: the y of every point on the line at x; seam_y likewise)."""
+    _, x0, x1, y0, y1, xs, ys = tile
+    W = [y for y in seam_x[x0] if y0 <= y <= y1]
+    E = [y for y in seam_x[x1] if y0 <= y <= y1]
+    S = [x for x in seam_y[y0] if x0 <= x <= x1]
+    N = [x for x in seam_y[y1] if x0 <= x <= x1]
+    xa, xb, ya, yb = xs[1], xs[-2], ys[1], ys[-2]
+    faces = []
+    for j in range(1, len(ys) - 2):
+        for i in range(1, len(xs) - 2):
+            faces.append((vid(xs[i], ys[j]), vid(xs[i + 1], ys[j]), vid(xs[i + 1], ys[j + 1]), vid(xs[i], ys[j + 1])))
+    # the four sides: strips between the seam and the first grid line inside
+    row, col = xs[1:-1], ys[1:-1]
+    faces += _strip([(x, vid(x, y0)) for x in S if xa <= x <= xb], [(x, vid(x, ya)) for x in row])
+    faces += _strip([(x, vid(x, yb)) for x in row], [(x, vid(x, y1)) for x in N if xa <= x <= xb])
+    faces += _strip([(y, vid(x0, y)) for y in W if ya <= y <= yb], [(y, vid(xa, y)) for y in col])
+    faces += _strip([(y, vid(xb, y)) for y in col], [(y, vid(x1, y)) for y in E if ya <= y <= yb])
+    # the corners: a fan from the corner of the inner grid round the seam points between its two sides
+    for apex, path in (((xa, ya), [(x0, y) for y in reversed(W) if y <= ya] + [(x, y0) for x in S if x0 < x <= xa]),
+                       ((xb, ya), [(x, y0) for x in S if x >= xb] + [(x1, y) for y in E if y0 < y <= ya]),
+                       ((xb, yb), [(x1, y) for y in E if y >= yb] + [(x, y1) for x in reversed(N) if xb <= x < x1]),
+                       ((xa, yb), [(x, y1) for x in reversed(N) if x <= xa] + [(x0, y) for y in reversed(W) if yb <= y < y1])):
+        a = vid(*apex)
+        for p, q in zip(path[:-1], path[1:]):
+            faces.append((a, vid(*p), vid(*q)))
+    return faces
+
+
+def rock_field(x, y, z, up):
+    """Above 0 where the terrain is bare rock: too steep for the snow to lie (up: the upward part of the ground's
+    normal there). Only out on the slopes and ridges beyond the boundary: the steep rim along the boundary itself
+    is drifted snow, as are the lowest few metres over the water and everything under it. The limit wanders with the noise, in broad sweeps and in
+    smaller patches, so that the rock shows through the snow in ragged bands; and it steps with the height, so
+    that on the steeper slopes the snow lies along ledges across the rock. A smooth field, so the line between
+    rock and snow (where it is 0) can be drawn through the faces rather than round them."""
+    c = Vector((x, y, 31.0))
+    ledge = math.sin(z * 0.85 + 2.5 * noise.noise(c * 0.025))
+    limit = ROCK_SLOPE + 4.0 * noise.noise(c * 0.06) + 2.5 * noise.noise(c * 0.2) + 4.0 * ledge
+    steep = math.cos(math.radians(limit)) - up
+    out = -_RIM_INDEX.query(x, y)[0] - 8.0 - 3.0 * noise.noise(c * 0.05)
+    # and the lowest few metres over the water are drifted snow, piled against the foot of the rock
+    return min(steep, 0.02 * out, 0.1 * (z - 2.8 - 1.2 * noise.noise(c * 0.08)))
+
+
+def _rock_pieces(face, r, cut):
+    """A face cut along the line where the rock field r (by point) is 0: [(points, is rock)]. cut(a, b) gives
+    the point where that line crosses the edge from a to b, the same for both faces along the edge."""
+    rock = [r[v] > 0.0 for v in face]
+    if all(rock) or not any(rock):
+        return [(face, rock[0])]
+    pieces = []
+    tris = [face] if len(face) == 3 else [(face[0], face[1], face[2]), (face[0], face[2], face[3])]
+    for t in tris:
+        k = [r[v] > 0.0 for v in t]
+        if all(k) or not any(k):
+            pieces.append((t, k[0]))
+            continue
+        for p, q, w in ((t[0], t[1], t[2]), (t[1], t[2], t[0]), (t[2], t[0], t[1])):
+            if (r[p] > 0.0) != (r[q] > 0.0) and (r[p] > 0.0) != (r[w] > 0.0):
+                pq, pw = cut(p, q), cut(p, w)
+                pieces.append(((p, pq, pw), r[p] > 0.0))
+                pieces.append(((pq, q, w, pw), r[p] <= 0.0))
+                break
+    return pieces
+
+
+def build_terrain():
+    import numpy as np
+    uv_rng()                # as every object does, so the objects after it keep their tile versions
+    tiles = terrain_tiles()
+    seam_x, seam_y = {}, {}
+    for _, x0, x1, y0, y1, xs, ys in tiles:
+        for x in (x0, x1):
+            seam_x.setdefault(x, set()).update(ys)
+        for y in (y0, y1):
+            seam_y.setdefault(y, set()).update(xs)
+    seam_x = {k: sorted(v) for k, v in seam_x.items()}
+    seam_y = {k: sorted(v) for k, v in seam_y.items()}
+    index = {}
+    coords = []
+
+    def vid(x, y):
+        k = index.get((x, y))
+        if k is None:
+            k = index[(x, y)] = len(coords)
+            coords.append((x, y, ground_height(x, y)))
+        return k
+
+    tile_faces_all = []
+    for tile in tiles:
+        faces = []
+        for f in tile_faces(tile, seam_x, seam_y, vid):
+            # every face turned up (the seams' triangles come either way round)
+            area = 0.0
+            for a, b in zip(f, f[1:] + f[:1]):
+                area += coords[a][0] * coords[b][1] - coords[b][0] * coords[a][1]
+            faces.append(f if area > 0.0 else f[::-1])
+        tile_faces_all.append(faces)
+    # the normals of the whole terrain, so the tiles' shading runs on across their seams
+    whole = bpy.data.meshes.new("TerrainWhole")
+    whole.from_pydata(coords, [], [f for faces in tile_faces_all for f in faces])
+    normals = np.zeros(len(coords) * 3, np.float32)
+    whole.vertex_normals.foreach_get("vector", normals)
+    normals = [tuple(n) for n in normals.reshape(-1, 3).tolist()]
+    bpy.data.meshes.remove(whole)
+    # where the rock shows: the field at every point (none on the hero tile, whose snow is as it was), and the
+    # faces cut along its 0 line; the points of the cuts are shared by the faces (and tiles) on either side
+    hx0, hx1, hy0, hy1 = HERO_TILE
+    field = []
+    for (x, y, z), n in zip(coords, normals):
+        if hx0 <= x <= hx1 and hy0 <= y <= hy1:
+            field.append(-1.0)
+        else:
+            v = rock_field(x, y, z, n[2])
+            field.append(v if v != 0.0 else -1e-6)
+    cuts = {}
+
+    def cut(a, b):
+        key = (a, b) if a < b else (b, a)
+        k = cuts.get(key)
+        if k is None:
+            t = field[key[0]] / (field[key[0]] - field[key[1]])
+            pa, pb = coords[key[0]], coords[key[1]]
+            na, nb = normals[key[0]], normals[key[1]]
+            n = [na[i] + (nb[i] - na[i]) * t for i in range(3)]
+            ln = math.sqrt(sum(c * c for c in n)) or 1.0
+            k = cuts[key] = len(coords)
+            coords.append(tuple(pa[i] + (pb[i] - pa[i]) * t for i in range(3)))
+            normals.append(tuple(c / ln for c in n))
+            field.append(0.0)
+        return k
+
+    x0p, y0p, step, w, h = PRINT_MAP
+    made = []
+    for tile, faces in zip(tiles, tile_faces_all):
+        name = tile[0]
+        pieces = [piece for f in faces for piece in _rock_pieces(f, field, cut)]
+        used = sorted({v for f, _ in pieces for v in f})
+        local = {g: k for k, g in enumerate(used)}
+        me = bpy.data.meshes.new(name)
+        me.from_pydata([coords[g] for g in used], [], [tuple(local[g] for g in f) for f, _ in pieces])
+        mats, uvs = [], []
+        for f, rock in pieces:
+            mats.append(1 if rock else 0)
+            p = [coords[g] for g in f]
+            if not rock:
+                for qx, qy, qz in p:
+                    uvs += (qx / 3.0, qy / 3.0)
+                continue
+            nx = ny = 0.0
+            for (ax, ay, az), (bx, by, bz) in zip(p, p[1:] + p[:1]):      # Newell's normal of the face
+                nx += (ay - by) * (az + bz)
+                ny += (az - bz) * (ax + bx)
+            for qx, qy, qz in p:
+                # the rock's picture laid on from the side the face looks to most
+                uvs += (qy / 4.0, qz / 4.0) if abs(nx) >= abs(ny) else (qx / 4.0, qz / 4.0)
+        me.materials.append(M["snow"])
+        if any(mats):
+            me.materials.append(M["cliff"])
+        me.polygons.foreach_set("material_index", mats)
+        me.uv_layers.new(name="UVMap").data.foreach_set("uv", uvs)
+        if name == "Terrain_%d_%d" % (TILE_X.index(HERO_TILE[0]), TILE_Y.index(HERO_TILE[2])):
+            # where the snow material draws the prints and the earth of the path, and darkens the snow in the
+            # woodpile's shadow (Blender only: the Unity export takes no vertex attributes)
+            layers = {k: me.attributes.new(k, "FLOAT", "POINT") for k in ("prints", "earth", "shade")}
+            values = {k: [] for k in layers}
+            for g in used:
+                x, y, _ = coords[g]
+                inside = x0p <= x <= x0p + w * step and y0p <= y <= y0p + h * step
+                values["prints"].append(1.0 if inside else 0.0)
+                values["earth"].append(path_earth(x, y) if inside else 0.0)
+                values["shade"].append(woodpile_shade(x, y) if inside else 0.0)
+            for k in layers:
+                layers[k].data.foreach_set("value", values[k])
+        me.shade_smooth()
+        me.normals_split_custom_set_from_vertices([normals[g] for g in used])
+        ob = bpy.data.objects.new(name, me)
+        coll("Terrain").objects.link(ob)
+        made.append(ob)
+    return made
+
+
+def terrain_objects():
+    """The terrain's tiles in the scene as built."""
+    return [ob for ob in bpy.data.objects if ob.name.startswith("Terrain") and ob.type == "MESH"]
+
+
+# the water's sheet is built from cells this many metres square
+WATER_CELL = 2.0
+# and reaches this far in under the banks, so no gap can open at the shore
+WATER_UNDER = 2.0
 
 
 def build_water():
+    """The water: a flat sheet at z -0.05 over the lake, the creek, the river and its gorge, out to WATER_UNDER
+    metres in under their banks, and over any hollow of the ground below the water's level. Built row by row
+    from cells WATER_CELL square: each run of wet cells in a row is one long quad. It ends a few metres inside
+    the skirt's edge, where the gorge has long since turned out of sight."""
     b = Builder()
     mi = b.mi(M["water"])
-    v = [b.bm.verts.new(p) for p in ((-80, -25, -0.05), (80, -25, -0.05), (80, 200, -0.05), (-80, 200, -0.05))]
-    f = b.bm.faces.new(v)
-    f.material_index = mi
-    for loop in f.loops:
-        c = loop.vert.co
-        # the ripples' picture on a square tile of 4 m: they are as long as they are wide, so nothing draws out into
-        # long streaks (the lamps' columns on the pool are build_reflections)
-        loop[b.uv].uv = (c.x / 4.0, c.y / 4.0)
+    c = WATER_CELL
+    x_lo, x_hi = -96.0, SKIRT_X[-1] - 4.0
+    y_lo, y_hi = -140.0, 70.0
+    nx, ny = int((x_hi - x_lo) / c), int((y_hi - y_lo) / c)
+    reach = WATER_UNDER + c * 0.71           # from a cell's middle to its corners
+
+    def wet(x, y):
+        e, n, _ = shores(x, y)
+        return max(e, n) < reach or ground_height(x, y) < -0.02
+
+    for j in range(ny):
+        ya, yb = y_lo + j * c, y_lo + (j + 1) * c
+        runs = []
+        start = None
+        for i in range(nx + 1):
+            on = i < nx and wet(x_lo + (i + 0.5) * c, ya + 0.5 * c)
+            if on and start is None:
+                start = i
+            elif not on and start is not None:
+                runs.append((start, i))
+                start = None
+        for i0, i1 in runs:
+            xa, xb = x_lo + i0 * c, x_lo + i1 * c
+            f = b.bm.faces.new([b.bm.verts.new(p) for p in ((xa, ya, -0.05), (xb, ya, -0.05), (xb, yb, -0.05),
+                                                           (xa, yb, -0.05))])
+            f.material_index = mi
+            for loop in f.loops:
+                co = loop.vert.co
+                # the ripples' picture on a square tile of 4 m: they are as long as they are wide, so nothing
+                # draws out into long streaks (the lamps' columns on the pool are build_reflections)
+                loop[b.uv].uv = (co.x / 4.0, co.y / 4.0)
     return b.finish("RiverWater", "Terrain", smooth=False)
 
 
-# the white water below the ford, where the reference shows it: (frame x and y of the middle of a patch, its width and
-# height in the picture, the quarter of rapids_foam.png it shows: 0 the foam pouring out from under the bridge's
-# deck, 1 the churned water below the crib and the stones, 2 and 3 standing waves below the fallen logs)
-WHITE_WATER = ((0.712, 0.556, 0.06, 0.035, 0), (0.69, 0.595, 0.17, 0.08, 1), (0.775, 0.636, 0.08, 0.03, 2),
-               (0.935, 0.65, 0.12, 0.038, 3))
+# the quarters of rapids_foam.png: the foam pouring out from under the bridge's deck, the churned water below the
+# crib and the stones, and two of standing waves
+FOAM_POURING, FOAM_CHURNED, FOAM_WAVES = 0, 1, (2, 3)
 # the line of the stepping stones, as (direction across it, pointing downstream) . (x, y) = RAPIDS_FROM: the
 # water turns from a mirror to broken water over a few metres below it
 RAPIDS_ACROSS = (0.79, -0.61)
@@ -1166,15 +1893,56 @@ RAPIDS_FROM = -1.1
 
 
 def build_rapids():
-    """Patches of white water lying on the river below the ford, each a quad placed by the hero shot. Each shows
-    one quarter of the foam picture, which fades out to a ragged edge inside its quarter."""
+    """Patches of white water lying on the river at the ford, placed in the world: the current runs across the ford
+    band (RAPIDS_ACROSS points downstream), and the water breaks behind everything that stands in it on the riffle
+    (the stepping stones, the crib, the prop, the stumps and the old post by the spit, the boulders that break the
+    surface) and where it pours off the riffle's downstream edge into the deep channel. Each patch is a quad on
+    the water, drawn out along the current, and shows one quarter of the foam picture, which fades out to a
+    ragged edge inside its quarter."""
     b = Builder()
     mi = b.mi(M["foam"])
-    for fx, fy, wide, tall, part in WHITE_WATER:
+    rng = random.Random(17)
+    down = Vector((RAPIDS_ACROSS[0], RAPIDS_ACROSS[1], 0.0)).normalized()
+    side = Vector((-down.y, down.x, 0.0))
+    patches = []                # (middle, length along the current, width across it)
+
+    def behind(x, y, size, part, stretch=2.0):
+        """The broken water in the lee of a thing size metres across that stands in the current at (x, y), showing
+        that quarter of the foam picture."""
+        length = size * stretch * rng.uniform(0.8, 1.2)
+        mid = Vector((x, y, 0.0)) + down * (size * 0.4 + length * 0.35) + side * (size * rng.uniform(-0.1, 0.1))
+        patches.append((mid, length, size * rng.uniform(1.0, 1.3), part))
+
+    for x, y, _top, wx, wy, _rot in ford_stones() + far_stones():
+        behind(x, y, 0.5 * (wx + wy), FOAM_CHURNED)
+    frame = bridge_frame()
+    behind(frame["crib"].x, frame["crib"].y, 1.9, FOAM_CHURNED)
+    behind(frame["prop"].x, frame["prop"].y, 0.35, FOAM_POURING, 3.0)
+    logs = fallen_logs()
+    for i, t in JAM_STUMPS:
+        p = logs[i][0].lerp(logs[i][1], t)
+        behind(p.x, p.y, 0.35, FOAM_POURING, 3.0)
+    post = frame_point(0.835, 0.494, -0.05)             # the old post by the spit (build_bridge)
+    behind(post.x, post.y, 0.3, FOAM_WAVES[0], 3.0)
+    q = frame_point(0.607, 0.612, -0.05)                 # the boulder below the stepping stones (main)
+    behind(q.x, q.y, 0.84, FOAM_CHURNED)
+    for k, (x, y, z, s) in enumerate(jam_rocks()):
+        if z + 0.6 * s > WATER_LEVEL:                    # the boulders that break the surface
+            behind(x, y, 2.0 * s, FOAM_WAVES[k % 2])
+    # the standing waves where the riffle's downstream edge drops into the deep channel, about 2 m below the band
+    band = [Vector((x, y, 0.0)) for x, y in FORD_BAND]
+    for p, p2 in zip(band[:-1], band[1:]):
+        count = max(1, int((p2 - p).length / 1.6))
+        for k in range(count):
+            mid = p.lerp(p2, (k + rng.uniform(0.25, 0.75)) / count) + down * rng.uniform(1.8, 2.3)
+            patches.append((mid, rng.uniform(1.0, 1.8), rng.uniform(0.9, 1.4), FOAM_WAVES[k % 2]))
+    for mid, length, width, part in patches:
+        if ground_height(mid.x, mid.y) > WATER_LEVEL - 0.12:      # on the bank or in its shallows
+            continue
         u0, v0 = 0.5 * (part % 2), 0.5 - 0.5 * (part // 2)
-        corners = ((fx - wide / 2, fy + tall / 2), (fx + wide / 2, fy + tall / 2), (fx + wide / 2, fy - tall / 2),
-                   (fx - wide / 2, fy - tall / 2))
-        f = b.bm.faces.new([b.bm.verts.new(frame_point(x, y, -0.025)) for x, y in corners])
+        corners = [mid + down * (length * da) + side * (width * ds) for da, ds in ((-0.5, -0.5), (0.5, -0.5), (0.5, 0.5),
+                                                                                   (-0.5, 0.5))]
+        f = b.bm.faces.new([b.bm.verts.new((p.x, p.y, WATER_LEVEL + 0.025)) for p in corners])
         f.material_index = mi
         for loop, (du, dv) in zip(f.loops, ((0, 0), (0.5, 0), (0.5, 0.5), (0, 0.5))):
             loop[b.uv].uv = (u0 + du, v0 + dv)
@@ -1713,15 +2481,179 @@ def granite_block(b, mat, size, bottom, wear, seed):
     return faces
 
 
-def build_stepping_stones(path):
+# ============================================================== the ford
+# The crossing runs from the near bank over the stepping stones to the crib of the wrecked bridge, along its deck,
+# and from the deck's far end over FAR_STONES to the village spit. Every step up or down along it, either way,
+# stays under the player's step of 0.4 m (walkcheck.py's capsule: 0.34 m at most, from the last stone by the
+# near bank onto the crib): the deck's top is about 0.73 m, the first stone beyond it 0.45 m, and the rest step
+# down to the spit's shore. FAR_STONES: (x, y of the middle of the top, top height, width, depth, turn from the
+# x axis in degrees).
+# They pass north of the fallen logs, between the end of the deck and the old post by the spit, so that no log
+# lies across them, and stand on the riffle.
+FAR_STONES = ((9.62, 12.02, 0.45, 0.9, 0.8, 25), (10.55, 12.4, 0.33, 0.85, 0.8, 12),
+              (11.5, 12.55, 0.22, 0.85, 0.75, 0), (12.38, 12.2, 0.12, 0.9, 0.8, -18))
+
+
+def ford_stones():
+    """The causeway of the ford: six blocks stepping out from the near bank to the crib of the wrecked bridge, and a
+    low one beside them upstream, where the reference shows them, as build_stepping_stones takes them: (frame x,
+    frame y of the middle of the top, top height, width, depth, turn from square to the placement frame's eye in
+    degrees)."""
+    stones = []
+    for fx, fy, top, wx, wy, turn in ((0.503, 0.599, 0.15, 1.45, 0.88, -3), (0.532, 0.5785, 0.17, 1.12, 0.85, 4),
+                                      (0.559, 0.555, 0.18, 1.22, 0.88, -2), (0.583, 0.5345, 0.18, 1.2, 0.88, 5),
+                                      (0.607, 0.5215, 0.18, 1.0, 0.85, -4), (0.625, 0.509, 0.18, 0.95, 0.85, 3),
+                                      (0.532, 0.539, 0.06, 0.66, 0.55, 20)):
+        q = frame_point(fx, fy, top)
+        stones.append((q.x, q.y, top, wx, wy, math.radians(turn) - math.atan2(q.x - PLACE_XY[0], q.y - PLACE_XY[1])))
+    return stones
+
+
+def far_stones():
+    """FAR_STONES as build_stepping_stones takes them."""
+    return [(x, y, top, wx, wy, math.radians(turn)) for x, y, top, wx, wy, turn in FAR_STONES]
+
+
+def bridge_frame():
+    """Where the wrecked bridge stands, as the hero shot shows it: the crib's middle at its middle layer and its two
+    directions (v along the hero camera's line of sight, w to the right in the picture), the deck's near and far
+    ends a and c (the near log's middle line), its directions e (along it) and n (across it, away from the hero
+    camera), and the top of the prop under its far end."""
+    view = frame_ray(0.672, 0.53)[1]
+    v = Vector((view.x, view.y, 0.0)).normalized()
+    w = Vector((v.y, -v.x, 0.0))
+    crib = frame_point(0.672, 0.532, 0.17) + v * 0.65
+    a = frame_point(0.655, 0.503, 0.58)
+    c = frame_point(0.80, 0.46, 0.62)
+    e = Vector((c.x - a.x, c.y - a.y, 0.0)).normalized()
+    n = Vector((-e.y, e.x, 0.0))
+    if n.dot(v) < 0.0:
+        n = -n
+    return dict(v=v, w=w, crib=crib, a=a, c=c, e=e, n=n, prop=c + n * 0.35 - e * 0.3)
+
+
+# the broken span: (frame x, y, height) of both ends, the log's radius and how much of it carries snow. The
+# steep ones have shed theirs
+FALLEN = (((0.763, 0.489, 0.35), (0.862, 0.510, 0.2), 0.17, 0.55), ((0.760, 0.556, 0.05), (0.8635, 0.497, 0.55), 0.13, 0.65),
+          ((0.820, 0.593, -0.1), (0.895, 0.476, 1.25), 0.085, 0.0), ((0.850, 0.566, 0.12), (1.03, 0.560, 0.16), 0.2, 0.65),
+          ((0.800, 0.462, 0.5), (0.90, 0.488, 0.25), 0.12, 0.55), ((0.812, 0.474, 0.42), (0.93, 0.512, 0.15), 0.11, 0.45),
+          ((0.74, 0.498, 0.3), (0.83, 0.525, 0.12), 0.12, 0.55), ((0.87, 0.455, 0.6), (0.97, 0.50, 0.3), 0.1, 0.45),
+          ((0.78, 0.53, 0.0), (0.845, 0.47, 0.5), 0.09, 0.0), ((0.88, 0.53, 0.05), (0.99, 0.515, 0.25), 0.12, 0.55),
+          ((0.905, 0.545, 0.1), (1.02, 0.50, 0.4), 0.14, 0.45), ((0.83, 0.445, 0.5), (0.915, 0.46, 0.35), 0.1, 0.55),
+          ((0.93, 0.58, 0.0), (1.04, 0.545, 0.2), 0.16, 0.55))
+# How each fallen log has come to rest, without moving what the hero shot shows of it: (log, which of its ends
+# moved, how). 'rest': that end has gone down onto the first thing under it, found by casting rays straight down
+# from the log's underside (nothing, if the log already lies on something low down: logs 0 and 6 are wedged
+# under the deck and lie on log 8). 'bed': down through the rest onto the river bed or the bank. 'reach': the log
+# runs on along its own line until it is stuck in the bed (the steep one, whose foot is in the deep water). They
+# settle in this order, each onto those before it. Logs 3 and 12 float side by side in the deep water and are
+# frozen into collars of ice (build_bridge); log 11 lies on the spit's bank as it is.
+SETTLE = ((2, 0, "reach"), (10, 1, "bed"), (9, 0, "rest"), (4, 1, "rest"), (7, 1, "bed"), (5, 1, "rest"),
+          (8, 0, "rest"), (6, 1, "rest"), (0, 1, "rest"), (1, 0, "bed"))
+# Boulders on the riffle that logs of the span came to rest on: (log, how far along it from its first end).
+# Each lies bedded in the river bed under that log (its middle at bed + 0.55 x its size, as the boulder below the
+# stepping stones), just large enough to reach up to it: the two under logs 8 and 9 stay under the water.
+JAM_ROCKS = ((8, 0.08), (5, 0.85), (4, 0.93), (9, 0.08))
+# and the stumps of the old span's piles, under the upper ends of logs 4 and 5: (log, how far along it)
+JAM_STUMPS = ((4, 0.1), (5, 0.1))
+
+
+def fallen_logs():
+    """The broken span's logs where the hero shot places them: [end, end, radius, snow]."""
+    return [[frame_point(*e0), frame_point(*e1), r, snow] for e0, e1, r, snow in FALLEN]
+
+
+def jam_rocks():
+    """(x, y, z of the middle, size) of each of JAM_ROCKS."""
+    logs = fallen_logs()
+    out = []
+    for k, t in JAM_ROCKS:
+        p0, p1, r, _snow = logs[k]
+        p = p0.lerp(p1, t)
+        bed = ground_height(p.x, p.y)
+        size = (p.z - r - bed) / 1.15           # its top, 0.6 of its size above its middle, meets the log
+        out.append((p.x, p.y, bed + 0.55 * size, size))
+    return out
+
+
+def post_foot(top, through, bury=0.3):
+    """The foot of a post that runs from top down through the point through: where its line is bury metres
+    into the ground or the river bed, however deep the water is there."""
+    top, through = Vector(top), Vector(through)
+    down = (through - top).normalized()
+    p = through
+    for _ in range(4):
+        p = top + down * ((top.z - (ground_height(p.x, p.y) - bury)) / -down.z)
+    return p
+
+
+def log_underside(p0, p1, r):
+    """Points on the underside of a log from p0 to p1 of radius r, along its length and across its lower half:
+    [(how far along from p0, point)]."""
+    a = (p1 - p0).normalized()
+    lift = (Vector((0.0, 0.0, 1.0)) - a * a.z).normalized()
+    side = a.cross(lift)
+    out = []
+    for k in range(1, 41):
+        t = k / 40.0
+        c = p0.lerp(p1, t)
+        for o in (-0.6, 0.0, 0.6):
+            out.append((t, c + side * (r * o) - lift * (r * math.sqrt(1.0 - o * o))))
+    return out
+
+
+def capsule_span(p0, p1, r, x, y):
+    """Where the vertical line through (x, y) runs inside a log from p0 to p1 of radius r: (lowest, highest)
+    height, or None where it misses the log."""
+    lo, hi = None, None
+    for k in range(61):
+        q = p0.lerp(p1, k / 60.0)
+        d2 = (q.x - x) ** 2 + (q.y - y) ** 2
+        if d2 < r * r:
+            h = math.sqrt(r * r - d2)
+            lo = q.z - h if lo is None else min(lo, q.z - h)
+            hi = q.z + h if hi is None else max(hi, q.z + h)
+    return None if lo is None else (lo, hi)
+
+
+def settle_log(pivot, free, r, how, below, bury=0.02, reach=3.0):
+    """Where the free end of a fallen log comes to rest, its other end (pivot) staying where it is (SETTLE says
+    how). below(x, y, z, bed_only) is the height of what holds a point at (x, y, z) up: the river bed or, unless
+    bed_only, the highest thing under it (more than z where the point is already inside that thing). Rays near
+    the pivot are left out: the log turns about the pivot, and what it lies on there, it goes on lying on."""
+    pivot, free = Vector(pivot), Vector(free)
+    if how == "reach":
+        a = (free - pivot).normalized()
+        lift = (Vector((0.0, 0.0, 1.0)) - a * a.z).normalized()
+        e = 0.0
+        while e < reach:
+            low = free + a * e - lift * r
+            if low.z <= ground_height(low.x, low.y) - 5 * bury:
+                break
+            e += 0.02
+        return free + a * e
+    pts = log_underside(pivot, free, r)
+    gaps = [(t, p, p.z - below(p.x, p.y, p.z, how == "bed")) for t, p in pts]
+    zmin = min(p.z for _t, p in pts)
+    if how == "rest" and any(g <= 0.02 and p.z <= zmin + 0.15 for _t, p, g in gaps):
+        return free                     # it lies on something already, low down
+    drops = [g / t for t, _p, g in gaps if g >= 0.0 and t >= 0.2]
+    if not drops:
+        return free
+    return free - Vector((0.0, 0.0, min(drops) + bury))
+
+
+def build_stepping_stones(path, later=()):
     """The causeway of the ford: square-cut blocks of granite standing on the river bed, each a step further out
     than the last, worn round at the edges. Frost lies thinly on their tops, in patches that leave the grey rock
     bare between them; it gathers most along the near edge.
-    path: (x, y, top height, width, depth, turn)."""
+    path: (x, y, top height, width, depth, turn). later: more blocks, built after them with UV offsets of their
+    own (uv_detour), so that adding them changed nothing built before or after."""
     b = Builder()
     rng = random.Random(11)
     frost = b.mi(M["stonefrost"])
-    for i, (x, y, top, wx, wy, rot) in enumerate(path):
+
+    def block(i, x, y, top, wx, wy, rot):
         bottom = min(-0.55, ground_height(x, y) - 0.15) - top     # the foot of the block, from its top
         faces = granite_block(b, M["fordstone"], (wx, wy), bottom, rng.uniform(0.12, 0.17), seed=i + 1)
         box_uv(b.bm, b.uv, faces, 0.7, b.part_off())
@@ -1745,6 +2677,12 @@ def build_stepping_stones(path):
         R = Matrix.Translation((x, y, top)) @ Matrix.Rotation(rot, 4, "Z") @ \
             Matrix.Rotation(rng.uniform(0.0, 0.04), 4, "X") @ Matrix.Rotation(rng.uniform(-0.03, 0.03), 4, "Y")
         bmesh.ops.transform(b.bm, matrix=R, verts=list({v for f in faces for v in f.verts}) + list(skin.values()))
+
+    for i, stone in enumerate(path):
+        block(i, *stone)
+    with uv_detour(2):
+        for i, stone in enumerate(later):
+            block(len(path) + i, *stone)
     return b.finish("SteppingStones", "Props")
 
 
@@ -1786,26 +2724,31 @@ def build_bridge():
     """The wrecked log bridge: a crib of logs stacked crosswise beside the last of the stepping stones, a deck of
     round logs that rises from it towards the village bank, the posts of an older pier behind it, and beyond them
     the broken span, its logs fallen across each other into the current. Under the deck, between the crib and the
-    broken span, the river pours through. Everything is placed where the reference shot shows it (frame_point)."""
+    broken span, the river pours through. Everything is placed where the reference shot shows it (frame_point),
+    and stands on the river bed: the crib on a layer of logs on the riffle, the posts and the prop driven into
+    the bed, and the fallen logs settled (SETTLE) onto the bed, the bank, boulders on the riffle (JAM_ROCKS), the
+    stumps of the old piles (JAM_STUMPS), one another, or the ice they are frozen into."""
     b = Builder()
     rng = random.Random(21)
     up = Vector((0, 0, 1))
     bark = b.mi(M["bridgelog"])
 
-    def log(p0, p1, r, seed, snow=0.0, width=0.8):
+    def log(p0, p1, r, seed, snow=0.0, width=0.8, draw=None):
         """A round log in its bark, the frost along its top, sawn ends, and patches of snow on about snow of its
         length, width as in snow_patches. Its bark picture runs from the log's top line round to its bottom line on
-        both sides (see texgen.bridgelog), so the first corner of every ring is turned onto the top line."""
+        both sides (see texgen.bridgelog), so the first corner of every ring is turned onto the top line. draw: the
+        random numbers it takes, the bridge's own unless given."""
+        draw = draw or rng
         p0, p1 = Vector(p0), Vector(p1)
         z = (p1 - p0).normalized()
         x = z.orthogonal().normalized()             # the first corner cylinder() takes before it is rolled
         top = (up - z * z.z).normalized()
         roll = math.atan2(x.cross(top).dot(z), x.dot(top))
-        rings = b.cylinder(p0, p1, r, r * rng.uniform(0.85, 0.95), segs=10, side=M["bridgelog"], cap=M["bridgeend"],
+        rings = b.cylinder(p0, p1, r, r * draw.uniform(0.85, 0.95), segs=10, side=M["bridgelog"], cap=M["bridgeend"],
                            jitter=0.08, seed=seed, roll=roll)
         segs = len(rings[0])
         where = {v: (min(i, segs - i) * 2.0 / segs, k) for k, ring in enumerate(rings) for i, v in enumerate(ring)}
-        v0 = rng.random() * 8.0
+        v0 = draw.random() * 8.0
         for f in {f for ring in rings for v in ring for f in v.link_faces if f.material_index == bark}:
             for loop in f.loops:
                 u, k = where[loop.vert]
@@ -1816,10 +2759,8 @@ def build_bridge():
     # the crib: three layers of logs packed close, square to the hero camera. The lowest and the top layer lie
     # across the view, so the hero shot sees a stack of long logs; the middle one points at the camera and shows it
     # its sawn ends between them
-    view = frame_ray(0.672, 0.53)[1]
-    v = Vector((view.x, view.y, 0.0)).normalized()
-    w = Vector((v.y, -v.x, 0.0))                   # to the right in the picture
-    crib = frame_point(0.672, 0.532, 0.17) + v * 0.65
+    frame = bridge_frame()
+    v, w, crib = frame["v"], frame["w"], frame["crib"]
     for k, zc in enumerate((-0.02, 0.17, 0.36)):
         base = Vector((crib.x, crib.y, zc))
         if k == 1:
@@ -1836,55 +2777,98 @@ def build_bridge():
     # the deck leaves the top of the crib at a and runs to the right and a little away to c (the near log's middle
     # line at both ends), so that in the hero shot it climbs from the crib towards the posts: e runs along it, n
     # across it, away from the hero camera. It has come loose and lies askew on the crib
-    a = frame_point(0.655, 0.503, 0.58)
-    c = frame_point(0.80, 0.46, 0.62)
-    e = Vector((c.x - a.x, c.y - a.y, 0.0)).normalized()
-    n = Vector((-e.y, e.x, 0.0))
-    if n.dot(v) < 0.0:
-        n = -n
+    a, c, e, n = frame["a"], frame["c"], frame["e"], frame["n"]
     # six logs side by side, their near ends over the crib, cut so that the ends stand one above the other in the
     # hero shot; the far end is propped on a short post above the broken span
     for i, s in enumerate((0.0, 0.23, 0.46, 0.69, 0.92, 1.15)):
         p0 = a + n * s + e * (0.7 * s + rng.uniform(-0.12, 0.08)) + Vector((0, 0, rng.uniform(-0.02, 0.02)))
         p1 = c + n * s + e * rng.uniform(-0.25, 0.15) + Vector((0, 0, rng.uniform(-0.04, 0.04)))
         log(p0, p1, rng.uniform(0.1, 0.125), 330 + 2 * i, snow=0.6, width=0.62)
-    prop = c + n * 0.35 - e * 0.3
-    b.cylinder(Vector((prop.x, prop.y, -0.9)), prop - Vector((0, 0, 0.1)), 0.09, 0.08, segs=8, side=M["oldlog"], cap=M["logend"],
+    prop = frame["prop"]
+    top = prop - Vector((0, 0, 0.1))
+    b.cylinder(post_foot(top, Vector((prop.x, prop.y, -0.9))), top, 0.09, 0.08, segs=8, side=M["oldlog"], cap=M["logend"],
                tile=0.8, seed=420)
-    # posts of the old pier still standing behind the deck: (frame x, frame y of the foot, height, lean)
+    # posts of the old pier still standing behind the deck, driven into the river bed: (frame x, frame y of the
+    # foot, height, lean)
     for i, (fx, fy, h, lean) in enumerate(((0.835, 0.494, 1.45, 0.02), (0.682, 0.478, 0.95, -0.1), (0.718, 0.462, 0.82, 0.3),
                                            (0.590, 0.489, 0.6, 0.06), (0.6415, 0.494, 0.38, -0.05), (0.88, 0.47, 0.7, 0.2))):
         foot = frame_point(fx, fy, -0.05)
         top = foot + Vector((lean * h, lean * 0.3 * h, h))
-        b.cylinder(foot + Vector((0, 0, -0.9)), top, 0.085, 0.075, segs=8, side=M["oldlog"], cap=M["logend"], tile=0.8, seed=400 + i)
+        b.cylinder(post_foot(top, foot + Vector((0, 0, -0.9))), top, 0.085, 0.075, segs=8, side=M["oldlog"], cap=M["logend"],
+                   tile=0.8, seed=400 + i)
         b.blob(top + Vector((0, 0, 0.03)), (0.09, 0.09, 0.05), M["snowcap"], subdiv=2, rough=0.25, seed=410 + i)
-    # the broken span: (frame x, y, height) of both ends, the log's radius and how much of it carries snow. The
-    # steep ones have shed theirs
-    fallen = (((0.763, 0.489, 0.35), (0.862, 0.510, 0.2), 0.17, 0.55), ((0.760, 0.556, 0.05), (0.8635, 0.497, 0.55), 0.13, 0.65),
-              ((0.820, 0.593, -0.1), (0.895, 0.476, 1.25), 0.085, 0.0), ((0.850, 0.566, 0.12), (1.03, 0.560, 0.16), 0.2, 0.65),
-              ((0.800, 0.462, 0.5), (0.90, 0.488, 0.25), 0.12, 0.55), ((0.812, 0.474, 0.42), (0.93, 0.512, 0.15), 0.11, 0.45),
-              ((0.74, 0.498, 0.3), (0.83, 0.525, 0.12), 0.12, 0.55), ((0.87, 0.455, 0.6), (0.97, 0.50, 0.3), 0.1, 0.45),
-              ((0.78, 0.53, 0.0), (0.845, 0.47, 0.5), 0.09, 0.0), ((0.88, 0.53, 0.05), (0.99, 0.515, 0.25), 0.12, 0.55),
-              ((0.905, 0.545, 0.1), (1.02, 0.50, 0.4), 0.14, 0.45), ((0.83, 0.445, 0.5), (0.915, 0.46, 0.35), 0.1, 0.55),
-              ((0.93, 0.58, 0.0), (1.04, 0.545, 0.2), 0.16, 0.55))
-    for i, (e0, e1, r, snow) in enumerate(fallen):
-        log(frame_point(*e0), frame_point(*e1), r, 500 + 3 * i, snow=snow)
+    # what the hero shot does not show, under the water and among the fallen logs. Built with random numbers and
+    # UV offsets of their own, so the parts the hero shot shows are as they were
+    spans = fallen_logs()
+    own = random.Random(23)
+    with uv_detour(3):
+        # the crib's lowest layer, on the riffle under the water, along the line of sight like its middle layer:
+        # the logs above it lie on it, and it lies on the bed
+        for j, s in enumerate((-0.42, 0.42)):
+            r = 0.12
+            q = Vector((crib.x, crib.y, -0.12 - r)) + w * s
+            log(q - v * 0.85, q + v * 0.8, r, 320 + j, draw=own)
+        # boulders on the riffle that the fallen logs came to rest on, dark and wet, bare of snow
+        for k, (x, y, z, s) in enumerate(jam_rocks()):
+            b.blob((x, y, z), (s, s * 0.8, s * 0.6), M["wetstone"], subdiv=3, rough=0.38, seed=700 + k, nscale=1.6)
+        # the stumps of the old piles, from the bed up to the underside of the log lying on each
+        for k, (i, t) in enumerate(JAM_STUMPS):
+            p0, p1, r, _snow = spans[i]
+            q = p0.lerp(p1, t) - Vector((0, 0, r - 0.01))
+            b.cylinder(post_foot(q, q - Vector((0, 0, 1))), q, 0.1, 0.09, segs=8, side=M["oldlog"], cap=M["logend"], tile=0.8,
+                       seed=430 + k)
+    # the broken span (FALLEN), each log settled (SETTLE) onto what lies under it: the river bed and the bank, all
+    # that is built above, and the logs settled before it
+    solid = BVHTree.FromBMesh(b.bm)
+    down = Vector((0, 0, -1))
+    placed = [(p0, p1, r) for i, (p0, p1, r, _snow) in enumerate(spans) if i not in {k for k, _e, _h in SETTLE}]
+
+    def below(x, y, z, bed_only):
+        best = ground_height(x, y)
+        if bed_only:
+            return best
+        loc, nrm, _i, _d = solid.ray_cast(Vector((x, y, z + 0.001)), down)
+        if loc is not None:
+            best = max(best, z + 0.01 if nrm.z < 0.0 else loc.z)      # a face looking down: z is inside a solid
+        for p0, p1, r in placed:
+            span = capsule_span(p0, p1, r, x, y)
+            if span is not None and span[0] <= z:
+                best = max(best, span[1])
+        return best
+
+    for i, end, how in SETTLE:
+        p0, p1, r, _snow = spans[i]
+        pivot, free = (p1, p0) if end == 0 else (p0, p1)
+        free = settle_log(pivot, free, r, how, below)
+        spans[i][end] = free
+        placed.append((spans[i][0], spans[i][1], r))
+    for i, (p0, p1, r, snow) in enumerate(spans):
+        log(p0, p1, r, 500 + 3 * i, snow=snow)
     # ice grown over the foot of the steep log where it lies in the current: low lumps of frozen spray spread along
-    # the water, and a fringe of thin plates of frosted ice standing up out of them, broken and leaning
+    # the water, sunk in it a little, and a fringe of thin plates of frosted ice standing up out of them, broken
+    # and leaning
     heap = frame_point(0.832, 0.598, -0.03)
     for _ in range(6):
         q = heap + Vector((rng.uniform(-0.6, 0.6), rng.uniform(-0.2, 0.2), 0.0))
         rr = rng.uniform(0.1, 0.17)
-        b.blob((q.x, q.y, -0.02), (rr * 1.3, rr, rr * rng.uniform(0.4, 0.7)), M["iceshelf"], subdiv=2, rough=0.6,
+        b.blob((q.x, q.y, -0.06), (rr * 1.3, rr, rr * rng.uniform(0.4, 0.7)), M["iceshelf"], subdiv=2, rough=0.6,
                seed=rng.randint(0, 999), nscale=2.6, flat_bottom=True)
     for _ in range(12):
-        q = heap + Vector((rng.uniform(-0.55, 0.55), rng.uniform(-0.15, 0.15), 0.0))
+        q = heap + Vector((rng.uniform(-0.55, 0.55), rng.uniform(-0.15, 0.15), -0.04))
         tall = rng.uniform(0.12, 0.3)
         shard = b.box(q + Vector((0, 0, tall * 0.5)), (rng.uniform(0.06, 0.14), 0.015, tall), M["iceshelf"],
                       rot=(rng.uniform(-0.6, 0.6), rng.uniform(-0.6, 0.6), rng.uniform(0.0, 3.14)), tile=0.6)
         for p in shard:
             if p.co.z > q.z + tall * 0.5:     # broken off: the top edge is ragged
                 p.co.z += rng.uniform(-0.12, 0.03)
+    # logs 3 and 12 float side by side in the deep water, and the water has frozen round them: a collar of ice
+    # along each, lying on the water
+    with uv_detour(4):
+        for k, i in enumerate((3, 12)):
+            p0, p1, r, _snow = spans[i]
+            mid = (p0 + p1) / 2
+            along = p1 - p0
+            ice_shelf(b, (mid.x, mid.y, -0.02), (along.length * 0.42, r + 0.14), math.atan2(along.y, along.x), seed=90 + k)
     return b.finish("BrokenBridge", "Props")
 
 
@@ -2013,6 +2997,11 @@ def ice_shelf(b, center, radii, turn, seed, thick=0.09):
     box_uv(b.bm, b.uv, [lid] + edges, 0.8, b.part_off())
 
 
+# the crests of splash ice along the near bank, as build_ice made them: (their points, the direction along the
+# bank), for the boxes that stand in for them as colliders in Unity (build_blockers)
+ICE_CRESTS = []
+
+
 def build_ice(shore):
     """The ice along the near bank, as the reference shot shows it: one wall of splash ice along the whole water's
     edge, leaning out over the dark water. It is made of fins, clear sheets shaped like hands whose fingers sweep up
@@ -2043,9 +3032,17 @@ def build_ice(shore):
             ((0.925, 1.04), 0.7, ((0.14, 0.04, 0.45), (0.275, 0.04, 0.4), (0.38, 0.04, 0.45), (0.5, 0.05, 0.4),
                                   (0.65, 0.05, 0.4), (0.85, 0.06, 0.3)), 0.2, 0.4, 0.5,
              ((0, 0.5), (0.2, 1.0), (0.9, 1.0), (1, 0.7))))
+    ICE_CRESTS.clear()
     for k, ((x0, x1), h, fingers, sweep, palm, lean, outline) in enumerate(fins):
+        first = len(b.bm.verts)
         ice_fin(b, shore, x0, x1, out, h, fingers, seed=k + 1, palm=palm, fan=0.2, sweep=sweep, lean=lean, thick=0.1,
                 outline=outline)
+        if h > 0.4:
+            # a crest: in Unity a box stands in for it as its collider (build_blockers)
+            b.bm.verts.ensure_lookup_table()
+            foot = shore(x1) - shore(x0)
+            ICE_CRESTS.append(([b.bm.verts[j].co.copy() for j in range(first, len(b.bm.verts))],
+                               Vector((foot.x, foot.y, 0.0)).normalized()))
     # the rind of frozen foam along the whole edge, heaped up under the crests
     x = 0.462
     while x < 1.06:
@@ -2055,13 +3052,17 @@ def build_ice(shore):
         b.blob(p + Vector((0, 0, r * 0.35)), (r * 1.3, r * 0.9, r * rng.uniform(0.6, 1.0)), M["ice" if rng.random() < 0.5 else "icefrost"],
                subdiv=2, rough=0.55, seed=rng.randint(0, 999), nscale=2.6)
         x += rng.uniform(0.006, 0.011)
-    # slabs of clear ice lying in the water by the fins: the one beside crest 1 sticks out to its right
+    # slabs of clear ice lying in the water by the fins, sunk in it a little: the one beside crest 1 sticks out to
+    # its right
     for fx, fy, sx, sy, turn in ((0.665, 0.724, 0.5, 0.3, 0.5), (0.548, 0.668, 0.34, 0.2, 1.2), (0.905, 0.93, 0.4, 0.22, 0.4)):
         p = frame_point(fx, fy, 0.03)
         vs = b.box(p, (sx, sy, 0.07), M["ice"], rot=(rng.uniform(-0.12, 0.12), rng.uniform(-0.12, 0.12), turn), tile=0.6,
                    bevel=0.02)
         for v in vs:
             v.co += Vector((0.05 * noise.noise(v.co * 5.0), 0.05 * noise.noise(v.co * 5.0 + Vector((7, 0, 0))), 0.0))
+        sink = min(v.co.z for v in vs) - (WATER_LEVEL - 0.02)
+        for v in vs:
+            v.co.z -= sink
     # shelves of ice along the pool's edge by the bank, and out in the water before the wanderer: (frame x and y
     # of the middle, half its width across the picture and its depth in metres, turn, whether a second, smaller
     # shelf lies on it nearer the bank, as the ice builds up there in tiers)
@@ -2212,14 +3213,21 @@ def build_shrubs():
 
 # ============================================================== the player character (seen from behind)
 def build_character(pos, yaw):
-    """The wanderer, seen from behind in the hero shot: a bare head with short hair, a hood thrown back that
-    lies as a slack bag on the upper back, fur along the hood's rim and over the left shoulder, a long cloak
-    that hangs in deep folds and swings out to the left, a sword slung across the back with its pale lower
-    end showing, the right arm outside the cloak, and heavy boots. Its own axes: x to its right, y the way
-    it faces (away from the hero camera), z up from the soles. The places and sizes are read off the
-    reference shot."""
+    """The wanderer, the player's figure. The hero shot sees it from behind: a bare head with short hair, a hood
+    thrown back that lies as a slack bag on the upper back, fur along the hood's rim and over the left shoulder, a
+    long cloak that hangs in deep folds and swings out to the left, a sword slung across the back with its pale
+    lower end showing, the right arm outside the cloak, and heavy boots. The game's camera goes all round it, so it
+    is whole from every side as well: the cloak is pinned at the throat and parts in front over a belted wool
+    tunic, it is lined, and its edges are hemmed; the left forearm comes out under its edge with the gloved hand on
+    the belt; under the hair is a weathered man's face with a heavy brow over deep-set eyes and a short dark beard;
+    the legs are in wool trousers and tall boots with turned-down tops. Its own axes: x to its right, y the way it
+    faces (away from the hero camera), z up from the soles. The places and sizes of what the hero shot shows are
+    read off the reference shot. Everything the hero shot sees of its back is built as before, from the same
+    random numbers, so that shot keeps its figure."""
     b = Builder()
     rng = random.Random(77)
+    # the parts the hero shot does not see draw their random numbers from here, so the others keep theirs
+    more = random.Random(78)
 
     def table(rows, z):
         """A value read off a table of (height, value) rows, with straight lines between the rows."""
@@ -2235,10 +3243,12 @@ def build_character(pos, yaw):
         texgen.cloak paints the same folds, so light and shape agree."""
         return 0.72 * math.sin(phase) + 0.22 * math.sin(phase / 2 + 1.9) + 0.18 * math.sin(phase / 3 + 4.0)
 
-    def tube(path, radii, mat, segs=6, flat=1.0, off=(0.0, -1.0, 0.0), shag=0.0, tile=0.3, v0=0.0):
+    def tube(path, radii, mat, segs=6, flat=1.0, off=(0.0, -1.0, 0.0), shag=0.0, tile=0.3, v0=0.0, gen=None):
         """A hose through the points of path, with a radius for each point. flat squeezes it against the body
         (off is the way off the body), shag makes every ring uneven, the way fur stands. On its picture U
-        runs along the hose and V round it, starting at v0."""
+        runs along the hose and V round it, starting at v0. gen gives the random numbers for shag (by default
+        the figure's own sequence)."""
+        gen = gen or rng
         pts = [Vector(p) for p in path]
         away = Vector(off)
         mi = b.mi(mat)
@@ -2250,7 +3260,7 @@ def build_character(pos, yaw):
             ring = []
             for j in range(segs):
                 a = 2 * math.pi * j / segs
-                r = radii[i] * (1.0 + shag * (rng.random() - 0.5))
+                r = radii[i] * (1.0 + shag * (gen.random() - 0.5))
                 ring.append(b.bm.verts.new(p + (out * math.cos(a) * flat + side * math.sin(a)) * r))
             rings.append(ring)
         run = 0.0
@@ -2263,24 +3273,134 @@ def build_character(pos, yaw):
                     loop[b.uv].uv = (d / tile, v0 + jj / segs * 2 * math.pi * radii[i] / tile)
             run += step
 
-    # legs and boots. The weight is on the left leg and the right foot is turned out. The legs are in wool: the
-    # cloak's picture wrapped round each leg, so that two of its folds run down it
-    for i, (x, turn) in enumerate(((-0.15, 0.0), (0.04, math.radians(38)))):
+    def limb(path, radii, mat, segs=10, around=1.0 / 3.0, v0=0.3, up=(0.0, 1.0, 0.0), tip=False, flat=None):
+        """A trouser leg, a sleeve, a boot or a finger: rings round a path, a radius for each point, with the
+        picture wrapped round it (around: how much of the picture's width goes round once) and running along it
+        from v0, so that the wool's painted folds run down a leg. up is a way across the path that the rings'
+        first points face; flat squeezes the rings along it (a hand's fingers are a little flat). tip closes the
+        far end in a point."""
+        pts = [Vector(p) for p in path]
+        mi = b.mi(mat)
+        ref = Vector(up)
+        rings = []
+        for i, p in enumerate(pts):
+            along = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+            out = (ref - along * ref.dot(along)).normalized()
+            side = along.cross(out)
+            ring = []
+            for j in range(segs):
+                a = 2 * math.pi * j / segs
+                ring.append(b.bm.verts.new(p + (out * math.cos(a) * (flat or 1.0) + side * math.sin(a)) * radii[i]))
+            rings.append(ring)
+        run = [0.0]
+        for p0, p1 in zip(pts[:-1], pts[1:]):
+            run.append(run[-1] + (p1 - p0).length)
+        for i in range(len(pts) - 1):
+            for j in range(segs):
+                jj = (j + 1) % segs
+                f = b.bm.faces.new((rings[i][j], rings[i][jj], rings[i + 1][jj], rings[i + 1][j]))
+                f.material_index = mi
+                for loop, (u, v) in zip(f.loops, ((j, i), (j + 1, i), (j + 1, i + 1), (j, i + 1))):
+                    loop[b.uv].uv = (u / segs * around, v0 + run[v])
+        if tip:
+            last = pts[-1] + (pts[-1] - pts[-2]).normalized() * radii[-1] * 0.8
+            end = b.bm.verts.new(last)
+            for j in range(segs):
+                jj = (j + 1) % segs
+                f = b.bm.faces.new((rings[-1][j], rings[-1][jj], end))
+                f.material_index = mi
+                for loop, (u, v) in zip(f.loops, ((j, run[-1]), (j + 1, run[-1]), (j + 0.5, run[-1] + radii[-1]))):
+                    loop[b.uv].uv = (u / segs * around, v0 + v)
+        return rings
+
+    def lump(center, axes, radii, mat, subdiv=2, rough=0.05, seed=0):
+        """A blob turned to a frame: its own x, y and z run along axes (three directions, right-handed)."""
+        verts = b.blob((0.0, 0.0, 0.0), radii, mat, subdiv=subdiv, rough=rough, seed=seed)
+        c = Vector(center)
+        for v in verts:
+            x, y, z = v.co
+            v.co = c + axes[0] * x + axes[1] * y + axes[2] * z
+        return verts
+
+    def glove(wrist, fwd, palm, thumb, curl, spread=0.0, seed=0):
+        """A hand in a worn leather glove: a cuff over the sleeve's end, the broad flat hand, four fingers bent at
+        their two joints by curl (radians each) towards the palm, and the thumb. fwd runs from the wrist to the
+        knuckles, palm out of the palm, thumb roughly towards the thumb's side."""
+        w = Vector(wrist)
+        f = Vector(fwd).normalized()
+        p = Vector(palm)
+        p = (p - f * p.dot(f)).normalized()
+        t = f.cross(p)
+        if t.dot(Vector(thumb)) < 0:
+            t = -t
+        n = t.cross(f)
+        leather = M["leather"]
+        limb([w - f * 0.022, w + f * 0.012], (0.043, 0.039), leather, segs=8, around=1.0, v0=0.0, up=tuple(p))
+        lump(w + f * 0.05 + p * 0.002, (t, f, n), (0.039, 0.048, 0.0165), leather, subdiv=2, rough=0.04, seed=seed)
+        for k, (length, r) in enumerate(((0.043, 0.0092), (0.047, 0.0097), (0.045, 0.0093), (0.036, 0.0083))):
+            across = 0.0265 - 0.0175 * k
+            knuckle = w + f * 0.085 + t * across + p * 0.001
+            bend = curl * (1.0 + 0.12 * k)
+            fan = f + t * (spread * (1.5 - k) * 0.12)
+            d1 = (fan * math.cos(bend) + p * math.sin(bend)).normalized()
+            d2 = (fan * math.cos(2.1 * bend) + p * math.sin(2.1 * bend)).normalized()
+            mid = knuckle + d1 * length * 0.55
+            limb([knuckle - f * 0.012, mid, mid + d2 * length * 0.42], (r, r * 0.95, r * 0.86), leather, segs=6,
+                 around=0.25, v0=0.0, up=tuple(n), tip=True, flat=0.85)
+        base = w + f * 0.028 + t * 0.027 + p * 0.01
+        d1 = (f * 0.55 + t * 0.55 + p * 0.45).normalized()
+        d2 = (f * 0.8 + t * 0.2 + p * 0.55).normalized()
+        mid = base + d1 * 0.032
+        limb([base - d1 * 0.01, mid, mid + d2 * 0.028], (0.0125, 0.0108, 0.0095), leather, segs=6, around=0.25,
+             v0=0.0, up=tuple(n), tip=True)
+
+    # The left arm, under the cloak: from the shoulder down to the elbow, then forward and in, so that the forearm
+    # comes out under the cloak's left front edge and the gloved hand rests on the belt. The cloak is draped over it
+    # (see the cloak below), and it is built with the other parts the hero shot does not see, at the end.
+    l_shoulder, l_elbow, l_wrist = Vector((-0.186, -0.01, 1.445)), Vector((-0.262, -0.06, 1.15)), \
+        Vector((-0.16, 0.112, 1.045))
+    l_hand_fwd = Vector((0.85, 0.02, -0.52)).normalized()
+    # what the cloak hangs over at the front: (from, to, radius) of the forearm and of the hand on the belt
+    under_cloak = ((l_elbow, l_wrist, 0.049), (l_wrist, l_wrist + l_hand_fwd * 0.1, 0.034))
+
+    # legs and boots. The weight is on the left leg and the right foot is turned out. The legs are in loose wool
+    # trousers (the cloak's picture wrapped round each leg, so that two of its folds run down it), tucked into tall
+    # boots of soft leather whose tops are turned down
+    for i, (x, turn, hip) in enumerate(((-0.15, 0.0, -0.132), (0.04, math.radians(38), 0.042))):
         heel = Vector((x, 0.0, 0.0))
         toe = Vector((math.sin(turn), math.cos(turn), 0.0))
-        leg = b.cylinder(heel + Vector((0, 0, 0.2)), (x * 0.8, 0.0, 0.66), 0.048, 0.06, segs=8, side=M["wool"])
-        for f in {f for ring in leg for v in ring for f in v.link_faces}:
-            for loop in f.loops:
-                uu, vv = loop[b.uv].uv
-                loop[b.uv].uv = (uu / (2 * math.pi * 0.048) / 3, 0.3 + vv)
-        b.cylinder(heel, heel + Vector((0, 0, 0.22)), 0.064, 0.068, segs=8, side=M["leather"])
-        b.cylinder(heel + Vector((0, 0, 0.175)), heel + Vector((0, 0, 0.24)), 0.08, 0.076, segs=8, side=M["leather"],
-                   cap=M["leather"])                                    # the shaft's rolled top
+        knee = Vector((x * 0.97 + 0.004 * i, 0.022 + 0.01 * i, 0.5))
+        limb([heel + Vector((0, 0.01, 0.2)), heel + Vector((0, 0.012, 0.32)), knee + Vector((0, -0.004, -0.06)), knee,
+              Vector((x * 0.96, 0.006, 0.66)), Vector((x * 0.94 + hip * 0.06, -0.004, 0.8)),
+              Vector((hip, -0.012, 0.93))],
+             (0.058, 0.064, 0.059, 0.061, 0.07, 0.073, 0.068), M["wool"], segs=10)
+        # the boot: a lathe round the heel's upright, of a profile (radius, height) that runs up the shaft from
+        # the narrow ankle over the calf, out under the turned-down top, up its outside and over its rim into the
+        # boot. Its top is as high and as wide as the old boot's rolled top, so from behind it looks the same
+        prof = ((0.054, 0.03), (0.056, 0.065), (0.053, 0.1), (0.057, 0.13), (0.062, 0.158), (0.065, 0.175),
+                (0.072, 0.177), (0.078, 0.19), (0.0805, 0.212), (0.079, 0.233), (0.0745, 0.244), (0.068, 0.241))
+        boot = []
+        for r, z in prof:
+            c = heel + Vector((0.0, 0.006 * z / 0.25, z))
+            boot.append([b.bm.verts.new(c + Vector((math.cos(2 * math.pi * j / 12) * r,
+                                                     math.sin(2 * math.pi * j / 12) * r, 0.0)))
+                         for j in range(12)])
+        lm = b.mi(M["leather"])
+        for k in range(len(prof) - 1):
+            for j in range(12):
+                f = b.bm.faces.new((boot[k][j], boot[k][(j + 1) % 12], boot[k + 1][(j + 1) % 12], boot[k + 1][j]))
+                f.material_index = lm
+                for loop, (u, kk) in zip(f.loops, ((j, k), (j + 1, k), (j + 1, k + 1), (j, k + 1))):
+                    loop[b.uv].uv = (u / 12, prof[kk][1])
         foot = heel + toe * 0.075
         spin = Matrix.Rotation(-turn, 3, "Z")
         for v in b.blob(foot + Vector((0, 0, 0.055)), (0.066, 0.155, 0.06), M["leather"], subdiv=2, rough=0.06, seed=770 + i):
-            v.co = foot + spin @ (v.co - foot)                          # a rounded foot, turned with the toe
+            d = v.co - foot
+            if d.z > 0.012:     # the instep falls towards a low toe
+                d.z = 0.012 + (d.z - 0.012) * (1.0 - 0.42 * smoothstep(-0.02, 0.13, d.y))
+            v.co = foot + spin @ d                                      # a foot, turned with the toe
         b.box(foot + Vector((0, 0, 0.012)), (0.135, 0.315, 0.03), M["leather"], rot=(0, 0, -turn))     # the sole
+        b.box(heel + spin @ Vector((0, -0.045, 0.026)), (0.085, 0.07, 0.035), M["leather"], rot=(0, 0, -turn))  # heel
 
     # the cloak's outline at every height: its left edge, right edge, back and front. The left edge swings
     # out towards the hem; on the right the cloth falls almost straight from the shoulder, inside the arm,
@@ -2312,13 +3432,45 @@ def build_character(pos, yaw):
             a = place - 0.15 * math.cos(a) - 0.05 * math.sin(3 * a + 2.0)
         return a
 
+    def place_of(a):
+        """The place on the cloak's picture of a body angle (body_angle the other way round)."""
+        return a + 0.15 * math.cos(a) + 0.05 * math.sin(3 * a + 2.0)
+
+    # The cloak is pinned at the throat (CLASP) and parts below it, a little wider towards the hem, over the
+    # tunic: its two front edges at each height, as body angles round the middle of the opening. As the skirt
+    # swings to the left, the opening's middle lies right of the cloak's front, over the middle of the body.
+    # The points of a ring between i_right and i_left, the front the hero shot never sees, are spread between the
+    # edges instead of evenly; the opening runs between the points opening and opening + 1.
+    clasp = 1.5
+    centre = ((0.45, 76.0), (0.7, 78.0), (1.0, 84.0), (1.3, 87.0), (1.46, 89.5))
+    gap = ((0.45, 24.0), (0.64, 22.5), (0.82, 20.5), (1.0, 18.5), (1.15, 13.0), (1.26, 9.0), (1.36, 5.5), (1.46, 1.8))
+    i_right = min(i for i in range(segs) if body_angle(2 * math.pi * i / segs) >= math.radians(36))
+    i_left = max(i for i in range(segs) if body_angle(2 * math.pi * i / segs) <= math.radians(144))
+    opening = min(range(i_right, i_left), key=lambda i: abs(body_angle(2 * math.pi * i / segs) - math.radians(70)))
+
+    def ring_place(i, level):
+        """Where on the cloak's picture the point i of a ring at a height lies."""
+        place = 2 * math.pi * i / segs
+        if level >= clasp or not i_right <= i <= i_left:
+            return place
+        mid, half = math.radians(table(centre, level)), math.radians(table(gap, level))
+        p0, p1 = 2 * math.pi * i_right / segs, 2 * math.pi * i_left / segs
+        if i <= opening:
+            return p0 + (place_of(mid - half) - p0) * (i - i_right) / (opening - i_right)
+        return place_of(mid + half) + (p1 - place_of(mid + half)) * (i - opening - 1) / (i_left - opening - 1)
+
     cloak_rings = []
+    ring_places = []
+    # the points' places, kept for the lining: a blob of more than one subdivision, made later, leaves the
+    # vertices themselves unreachable from here
+    cloak_co = []
     for k, level in enumerate(heights):
         t = (level - heights[0]) / (heights[-1] - heights[0])
         deep = 0.048 * max(0.0, 1.0 - t / 0.97) ** 0.7
         ring = []
+        places = []
         for i in range(segs):
-            place = 2 * math.pi * i / segs
+            place = ring_place(i, level)
             a = body_angle(place)
             # the skirt is swung to the left, which lifts the hem there and lets it hang lower on the right
             z = level + (0.015 * max(0.0, -math.sin(a)) - 0.08 * math.cos(a)) * (1 - t) ** 2
@@ -2328,19 +3480,44 @@ def build_character(pos, yaw):
                 z += (0.024 if i % 2 else -0.024) * (0.5 + rng.random())
             xl, xr, yb, yf = (table(rows, z) for rows in (left, right, back, front))
             swell = deep * fold(folds * place + 0.5)
-            ring.append(b.bm.verts.new(Vector((0.5 * (xl + xr) + math.cos(a) * (0.5 * (xr - xl) + swell),
-                                               0.5 * (yb + yf) + math.sin(a) * (0.5 * (yf - yb) + swell), z))))
+            p = Vector((0.5 * (xl + xr) + math.cos(a) * (0.5 * (xr - xl) + swell),
+                        0.5 * (yb + yf) + math.sin(a) * (0.5 * (yf - yb) + swell), z))
+            # at the front the cloth hangs over the left forearm and hand: it stands off them
+            if i_right <= i <= i_left:
+                out = Vector((math.cos(a) * (yf - yb), math.sin(a) * (xr - xl), 0.0)).normalized()
+                for _ in range(12):
+                    need = 0.0
+                    for s0, s1, r in under_cloak:
+                        seg = s1 - s0
+                        q = s0 + seg * max(0.0, min(1.0, (p - s0).dot(seg) / seg.length_squared))
+                        need = max(need, r + 0.014 - (p - q).length)
+                    if need <= 0.0:
+                        break
+                    p += out * (need + 0.002)
+            ring.append(b.bm.verts.new(p))
+            places.append(place)
         cloak_rings.append(ring)
+        ring_places.append(places)
+        cloak_co.append([v.co.copy() for v in ring])
     mi = b.mi(M["wool"])
+
+    def cloak_u(k, i):
+        """U on the cloak's picture of the point i of ring k (i may be segs, the first point again, a turn on)."""
+        return (ring_places[k][i % segs] + 2 * math.pi * (i // segs)) / math.pi
+
+    def parted(k):
+        """Whether the cloak is open between the rings k and k + 1 (below the clasp)."""
+        return heights[k + 1] < clasp
+
     for k in range(len(heights) - 1):
         for i in range(segs):
             j = (i + 1) % segs
-            if math.sin(body_angle(2 * math.pi * (i + 0.5) / segs)) > 0.93 and heights[k + 1] < 1.4:
-                continue  # the opening at the front, away from the hero camera
+            if i == opening and parted(k):
+                continue  # the opening at the front, over the tunic
             f = b.bm.faces.new((cloak_rings[k][i], cloak_rings[k][j], cloak_rings[k + 1][j], cloak_rings[k + 1][i]))
             f.material_index = mi
             for loop, (ii, kk) in zip(f.loops, ((i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1))):
-                loop[b.uv].uv = (2 * ii / segs, (heights[kk] - heights[0]) / (heights[-1] - heights[0]))
+                loop[b.uv].uv = (cloak_u(kk, ii), (heights[kk] - heights[0]) / (heights[-1] - heights[0]))
 
     # the hood, thrown back: a slack bag of wool on the upper back with a rounded end. It hangs in soft
     # folds that sag in the middle like chains. It wears the cloak's picture turned on its side, so that the
@@ -2413,22 +3590,24 @@ def build_character(pos, yaw):
     # that only a narrow band of the neck shows above the collar, in shadow. The ears stand out of it
     skull = Vector((0.002, 0.02, 1.73))
     b.cylinder((0.003, 0.012, 1.56), (0.003, 0.018, 1.72), 0.052, segs=8, side=M["skin"])
-    b.blob(skull, (0.078, 0.092, 0.098), M["skin"], subdiv=2, rough=0.03, seed=730)
+    build_head(b, skull)
     for side in (-1, 1):
         b.blob((0.002 + side * 0.082, 0.02, 1.738), (0.012, 0.022, 0.03), M["skin"], subdiv=1, rough=0.0)
     for v in b.blob((0.002, 0.01, 1.737), (0.087, 0.101, 0.108), M["hair"], subdiv=2, rough=0.08, seed=731, nscale=3.0):
         if v.co.z < 1.668 + 0.5 * (v.co.y + 0.09):        # below the hairline, which rises from the nape to the ears
             v.co = skull.lerp(v.co, 0.8)                  # the cap's edge tucks in under the skin
+        elif v.co.y > 0.03 and v.co.z < 1.768 + 0.05 * smoothstep(0.03, 0.09, v.co.y):
+            v.co = skull.lerp(v.co, 0.7)                  # and over the brow, under the head's own hairline
 
     # the right arm hangs outside the cloak: a wool sleeve with shallow folds (the upper part of the cloak's
-    # picture) that the sky catches, and a gloved hand
+    # picture) that the sky catches, and a gloved hand, hanging loose, its palm to the thigh
     sleeve = b.cylinder((0.23, -0.02, 1.42), (0.31, 0.004, 0.975), 0.058, 0.044, segs=8, side=M["wool"], cap=M["wool"],
                         rings=4)                  # rings keep the smoothing from drawing the sleeve's end to a point
     for f in {f for ring in sleeve for v in ring for f in v.link_faces}:
         for loop in f.loops:
             uu, vv = loop[b.uv].uv
             loop[b.uv].uv = (uu / (2 * math.pi * 0.058) / 3, 0.55 + vv)
-    b.blob((0.312, 0.014, 0.942), (0.03, 0.04, 0.064), M["leather"], subdiv=2, rough=0.08, seed=760)
+    glove((0.311, 0.006, 0.966), (0.035, 0.05, -1.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), 0.42, spread=0.15, seed=760)
 
     # the sword across the back: the hilt stands above the right shoulder, the scabbard runs down to the left
     # hip, and below it the weapon's lower end shows, a broad, slightly curved point of dull metal
@@ -2455,6 +3634,125 @@ def build_character(pos, yaw):
         widths.append(w)
     tube(blade, widths, M["steel"], flat=0.3)
 
+    # ---- what the hero shot does not see: the cloak's lining and hemmed front edges, the clasp, the tunic and
+    # belt, the left arm and hand
+
+    # The lining: the cloak is a cloth with two sides, so it shows no hollow through its opening. A second skin a
+    # little inside the first, facing in: all round the skirt, where one sees past the legs to the inside of the
+    # back, and higher up on the front panels by the opening
+    thick = 0.012
+    lining = []
+    for k, level in enumerate(heights):
+        xl, xr, yb, yf = (table(rows, level) for rows in (left, right, back, front))
+        cx, cy = 0.5 * (xl + xr), 0.5 * (yb + yf)
+        row = []
+        for i, co in enumerate(cloak_co[k]):
+            a = body_angle(ring_places[k][i])
+            inward = Vector((math.cos(a) * (yf - yb), math.sin(a) * (xr - xl), 0.0)).normalized()
+            row.append(b.bm.verts.new(co - inward * thick + Vector((0, 0, 0.004 if k == 0 else 0.0))))
+        lining.append(row)
+    for k in range(len(heights) - 1):
+        for i in range(segs):
+            j = (i + 1) % segs
+            if i == opening and parted(k):
+                continue
+            if heights[k + 1] > 0.82 and not i_right - 3 <= i <= i_left + 2:
+                continue
+            f = b.bm.faces.new((lining[k][i], lining[k + 1][i], lining[k + 1][j], lining[k][j]))
+            f.material_index = mi
+            for loop, (ii, kk) in zip(f.loops, ((i, k), (i, k + 1), (i + 1, k + 1), (i + 1, k))):
+                loop[b.uv].uv = (cloak_u(kk, ii), (heights[kk] - heights[0]) / (heights[-1] - heights[0]))
+    # the front edges are hemmed: a rolled seam down each side of the opening, from the hem to the clasp
+    for col in (opening, opening + 1):
+        seam = [cloak_co[k][col].lerp(lining[k][col].co, 0.5) for k in range(len(heights)) if heights[k] < clasp]
+        seam.append(cloak_co[len(seam)][col].lerp(lining[len(seam)][col].co, 0.5))
+        # a thin strip of the picture runs down it, the way it runs down the cloth beside it
+        limb(seam, [0.0085] * len(seam), M["wool"], segs=6, around=0.04, v0=0.05 + 0.3 * (col - opening))
+    # the clasp at the throat: a ring brooch of dark iron with its pin across it
+    pin_at = Vector((-0.004, 0.124, 1.497))
+    ring_pts = [pin_at + Vector((math.cos(a) * 0.024, 0.006 * math.sin(a) ** 2, math.sin(a) * 0.024))
+                for a in (2 * math.pi * s / 14 for s in range(15))]
+    tube(ring_pts, [0.0055] * len(ring_pts), M["iron"], segs=6, off=(0.0, 1.0, 0.0), gen=more)
+    b.cylinder(pin_at + Vector((-0.036, 0.004, -0.012)), pin_at + Vector((0.034, 0.004, 0.012)), 0.0035, segs=6,
+               side=M["steel"], cap=M["steel"])
+
+    # The tunic: knee-length wool, gathered in by the belt, bloused a little over it, its skirt in narrow pleats
+    # (the cloak's picture again, so painted folds and pleats agree, with its sewn border at the hem). Rows:
+    # height, middle (x, y), half width, front, back
+    tunic = ((0.72, -0.05, -0.006, 0.205, 0.125, 0.124), (0.8, -0.048, -0.006, 0.196, 0.118, 0.12),
+             (0.9, -0.045, -0.006, 0.18, 0.108, 0.111), (0.98, -0.042, -0.005, 0.167, 0.101, 0.103),
+             (1.035, -0.04, -0.004, 0.158, 0.097, 0.098), (1.08, -0.036, -0.004, 0.166, 0.104, 0.099),
+             (1.18, -0.026, -0.004, 0.173, 0.11, 0.103), (1.28, -0.016, -0.004, 0.18, 0.117, 0.107),
+             (1.36, -0.009, -0.004, 0.185, 0.117, 0.107), (1.43, -0.004, -0.005, 0.19, 0.107, 0.099),
+             (1.48, -0.001, -0.006, 0.182, 0.094, 0.089), (1.52, 0.0, -0.004, 0.13, 0.076, 0.074),
+             (1.56, 0.002, 0.008, 0.068, 0.062, 0.058))
+    tsegs = 40
+
+    def tunic_point(z, a, pleat=True):
+        """The tunic's surface at a height z and an angle a round the body (0 at the right side, pi/2 in front)."""
+        _, cx, cy, hw, fr, bk = (table(tuple((r[0], r[c]) for r in tunic), z) for c in range(6))
+        swell = 0.0
+        if pleat:
+            if z < 0.98:
+                swell = 0.013 * ((0.98 - z) / 0.26) ** 0.8 * fold(12 * a + 0.5)
+            elif 1.05 < z < 1.2:
+                swell = 0.004 * math.sin(math.pi * (z - 1.05) / 0.15) * (1.0 + 0.6 * fold(9 * a + 1.3))
+        depth = (fr if math.sin(a) > 0 else bk) + swell
+        return Vector((cx + math.cos(a) * (hw + swell), cy + math.sin(a) * depth, z))
+
+    trows = []
+    for z, *_ in tunic:
+        trows.append([b.bm.verts.new(tunic_point(z, 2 * math.pi * j / tsegs)) for j in range(tsegs)])
+    for k in range(len(tunic) - 1):
+        for j in range(tsegs):
+            jj = (j + 1) % tsegs
+            f = b.bm.faces.new((trows[k][j], trows[k][jj], trows[k + 1][jj], trows[k + 1][j]))
+            f.material_index = mi
+            for loop, (u, kk) in zip(f.loops, ((j, k), (j + 1, k), (j + 1, k + 1), (j, k + 1))):
+                loop[b.uv].uv = (2.0 * u / tsegs, 0.95 * (tunic[kk][0] - tunic[0][0]) / (tunic[-1][0] - tunic[0][0]))
+
+    # the belt: a band of leather round the waist with a buckle of dark iron, its tongue of steel, and the strap's
+    # end hanging from it; a leather pouch on the right hip
+    lm = b.mi(M["leather"])
+    belt = []
+    for z, out in ((1.012, -0.002), (1.012, 0.009), (1.058, 0.009), (1.058, -0.002)):
+        row = []
+        for j in range(tsegs):
+            a = 2 * math.pi * j / tsegs
+            p = tunic_point(z, a, pleat=False)
+            n = Vector((math.cos(a), math.sin(a), 0.0))
+            row.append(b.bm.verts.new(p + n * out))
+        belt.append(row)
+    for k in range(3):
+        for j in range(tsegs):
+            jj = (j + 1) % tsegs
+            f = b.bm.faces.new((belt[k][j], belt[k][jj], belt[k + 1][jj], belt[k + 1][j]))
+            f.material_index = lm
+            for loop, (u, kk) in zip(f.loops, ((j, k), (j + 1, k), (j + 1, k + 1), (j, k + 1))):
+                loop[b.uv].uv = (6.0 * u / tsegs, 0.05 * kk)
+    buckle_a = math.radians(80)
+    at = tunic_point(1.035, buckle_a, pleat=False) + Vector((0, 0.012, 0))
+    for dx, dz, sx, sz in ((0.0, 0.026, 0.05, 0.008), (0.0, -0.026, 0.05, 0.008), (-0.021, 0.0, 0.008, 0.06),
+                           (0.021, 0.0, 0.008, 0.06)):
+        b.box(at + Vector((dx, 0.0, dz)), (sx, 0.009, sz), M["iron"])
+    b.box(at + Vector((-0.004, 0.004, 0.0)), (0.034, 0.004, 0.006), M["steel"])
+    b.box(at + Vector((0.034, -0.002, -0.018)), (0.026, 0.006, 0.04), M["leather"], rot=(0.0, 0.35, 0.0))
+    pa = math.radians(22)
+    out = Vector((math.cos(pa), math.sin(pa), 0.0))
+    lump(tunic_point(0.975, pa, pleat=False) + out * 0.033,
+         (out, Vector((-math.sin(pa), math.cos(pa), 0.0)), Vector((0, 0, 1))),
+         (0.024, 0.05, 0.055), M["leather"], subdiv=2, rough=0.12, seed=761)
+
+    # the left arm: a wool sleeve from the shoulder, in under the cloak, to the elbow, and the forearm out under
+    # the cloak's edge to the hand on the belt
+    l_mid = l_shoulder.lerp(l_elbow, 0.5) + Vector((-0.008, 0.0, 0.0))
+    l_fore = l_elbow.lerp(l_wrist, 0.5) + Vector((-0.006, -0.012, 0.012))
+    limb([l_shoulder, l_mid, l_elbow, l_fore, l_wrist - (l_wrist - l_elbow).normalized() * 0.008],
+         (0.056, 0.052, 0.05, 0.047, 0.041), M["wool"], segs=8, around=1.0 / 3.0, v0=0.55, up=(1.0, 0.0, 0.0))
+    limb([l_wrist - (l_wrist - l_elbow).normalized() * 0.035, l_wrist - (l_wrist - l_elbow).normalized() * 0.002],
+         (0.047, 0.046), M["wool"], segs=8, around=1.0 / 3.0, v0=0.9, up=(1.0, 0.0, 0.0))   # its cuff
+    glove(l_wrist, l_hand_fwd, (0.0, -1.0, 0.0), (0.0, 0.0, 1.0), 0.5, spread=0.05, seed=762)
+
     ob = b.finish("Wanderer", "Character")
     sub = ob.modifiers.new("Subdiv", "SUBSURF")
     sub.levels = 1
@@ -2462,6 +3760,154 @@ def build_character(pos, yaw):
     ob.location = pos
     ob.rotation_euler = (0, 0, yaw)
     return ob
+
+
+def build_head(b, mid):
+    """The wanderer's head under its hair (build_character puts the hair, the ears and the neck round it): a
+    weathered man's face, gaunt, with a heavy brow over deep-set eyes, high cheekbones and a strong straight nose,
+    short dark hair and a short dark beard that runs from the sideburns along the jaw and over the upper lip. It
+    is lathed round an upright axis through mid (the old skull's middle): a ring at every height, its distance
+    from the axis at every angle read off the shape of a skull and of a face, so the head is closed all round.
+    Over the face two of the rings run along the beard's edge and the hairline instead of level, so that both
+    are clean curves. The back, under the hair, is the old skull's egg; the eyes are dark iron, so they take a
+    glint of light under the brow."""
+    def table(rows, x):
+        if x <= rows[0][0]:
+            return rows[0][1]
+        for (x0, v0), (x1, v1) in zip(rows[:-1], rows[1:]):
+            if x <= x1:
+                return v0 + (v1 - v0) * (x - x0) / (x1 - x0)
+        return rows[-1][1]
+
+    def bump(x, at, width):
+        return math.exp(-((x - at) / width) ** 2)
+
+    def egg(w, shrink=0.99):
+        """The old skull's half width, front and back at a height w above its middle."""
+        s = math.sqrt(max(0.0, 1.0 - (w / 0.098) ** 2))
+        return 0.078 * s * shrink, 0.092 * s * shrink, 0.092 * s * shrink
+
+    # below the cheekbones the face does not follow the egg: the jaw, narrowing to the chin, and under them the
+    # throat
+    jaw_w = ((-0.128, 0.046), (-0.116, 0.041), (-0.104, 0.04), (-0.092, 0.045), (-0.08, 0.051), (-0.065, 0.058),
+             (-0.05, 0.065), (-0.03, 0.0735))
+    jaw_f = ((-0.128, 0.05), (-0.122, 0.055), (-0.116, 0.063), (-0.11, 0.073), (-0.104, 0.08), (-0.097, 0.0845),
+             (-0.088, 0.0825), (-0.08, 0.0835), (-0.072, 0.0865), (-0.064, 0.085), (-0.056, 0.0875), (-0.046, 0.089),
+             (-0.035, 0.0898), (-0.02, 0.0902))
+    jaw_b = ((-0.128, 0.049), (-0.1, 0.05), (-0.08, 0.055), (-0.06, 0.0715))
+
+    # The beard's upper edge and the hairline, as heights over the angle round from the front. By the ears the
+    # sideburns run up into the hair; behind them both lines blend into level rings at back_edges.
+    side = 1.5
+    back_edges = (-0.04, 0.03)
+
+    def edges(phi):
+        ap = abs(phi)
+        a = min(ap, side)
+        beard_top = table(((0.0, -0.0435), (0.25, -0.0455), (0.42, -0.041), (0.7, -0.032), (1.0, -0.018),
+                           (1.2, 0.0), (1.32, 0.018), (1.42, 0.03), (1.5, 0.034)), a)
+        hairline = table(((0.0, 0.066), (0.45, 0.07), (0.75, 0.073), (1.0, 0.062), (1.2, 0.048), (1.35, 0.04),
+                          (1.5, 0.038)), a)
+        hairline += 0.0015 * math.sin(9.0 * phi + 1.0) * smoothstep(1.3, 0.9, ap)      # short locks
+        k = smoothstep(side, side + 0.6, ap)
+        return beard_top + (back_edges[0] - beard_top) * k, hairline + (back_edges[1] - hairline) * k
+
+    def beard(phi, w, top):
+        """How far the short beard stands off the skin, below its edge at top: thin at the edge, then fuller,
+        with a moustache over the mouth, more on the chin, and uneven all over."""
+        ap = abs(phi)
+        if ap >= side:
+            return 0.0
+        t = 0.0025 + 0.0048 * smoothstep(top, top - 0.012, w) * smoothstep(side, side - 0.2, ap)
+        t += 0.0032 * bump(w, -0.052, 0.006) * smoothstep(0.55, 0.3, ap)            # the moustache
+        t += 0.0055 * bump(w, -0.102, 0.013) * smoothstep(0.6, 0.15, ap)            # the chin
+        t += 0.0015 * noise.noise(Vector((math.sin(phi) * 30.0, math.cos(phi) * 30.0, w * 150.0)))
+        t *= 1.0 - 0.9 * bump(w, -0.064, 0.0035) * smoothstep(0.32, 0.2, ap)        # the mouth shows through
+        return max(0.0, t)
+
+    def radius(phi, w):
+        """The skin's distance from the axis at an angle phi round it (0 in front, positive to the figure's right)
+        and a height w above the middle."""
+        ew, ef, eb = egg(w)
+        if w < -0.03:
+            hw, fr = table(jaw_w, w), table(jaw_f, w)
+        else:
+            hw, fr = ew, max(ef, table(jaw_f, w) if w < -0.02 else 0.0)
+        bk = eb if w > -0.06 else table(jaw_b, w)
+        s, c = math.sin(phi), math.cos(phi)
+        r = 1.0 / math.sqrt((s / hw) ** 2 + (c / (fr if c > 0 else bk)) ** 2)
+        if c <= 0.0:
+            return r
+        ap = abs(phi)
+        # the face's shapes, strongest in front and gone by the ears
+        f = 0.0
+        f += 0.0085 * bump(w, 0.027, 0.009) * bump(phi, 0.0, 0.62)                      # the brow
+        f -= 0.0025 * bump(w, 0.02, 0.008) * bump(phi, 0.0, 0.12)                       # dipping over the nose
+        f -= 0.0155 * bump(w, 0.007, 0.011) * bump(ap, 0.34, 0.13)                      # the eye sockets
+        f += 0.003 * bump(w, 0.016, 0.004) * bump(ap, 0.34, 0.1)                        # the upper lids
+        f -= 0.003 * bump(w, 0.035, 0.012) * bump(ap, 1.05, 0.15)                       # the temples
+        nose = table(((-0.047, 0.0), (-0.043, 0.004), (-0.038, 0.016), (-0.033, 0.029), (-0.027, 0.033),
+                      (-0.02, 0.027), (-0.012, 0.021), (0.0, 0.012), (0.012, 0.004), (0.02, 0.0)), w)
+        f += nose * bump(phi, 0.0, table(((-0.043, 0.16), (-0.036, 0.15), (-0.027, 0.12), (-0.015, 0.085),
+                                          (0.012, 0.08)), w))
+        f += 0.009 * bump(w, -0.032, 0.007) * bump(ap, 0.18, 0.07)                      # the nostrils' wings
+        f += 0.0075 * bump(w, -0.006, 0.013) * bump(ap, 0.72, 0.2)                      # the cheekbones
+        f -= 0.006 * bump(w, -0.045, 0.014) * bump(ap, 0.62, 0.18)                      # the hollow cheeks
+        f -= 0.0045 * bump(w, -0.064, 0.0035) * smoothstep(0.32, 0.18, ap)              # the mouth
+        f += 0.006 * bump(w, -0.097, 0.009) * bump(phi, 0.0, 0.3)                       # the chin
+        f += 0.004 * bump(w, -0.06, 0.02) * bump(ap, 1.1, 0.25)                         # the jaw's muscle
+        f += 0.0007 * noise.noise(Vector((s * 60.0, c * 60.0, w * 60.0)))                # weathered skin
+        return r + f * c ** 0.5
+
+    # The rings: from the throat up to the beard's edge (beard), from there up to the hairline (the face, close
+    # together), and on over the crown, each a share of the way between its two edges. A ring lies where the
+    # mouth is. The angles round lie close together in front.
+    lower = (0.0, 0.1, 0.2, 0.3, 0.39, 0.48, 0.57, 0.645, 0.70, 0.757, 0.81, 0.87, 0.935)
+    middle = tuple(i / 19 for i in range(19))
+    upper = (0.0, 0.25, 0.5, 0.75, 1.0)
+    bottom, crown = -0.128, 0.089
+    kb, kh = len(lower), len(lower) + len(middle)
+    n = 48
+    angles = [math.pi * s * (0.4 + 0.6 * s * s) for s in (2.0 * j / n - 1.0 for j in range(n))]
+    skin, hair = b.mi(M["skin"]), b.mi(M["hair"])
+    rings = []
+    heights = []
+    for phi in angles:
+        top, line = edges(phi)
+        heights.append([bottom + (top - bottom) * u for u in lower] + [top + (line - top) * u for u in middle] +
+                       [line + (crown - line) * u for u in upper])
+    for k in range(len(heights[0])):
+        ring = []
+        for j, phi in enumerate(angles):
+            w = heights[j][k]
+            r = radius(phi, w)
+            if k <= kb:
+                r += beard(phi, w, heights[j][kb])
+            elif k >= kh:
+                r += 0.0028           # the hair lies on the skin
+            ring.append(b.bm.verts.new(mid + Vector((math.sin(phi) * r, math.cos(phi) * r, w))))
+        rings.append(ring)
+    tip = b.bm.verts.new(mid + Vector((0.0, 0.0, 0.097)))
+    for k in range(len(rings) - 1):
+        for j in range(n):
+            jj = (j + 1) % n
+            # the angles turn clockwise seen from above, so the faces take their corners this way round to face out
+            f = b.bm.faces.new((rings[k][j], rings[k + 1][j], rings[k + 1][jj], rings[k][jj]))
+            phi = 0.5 * (angles[j] + (angles[jj] if jj else math.pi))
+            f.material_index = hair if (k < kb and abs(phi) < side) or k >= kh else skin
+            for loop, (jx, kx) in zip(f.loops, ((j, k), (j, k + 1), (j + 1, k + 1), (j + 1, k))):
+                loop[b.uv].uv = (jx * 0.12, heights[jx % n][kx] * 4.0)
+    for j in range(n):
+        f = b.bm.faces.new((rings[-1][(j + 1) % n], rings[-1][j], tip))
+        f.material_index = hair
+        for loop, u in zip(f.loops, (j + 1, j, j + 0.5)):
+            loop[b.uv].uv = (u * 0.12, 0.4)
+    # the eyes, deep in their sockets under the brow
+    for sgn in (-1, 1):
+        phi, w = 0.34 * sgn, 0.007
+        r = radius(phi, w) - 0.007
+        b.blob(mid + Vector((math.sin(phi) * r, math.cos(phi) * r, w)), (0.0105, 0.0105, 0.0105), M["iron"], subdiv=2,
+               rough=0.0)
 
 
 # ============================================================== houses
@@ -2906,15 +4352,14 @@ def build_edge_spruce(name, height=18.0, seed=0, start=2.6, reach=0.72, spacing=
     return b.finish(name, "TreeProtos", smooth=False)
 
 
-# Solid parts of the two card pictures. Seen from 40 m and more, a whole card's feathered picture averages out to
-# a grey veil, so the far spruces take their core and their snow from these alone.
-NEEDLE_STEM = (0.5, 0.12, 0.88)             # the bough's stem in spruce_branch.png: its u, and v from foot to tip
+# The solid part of the snow picture. Seen from 40 m and more, a whole card's feathered picture averages out to a
+# grey veil, so the far spruces take their snow from this alone.
 SNOW_SOLID = (0.309, 0.126, 0.355, 0.36)    # the most thickly covered strip of spruce_snow.png: (u0, v0, u1, v1)
 
 
 def build_far_spruce(name, height=18.0, seed=0, narrow=1.0, boughs=16, snow=0.65, spacing=1.0):
-    """A spruce of the forest beyond the water, which the hero camera sees from 40 to 170 m away, where the cards of
-    build_spruce read as giant feathers. A black core keeps the crown solid and dark between the boughs. The boughs
+    """A spruce of the forest more than 40 m from where anyone walks, where the cards of build_spruce would read as
+    giant feathers. A dark green core (M["core"]) keeps the crown solid between the boughs. The boughs
     hang 15 to 40 degrees, so their upper side faces the camera, which sees them from level or below, and the tiers
     stand apart by most of a bough's drop, so each reads on its own. The snow is a ribbon along the top of a bough,
     cut from solid snow, so it stays a crisp pale shape. spacing is the gap between tiers as a share of that: less
@@ -2924,11 +4369,7 @@ def build_far_spruce(name, height=18.0, seed=0, narrow=1.0, boughs=16, snow=0.65
     rng = random.Random(seed)
     b.cylinder((0, 0, -0.5), (0, 0, height), 0.22 * height / 14, 0.02, segs=8, side=M["bark"], tile=1.0, rings=4)
     reach = (height * 0.17 + 0.3) * narrow          # the longest bough, at the foot of the crown
-    core = b.cylinder((0, 0, 0.8), (0, 0, height - 0.5), reach * 0.36, 0.02, segs=8, side=M["needles"])
-    stem_u, foot_v, tip_v = NEEDLE_STEM
-    for f in {f for ring in core for v in ring for f in v.link_faces}:
-        for loop in f.loops:
-            loop[b.uv].uv = (stem_u, foot_v + (tip_v - foot_v) * loop.vert.co.z / height)
+    b.cylinder((0, 0, 0.8), (0, 0, height - 0.5), reach * 0.36, 0.02, segs=8, side=M["core"])
     z = 1.3 + rng.uniform(0, 0.4)
     tier = 0
     while z < height - 0.4:
@@ -2967,110 +4408,255 @@ def build_far_spruce(name, height=18.0, seed=0, narrow=1.0, boughs=16, snow=0.65
 
 
 # ============================================================== backdrop
-# The skyline beyond the forest as the reference shows it from the hero camera: (place across the picture,
-# height in the picture of the ridge). Low dark hills under the afterglow on the left, sinking under the
-# hottest part of the glow, where the far hills (FAR_HILLS) show over them, then rising to a snowy shoulder in
-# the middle that runs on behind the trees.
-SKYLINE = [(-0.7, 0.24), (0.0, 0.232), (0.17, 0.228), (0.25, 0.240), (0.30, 0.232), (0.34, 0.212), (0.38, 0.194),
-           (0.46, 0.124), (0.48, 0.107), (0.52, 0.100), (0.56, 0.094), (0.70, 0.07), (0.9, 0.06), (1.7, 0.10)]
-# The far hills beyond those, as their crest shows in the picture: a thin band over the low hills on the left
-# and a round hill under the glow. Only the parts above SKYLINE show.
-FAR_HILLS = [(-0.1, 0.224), (0.17, 0.219), (0.20, 0.221), (0.25, 0.213), (0.29, 0.225), (0.36, 0.224)]
+# The ring of mountains round the valley, the far hills beyond it and the moon. mountain_ring.py gives the ring's
+# shape by bearing round the middle of the valley, and texgen.py paints its picture from the same tables. North of
+# the valley the placement frame sees the crest on the skyline the hero shot has always shown.
+RING_STEP = 0.375               # degrees of bearing between the ring's columns
+RING_SECTORS = 24               # the ring is built in this many pieces, so that a view draws only those it faces
+RING_HOLLOW_ROWS = 5            # rows of snow from the terrain's edge, down into the hollow and up to the forest
+RING_CLIMB_ROWS = 22            # rows of the climb from the forest's edge to the crest, closer together near the top
+RING_BACK_ROWS = 3              # rows of the far side
 
 
-def skyline(fx, line=SKYLINE):
-    """The height in the picture of a line of hills (SKYLINE unless another is given) at fx."""
-    for (x0, y0), (x1, y1) in zip(line[:-1], line[1:]):
-        if fx <= x1:
-            t = smoothstep(x0, x1, fx)
-            return y0 + (y1 - y0) * t
-    return line[-1][1]
+def square_edge():
+    """The terrain's outer edge: every point the terrain's tiles have on it (terrain_tiles), as (bearing round
+    mountain_ring.CENTRE, x, y, height), in order of bearing from due south."""
+    x0, x1, y0, y1 = SKIRT_X[0], SKIRT_X[-1], SKIRT_Y[0], SKIRT_Y[-1]
+    pts = set()
+    for _, tx0, tx1, ty0, ty1, xs, ys in terrain_tiles():
+        if tx0 == x0:
+            pts.update((x0, y) for y in ys)
+        if tx1 == x1:
+            pts.update((x1, y) for y in ys)
+        if ty0 == y0:
+            pts.update((x, y0) for x in xs)
+        if ty1 == y1:
+            pts.update((x, y1) for x in xs)
+    cx, cy = mountain_ring.CENTRE
+    return sorted((math.degrees(math.atan2(x - cx, y - cy)), x, y, ground_height(x, y)) for x, y in pts)
 
 
-MOUNTAIN_CREST_V = 0.875    # V of the crest in the mountain's picture (the same number as in texgen.py)
+def ground_normal(x, y, d=2.0):
+    """The ground's normal at (x, y), from ground_height."""
+    n = Vector((ground_height(x - d, y) - ground_height(x + d, y), ground_height(x, y - d) - ground_height(x, y + d),
+                2.0 * d))
+    return n.normalized()
 
 
 def build_mountains():
-    """A wall of mountain 300 to 540 m out. Each column of the mesh lies in one vertical plane through the hero
-    camera, and its crest is the point the camera sees at the skyline's height, so the ridge line in the
-    picture is exactly SKYLINE (plus small crags).
+    """The ring of mountains round the valley (mountain_ring.py), in RING_SECTORS pieces named Mountains_00 to
+    Mountains_23, clockwise from due south. Along each bearing it starts on the terrain's outer edge, on the very
+    points and lines the terrain has there, and runs on as snow at the slope the ground has there (the terrain's
+    Snow, laid on as the terrain lays it, and its rock where it is steep) down into a hollow and up to the
+    forest's edge; then it climbs to the crest, painted (texgen.mountain: U by bearing, V by how high the
+    placement frame's eye looks to see a point, mountain_ring.uv_v), and falls away behind it. The normals are
+    taken over the whole ring, so no seam shows where its pieces meet, and on the terrain's edge they are the
+    ground's own."""
+    ring = mountain_ring
+    eye, _ = frame_ray(0.5, 0.5)
+    # the ring's tables are laid out for this frame and this square: they must be the same as the scene's
+    assert (eye - Vector(ring.EYE)).length < 1e-6
+    assert (PLACE_YAW_RIGHT, PLACE_PITCH_DOWN, PLACE_LENS, PLACE_SENSOR) == \
+        (ring.YAW, ring.PITCH, ring.LENS, ring.SENSOR)
+    assert (SKIRT_X[0], SKIRT_X[-1], SKIRT_Y[0], SKIRT_Y[-1]) == ring.SQUARE
+    uv_rng()            # as every object does, so the objects after it keep their tile versions
+    cx, cy = ring.CENTRE
+    cols = int(round(360.0 / RING_STEP))
+    per = cols // RING_SECTORS
+    edge = square_edge()
+    coords, normals, fixed = [], [], {}
 
-    The wall carries one picture, painted for this camera (texgen.mountain): U runs along the skyline, and V
-    is how high the camera looks to see a point, from eye level (0) to the crest (MOUNTAIN_CREST_V). So what
-    is painted a third of the way down from the crest shows a third of the way down in the hero shot, however
-    the slope is shaped. The far side of the ridge takes the rest of V."""
-    b = Builder()
-    mi = b.mi(M["mountain"])
-    cols, rows = 260, 24
-    r0, r_crest, r1 = 300.0, 470.0, 540.0
-    verts = []
-    vs = []
-    for i in range(cols + 1):
-        fx = SKYLINE[0][0] + (SKYLINE[-1][0] - SKYLINE[0][0]) * i / cols
-        crag = 0.006 * noise.noise(Vector((fx * 23.0, 0.5, 0.0))) + 0.003 * noise.noise(Vector((fx * 71.0, 1.5, 0.0)))
-        eye, d = frame_ray(fx, skyline(fx) + crag)
-        flat = d.xy.normalized()
-        rise = d.z / d.xy.length                    # the crest rises this many metres per metre of distance
-        row = []
-        vrow = []
-        for j in range(rows + 1):
-            r = r0 + (r1 - r0) * j / rows
-            # the slope climbs to the crest, then falls away behind it
-            g = smoothstep(r0 - 40.0, r_crest, r) if r <= r_crest else 1.0 - 0.5 * smoothstep(r_crest, r1, r)
-            relief = 5.0 * noise.noise(Vector((fx * 40.0, r * 0.03, 3.0))) * (1.0 - g) * g * 4.0
-            z = eye.z + rise * r * g + relief - 14.0 * (1.0 - g)
-            row.append(b.bm.verts.new((eye.x + flat.x * r, eye.y + flat.y * r, z)))
-            if r <= r_crest:
-                vrow.append(MOUNTAIN_CREST_V * min(max((z - eye.z) / (r * rise), 0.0), 1.0))
-            else:
-                vrow.append(MOUNTAIN_CREST_V + (1.0 - MOUNTAIN_CREST_V) * (r - r_crest) / (r1 - r_crest))
-        verts.append(row)
-        vs.append(vrow)
+    def vert(p, n=None):
+        coords.append(tuple(p))
+        if n is not None:
+            fixed[len(coords) - 1] = tuple(n)
+        return len(coords) - 1
+
+    def on_edge(theta):
+        """The point of the terrain's edge at a bearing, on the straight line between the terrain's two points
+        either side of it, and its height there."""
+        r0 = ring.square_radius(theta)
+        x, y = ring.at_bearing(theta, r0)
+        k = 0
+        while k < len(edge) and edge[k][0] < theta:
+            k += 1
+        a, b = edge[(k - 1) % len(edge)], edge[k % len(edge)]
+        span = math.hypot(b[1] - a[1], b[2] - a[2])
+        s = math.hypot(x - a[1], y - a[2]) / span if span > 0 else 0.0
+        return r0, x, y, a[3] + (b[3] - a[3]) * s
+
+    # the columns: their points from the terrain's edge out over the crest, and the climb's V
+    thetas = [-180.0 + i * RING_STEP for i in range(cols)]
+    grid, vs = [], []
+    hollow_rows = RING_HOLLOW_ROWS
+    for theta in thetas:
+        r0, x0, y0, z0 = on_edge(theta)
+        top = ring.crest(theta)
+        rf, zf = ring.forest_edge(theta)
+        out = Vector((math.sin(math.radians(theta)), math.cos(math.radians(theta))))
+        # the ground's slope outwards at the edge, which the snow keeps as it runs on
+        s0 = max(-1.0, min(1.0, (z0 - ground_height(x0 - out.x * 4.0, y0 - out.y * 4.0)) / 4.0))
+        col = [vert((x0, y0, z0), ground_normal(x0, y0))]
+        vcol = [0.0]
+        span = rf - r0
+        for j in range(1, hollow_rows + 1):
+            t = j / hollow_rows
+            # from the edge at the ground's own slope, down into the hollow and level again at the forest's edge
+            z = (2 * t ** 3 - 3 * t * t + 1) * z0 + (t ** 3 - 2 * t * t + t) * span * s0 + (3 * t * t - 2 * t ** 3) * zf
+            x, y = ring.at_bearing(theta, r0 + span * t)
+            col.append(vert((x, y, max(z, -1.5))))
+            vcol.append(0.0)
+        for j in range(1, RING_CLIMB_ROWS + 1):
+            r = rf + (top[0] - rf) * (j / RING_CLIMB_ROWS) ** 0.7
+            z = ring.ring_height(theta, r, (rf, zf), top)
+            x, y = ring.at_bearing(theta, r)
+            col.append(vert((x, y, z)))
+            vcol.append(ring.uv_v(theta, r, z, (rf, zf), top))
+        for j in range(1, RING_BACK_ROWS + 1):
+            r = top[0] + ring.BACK * j / RING_BACK_ROWS
+            z = ring.ring_height(theta, r, (rf, zf), top)
+            x, y = ring.at_bearing(theta, r)
+            col.append(vert((x, y, z)))
+            vcol.append(ring.uv_v(theta, r, z, (rf, zf), top))
+        grid.append(col)
+        vs.append(vcol)
+    # the terrain's own points on its edge, between the columns' first points, so the ring meets the terrain on
+    # every one of its points
+    extra = [[] for _ in range(cols)]
+    for theta, x, y, z in edge:
+        i = int(math.floor((theta + 180.0) / RING_STEP + 1e-9)) % cols
+        if abs(theta - thetas[i]) < 1e-6 or abs(theta - (thetas[i] + RING_STEP)) < 1e-6:
+            continue
+        extra[i].append((theta, vert((x, y, z), ground_normal(x, y))))
+
+    faces = []      # (sector, material, [(vertex, uv)])
     for i in range(cols):
-        for j in range(rows):
-            f = b.bm.faces.new((verts[i][j], verts[i + 1][j], verts[i + 1][j + 1], verts[i][j + 1]))
-            f.material_index = mi
-            for loop, (ii, jj) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))):
-                loop[b.uv].uv = (ii / cols, vs[ii][jj])
-    return b.finish("Mountains", "Backdrop")
+        j_ = (i + 1) % cols
+        th0, th1 = thetas[i], thetas[i] + RING_STEP
+        u0, u1 = (th0 + 180.0) / 360.0, (th1 + 180.0) / 360.0
+        sector = i // per
+        lower = [(th0, grid[i][0])] + extra[i] + [(th1, grid[j_][0])]
+        upper = [(th0, grid[i][1]), (th1, grid[j_][1])]
+        rows = [(tri, None) for tri in _strip(lower, upper)]
+        rows += [((grid[i][k], grid[j_][k], grid[j_][k + 1], grid[i][k + 1]), k) for k in range(1, len(grid[i]) - 1)]
+        for f, k in rows:
+            if k is not None and k >= hollow_rows:
+                # the climb and the far side: the painted picture
+                uv = {grid[i][k]: (u0, vs[i][k]), grid[j_][k]: (u1, vs[j_][k]),
+                      grid[j_][k + 1]: (u1, vs[j_][k + 1]), grid[i][k + 1]: (u0, vs[i][k + 1])}
+                faces.append((sector, "mountain", [(g, uv[g]) for g in f]))
+                continue
+            p = [Vector(coords[g]) for g in f]
+            n = (p[1] - p[0]).cross(p[2] - p[0])
+            steep = math.degrees(math.acos(max(-1.0, min(1.0, abs(n.z) / max(n.length, 1e-9))))) > ROCK_SLOPE + 4.0
+            if steep:
+                # the rock's picture laid on from the side the face looks to most, as on the terrain
+                side = abs(n.x) >= abs(n.y)
+                faces.append((sector, "cliff", [(g, (q.y / 4.0 if side else q.x / 4.0, q.z / 4.0))
+                                                for g, q in zip(f, p)]))
+            else:
+                faces.append((sector, "snow", [(g, (q.x / 3.0, q.y / 3.0)) for g, q in zip(f, p)]))
+    # every face turned up, the way the valley sees it
+    for k, (sector, mat, corners) in enumerate(faces):
+        area = 0.0
+        for (a, _), (b, _) in zip(corners, corners[1:] + corners[:1]):
+            area += coords[a][0] * coords[b][1] - coords[b][0] * coords[a][1]
+        if area < 0.0:
+            faces[k] = (sector, mat, corners[::-1])
+    # the normals of the whole ring, and on the terrain's edge the ground's
+    whole = bpy.data.meshes.new("RingWhole")
+    whole.from_pydata(coords, [], [[g for g, _ in c] for _, _, c in faces])
+    ring_normals = [tuple(v.normal) for v in whole.vertices]
+    bpy.data.meshes.remove(whole)
+    for g, n in fixed.items():
+        ring_normals[g] = n
+    made = []
+    for sector in range(RING_SECTORS):
+        mine = [(mat, c) for s, mat, c in faces if s == sector]
+        used = sorted({g for _, c in mine for g, _ in c})
+        local = {g: k for k, g in enumerate(used)}
+        me = bpy.data.meshes.new("Mountains_%02d" % sector)
+        me.from_pydata([coords[g] for g in used], [], [[local[g] for g, _ in c] for _, c in mine])
+        names = [m for m in ("mountain", "snow", "cliff") if any(mat == m for mat, _ in mine)]
+        for m in names:
+            me.materials.append(M[m])
+        me.polygons.foreach_set("material_index", [names.index(mat) for mat, _ in mine])
+        me.uv_layers.new(name="UVMap").data.foreach_set("uv", [t for _, c in mine for _, uv in c for t in uv])
+        me.shade_smooth()
+        me.normals_split_custom_set_from_vertices([ring_normals[g] for g in used])
+        ob = bpy.data.objects.new(me.name, me)
+        coll("Backdrop").objects.link(ob)
+        made.append(ob)
+    return made
 
 
 def build_far_hills():
-    """The far hills over the low hills under the afterglow: a band just behind the mountain wall's crest, so
-    the wall hides its foot and it shows only where FAR_HILLS rises above SKYLINE. Haze lit by the glow veils
-    hills that far off, so the band is one flat mauve-grey (M["farhills"]), lighter than the near ridge."""
+    """The far hills beyond the ring, all round it (mountain_ring.far_hills): a band FAR_R out from the middle of
+    the valley, standing on ground below anything the valley sees there. They are lower than the ring's crest
+    except over the low hills under the afterglow, where the hero shot has always shown them, so only there do
+    they show. Haze lit by the glow veils hills that far off, so the band is one flat mauve-grey (M["farhills"]),
+    lighter than the near ridge."""
+    ring = mountain_ring
     b = Builder()
     mi = b.mi(M["farhills"])
-    r = 500.0                                   # behind the crest (470 m), where the wall falls away again
-    cols = 48
-    x0, x1 = FAR_HILLS[0][0], FAR_HILLS[-1][0]
     edge = []
-    for i in range(cols + 1):
-        fx = x0 + (x1 - x0) * i / cols
-        crest = skyline(fx, FAR_HILLS)
-        pair = []
-        for fy in (crest, max(crest, skyline(fx)) + 0.03):
-            eye, d = frame_ray(fx, fy)
-            flat = d.xy.normalized()
-            pair.append(b.bm.verts.new((eye.x + flat.x * r, eye.y + flat.y * r, eye.z + d.z / d.xy.length * r)))
-        edge.append(pair)
-    for (top0, foot0), (top1, foot1) in zip(edge[:-1], edge[1:]):
+    for i in range(360):
+        theta = -180.0 + i
+        x, y = ring.at_bearing(theta, ring.FAR_R)
+        edge.append((b.bm.verts.new((x, y, ring.far_hills(theta))), b.bm.verts.new((x, y, -10.0))))
+    for k in range(360):
+        (top0, foot0), (top1, foot1) = edge[k], edge[(k + 1) % 360]
+        # facing the valley
         f = b.bm.faces.new((foot0, foot1, top1, top0))
         f.material_index = mi
+        u0, u1 = k / 360.0, (k + 1) / 360.0
+        for loop, uv in zip(f.loops, ((u0, 0.0), (u1, 0.0), (u1, 1.0), (u0, 1.0))):
+            loop[b.uv].uv = uv
     return b.finish("FarHills", "Backdrop", smooth=False)
 
 
+# The moon, where the hero shot has always shown it: its bearing and elevation from the placement frame's eye
+# (degrees), and how wide it looks
+MOON_AZ = -7.589
+MOON_EL = 10.696
+MOON_WIDTH = 1.436
+MOON_DIR = Vector((math.sin(math.radians(MOON_AZ)) * math.cos(math.radians(MOON_EL)),
+                   math.cos(math.radians(MOON_AZ)) * math.cos(math.radians(MOON_EL)), math.sin(math.radians(MOON_EL))))
+# How far from the camera it stands: inside the sky dome of the Unity scene (950 m). Some of the ring's crest is
+# farther off than that from some places, but the moon stands higher in the sky than any crest seen from the
+# valley, so nothing ever comes between.
+MOON_DISTANCE = 900.0
+
+
 def build_moon():
+    """The moon at infinity: a picture facing the camera MOON_DISTANCE out along MOON_DIR from it, which keeps that
+    place whatever camera renders (follow_camera; in Unity it is a child of the sky dome, which follows the camera).
+    So every view sees it at the same bearing and elevation, MOON_AZ and MOON_EL."""
     b = Builder()
     mi = b.mi(M["moon"])
-    c = Vector((-58.6, 440.8, 87.58))
-    s = 5.8
-    v = [b.bm.verts.new(c + Vector(p)) for p in ((-s, 0, -s), (s, 0, -s), (s, 0, s), (-s, 0, s))]
+    right = Vector((math.cos(math.radians(MOON_AZ)), -math.sin(math.radians(MOON_AZ)), 0.0))
+    up = right.cross(MOON_DIR)
+    s = MOON_DISTANCE * math.tan(math.radians(MOON_WIDTH / 2.0))
+    v = [b.bm.verts.new((right * x + up * y) * s) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
     f = b.bm.faces.new(v)
     f.material_index = mi
     for loop, uv in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
         loop[b.uv].uv = uv
-    return b.finish("Moon", "Backdrop", smooth=False)
+    offset = MOON_DIR * MOON_DISTANCE
+    ob = b.finish("Moon", "Backdrop", loc=offset, smooth=False)
+    # where it stands from the camera: export_unity.py hands this to Unity, which hangs it on the sky dome
+    ob["follows_camera"] = list(offset)
+    return ob
+
+
+def follow_camera(cam):
+    """Ties what stands at infinity (the moon) to the camera, at its own offset from it, wherever a view puts the
+    camera (views_common.Stage moves the scene camera)."""
+    for ob in bpy.data.objects:
+        if "follows_camera" in ob:
+            c = ob.constraints.new("COPY_LOCATION")
+            c.target = cam
+            c.use_offset = True
 
 
 # ============================================================== layout
@@ -3104,179 +4690,811 @@ def point_light(name, loc, energy, color, radius=0.1, coll_name="Lights", mirror
     return ob
 
 
-# How high the tree tops may reach in the hero shot, as (up to this place across the picture, highest top).
-# The reference keeps the afterglow, the mountain and the sky open to the left of the hall.
-TREE_LINE = ((0.19, None), (0.40, 0.195), (0.50, 0.185), (0.52, 0.17), (0.55, 0.10), (0.585, 0.135), (0.64, 0.065),
-             (0.685, 0.04))
-# Beyond the water, under the afterglow, the forest stands low below the far ridge and fades into the haze, and
-# its tops rise and fall: a far spruce there that would reach above this line is cut to its own share
-# (FAR_TREE_SHARE) of the height that brings its top to the line, and has a broad crown (Spruce_Far_Low). The
-# spruces that stand up into the glow are placed one by one (place_forest).
-FAR_TREE_LINE = ((0.08, None), (0.29, 0.25), (0.40, 0.228))
-FAR_TREE_SHARE = (0.4, 1.0)
+# ============================================================== the forest
+# The forest is laid out in world space, from the lie of the land and from where people walk, never from a camera,
+# so that it closes the valley on every side whichever way one looks. place_forest throws candidate trees over the
+# whole terrain and keeps each with the forest's density at its place (forest_site):
+#   - the open ground stays clear: the clearings round the village and the ford, the road (on south through
+#     Oldroot Edge as well), the zone's paths and walk routes, the ford, its reserved spots, the houses, the
+#     gate's corridor and a strip of snow along the water. The forest's edge wanders in and out of the open
+#     ground's own edge (EDGE_RAG), and in front of it young spruces stand scattered (EDGE_BAND);
+#   - the forest has glades with ragged edges (GLADE), and between them clumps where the trees stand closer;
+#     it thins on steep ground and gives out on bare rock and high on the mountains (TREELINE);
+#   - in the wet pass north-west of the lake it is a fen of stunted spruce (FEN), low by the lake and taller up
+#     the pass, so the afterglow over the pass shows above the trees from the ford (the old hero shot) and the
+#     forest still closes the valley to the north.
+# How tall a tree grows follows the age of its stand, a slow noise, with old stands (OLD_STANDS) where Oldroot
+# Edge reaches into the valley: on the south bank and along the road, in the woods on the near bank west of the
+# ford, and on the rise behind the village. An old stand's edge comes closer to the open ground and is more
+# sharply drawn. Big trees are placed first, each keeping its room (tree_room), and the young ones fill the gaps.
+#
+# What a tree is made of depends on how near a player can come to it: within NEAR_REACH metres of walkable ground
+# (inside the boundary or the gate's corridor) it is a near spruce (build_spruce), further off a far spruce
+# (build_far_spruce), and beyond FAR_REACH Unity only ever draws its cards (build_tree_lods). Each tree carries
+# that class, its trunk's radius and whether one can walk into it, for the Unity export.
+FOREST_SEED = 99
+# The clearings the forest stands back from (outlines, metres): the village on its point of land with its lanes
+# and yards, and the meadow on the south bank round the ford, the croft and the start of the road.
+VILLAGE_CLEARING = [(8.0, 4.0), (24.0, 2.0), (34.0, 0.0), (42.0, 4.0), (46.0, 12.0), (45.0, 22.0), (42.0, 32.0),
+                    (39.0, 42.0), (36.0, 52.0), (30.0, 58.0), (22.0, 60.0), (16.0, 60.0), (11.0, 63.0), (4.0, 67.0),
+                    (-4.0, 66.0), (-6.0, 58.0), (0.0, 40.0)]
+FORD_MEADOW = [(-6.0, 9.0), (-6.5, 4.0), (-11.0, 0.0), (-14.0, -5.0), (-15.0, -12.0), (-13.0, -19.0), (-6.0, -19.0),
+               (2.0, -17.0), (10.0, -16.0), (12.0, -10.0), (8.0, -3.0), (4.0, 4.0)]
+# metres either side of a line people walk along that stay open: the road, a path or walk route, the ford
+ROAD_OPEN = 3.0
+PATH_OPEN = 1.8
+FORD_OPEN = 3.0
+# the open snow along the water: from its narrowest to its widest (metres)
+SHORE_OPEN = (2.0, 5.0)
+# the forest's edge wanders up to about this many metres in from the open ground's own edge, in tongues and
+# bays (less in an old stand)
+EDGE_RAG = 6.0
+# how deep (metres) the band of scattered young spruces in front of the closed forest is, narrowest to widest,
+# and how thickly they stand at its front (the share of candidates that grow there)
+EDGE_BAND = (2.0, 6.0)
+EDGE_SCATTER = 0.16
+# the glades: where the forest's glade noise is below the first number there are none, above the second the
+# forest is closed
+GLADE = (-0.44, -0.30)
+# old stands: (x, y, radius across x, radius across y, the least age of their trees) of the woods on the near bank
+# west of the ford (trees of every age, as the old hero shot had them) and of the rise behind the village; and
+# south of this y, within the strip that runs on to Oldroot Edge, the forest is old (OLDROOT_AGE)
+OLD_STANDS = ((-19.0, 13.0, 17.0, 11.0, 0.5), (20.0, 82.0, 30.0, 16.0, 0.8))
+OLDROOT_Y = (0.0, -18.0)
+OLDROOT_AGE = 0.8
+# Where people walk the forest is open woodland, its trees standing WOODLAND[2] times as far apart as in the closed
+# forest, so that one can walk between them and the follow camera behind the player stays out of their crowns;
+# the closed forest begins between WOODLAND[0] and WOODLAND[1] metres outside the boundary, out of the reach of the
+# camera of a player at the boundary (along the gate's corridor, where the camera follows the road, at once). The
+# woodland is mostly of slender spruces (NEAR_KINDS), whose crowns the camera meets less often.
+WOODLAND = (8.0, 20.0, 1.6)
+# the fen: west of this line (a point on it, and how far east it leans per metre north) in the low pass north of
+# the water, the trees stand stunted: at most FEN_TOP[0] metres tall by the lake, FEN_TOP[1] more per metre north
+# of FEN_TOP[2], and never above FEN_TOP[3] (seen from the ford, their tops stay under the afterglow)
+FEN = ((1.0, 60.0), 0.05)
+FEN_TOP = (5.0, 0.05, 58.0, 17.0)
+TREELINE = (55.0, 95.0)     # metres above the valley floor over which the forest gives out
+SLOPE_THIN = (24.0, 36.0)   # degrees over which it thins on steep ground (it never stands on bare rock)
+NEAR_REACH = 40.0           # see above: near spruces within this many metres of walkable ground
+FAR_REACH = 250.0           # and far spruces within this; beyond it, cards only in Unity
+# the two tall spruces on the near left of the old hero shot, their trunks straight up through the picture: where
+# they stand, how tall they are and how they are turned (radians)
+LANDMARK_TREES = (("Spruce_Slim", -7.374, 12.9, 26.0, 4.08), ("Spruce_Edge", -7.85, 10.395, 23.0, 0.8))
+# which near and far spruces the forest mixes, and how often: the near ones in the closed forest and in the
+# woodland (young trees are Spruce_Young; the broad and the low far spruces stand in for old giants and stunted
+# trees)
+NEAR_KINDS = (("Spruce_A", 0.22, 0.12), ("Spruce_B", 0.22, 0.12), ("Spruce_C", 0.16, 0.08), ("Spruce_Near", 0.28, 0.38),
+              ("Spruce_Tall", 0.12, 0.3))
+FAR_KINDS = (("Spruce_Far_A", 0.34), ("Spruce_Far_B", 0.33), ("Spruce_Far_C", 0.33))
+YOUNG_BELOW = 6.5           # a near tree lower than this is a young spruce
+# the height each prototype is built at (the instances are scaled from it)
+PROTO_HEIGHT = {"Spruce_Young": 5.0}
 
 
-def tree_height(x, y, ground, h, line=TREE_LINE):
-    """The height a tree at (x, y) may have: h, or less where it would rise above the line (TREE_LINE unless
-    another is given) in the hero shot."""
-    fx, fy, z = to_frame((x, y, ground + h))
-    if z < 1.0 or fx < 0.0:
-        return h
-    for x_end, top in line:
-        if fx <= x_end:
-            if top is None or fy >= top:
-                return h
-            eye, _ = frame_ray(0.5, 0.5)
-            dist = math.hypot(x - eye.x, y - eye.y)
-            return max(0.0, frame_point_at(fx, top, dist).z - ground)
-    return h
+def poly_distance(x, y, poly):
+    """Metres from a closed outline, negative inside it."""
+    inside = False
+    best = 1e18
+    n = len(poly)
+    for i in range(n):
+        ax, ay = poly[i]
+        bx, by = poly[(i + 1) % n]
+        if (ay > y) != (by > y) and x < ax + (bx - ax) * (y - ay) / (by - ay):
+            inside = not inside
+        dx, dy = bx - ax, by - ay
+        L2 = dx * dx + dy * dy
+        t = ((x - ax) * dx + (y - ay) * dy) / L2 if L2 > 0.0 else 0.0
+        t = 0.0 if t < 0.0 else (1.0 if t > 1.0 else t)
+        d = (x - ax - dx * t) ** 2 + (y - ay - dy * t) ** 2
+        if d < best:
+            best = d
+    best = math.sqrt(best)
+    return -best if inside else best
 
 
-# The reference shows a bank of snow between the trees just left of the hall's gable, in this part of the hero
-# shot: (x0, x1, y0, y1). A tree nearer than CLEARING_DEPTH metres that would cover more than a fifth of it is left
-# out. The trees that only touch its edges frame it, and further away they stand on the bank itself, as a few do in
-# the reference. Left of it the hill is too low to show behind the trees.
-FOREST_CLEARING = (0.66, 0.705, 0.16, 0.215)
-CLEARING_DEPTH = 130.0
-FAR_REACH = 3.2         # how far the boughs of an 18 m far spruce reach out from its trunk, in metres
+class OpenGround:
+    """How far a point lies from the open ground the forest stands back from, in metres (negative inside it), as
+    two numbers: from the clearings and the round open places (the zone's reserved spots, the houses' level
+    ground), and from the lines people walk along (the road, the paths and walk routes, the ford) and the gate's
+    corridor, whose edges the forest keeps more closely. The water is apart (forest_site)."""
+
+    REACH = 30.0                # further than this from a piece, its exact distance does not matter
+
+    def __init__(self):
+        r = self.REACH
+        self.polys = []
+        for poly in (VILLAGE_CLEARING, FORD_MEADOW):
+            xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+            self.polys.append((min(xs) - r, max(xs) + r, min(ys) - r, max(ys) + r, poly))
+        lines = [(ROAD, ROAD_OPEN), (ZONE["ford_band"], FORD_OPEN)]
+        lines += [(pts, PATH_OPEN) for pts in ZONE["paths"].values()]
+        lines += [(pts, PATH_OPEN) for pts in ZONE["routes"].values()]
+        self.segs = []
+        for pts, half in lines:
+            for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
+                self.segs.append((min(ax, bx) - r, max(ax, bx) + r, min(ay, by) - r, max(ay, by) + r,
+                                  ax, ay, bx - ax, by - ay, half))
+        self.spots = []
+        for spot in ZONE["reserved"]:
+            sx, sy = spot["pos"]
+            if spot["kind"] == "circle":
+                rad = spot["r"] + 2.5
+            elif spot["kind"] == "box":
+                rad = 0.5 * math.hypot(*spot["size"]) + 2.5
+            else:
+                rad = 5.0
+            self.spots.append((sx, sy, rad))
+        self.spots += [(px, py, pr + blend) for px, py, pr, pz, blend in PADS]
+
+    def distance(self, x, y, rim):
+        """(from the clearings and spots, from the lines and the corridor); rim: _RIM_INDEX's distance there."""
+        area = line = 1e9
+        for x0, x1, y0, y1, poly in self.polys:
+            if x0 <= x <= x1 and y0 <= y <= y1:
+                area = min(area, poly_distance(x, y, poly))
+        for sx, sy, rad in self.spots:
+            d = math.hypot(x - sx, y - sy) - rad
+            if d < area:
+                area = d
+        for x0, x1, y0, y1, ax, ay, dx, dy, half in self.segs:
+            if x0 <= x <= x1 and y0 <= y <= y1:
+                L2 = dx * dx + dy * dy
+                t = ((x - ax) * dx + (y - ay) * dy) / L2 if L2 > 0.0 else 0.0
+                t = 0.0 if t < 0.0 else (1.0 if t > 1.0 else t)
+                d = math.hypot(x - ax - dx * t, y - ay - dy * t) - half
+                if d < line:
+                    line = d
+        # the gate's corridor: south of the valley the walkable ground is the road's corridor alone
+        if y < -37.0:
+            line = min(line, -rim - 0.5)
+        return area, line
 
 
-def clearing_cover(x, y, ground, h):
-    """The share of FOREST_CLEARING that a far spruce of height h at (x, y) would cover in the hero shot, taking
-    its crown as a cone from its foot to its top. A tree beyond CLEARING_DEPTH covers none of it."""
-    fx, foot, dist = to_frame((x, y, ground))
-    top = to_frame((x, y, ground + h))[1]
-    x0, x1, y0, y1 = FOREST_CLEARING
-    if dist < 1.0 or dist > CLEARING_DEPTH or foot <= top:
+class TerrainProbe:
+    """Straight down onto the terrain as built (its tiles' faces): (height, upward part of the face's normal,
+    whether the face is bare rock) at a point, or None off the terrain."""
+
+    def __init__(self):
+        import numpy as np
+        from mathutils.bvhtree import BVHTree
+        verts, polys, rock = [], [], []
+        for ob in terrain_objects():
+            me = ob.data
+            co = np.empty(len(me.vertices) * 3)
+            me.vertices.foreach_get("co", co)
+            lv = np.empty(len(me.loops), np.int64)
+            me.loops.foreach_get("vertex_index", lv)
+            start = np.empty(len(me.polygons), np.int64)
+            me.polygons.foreach_get("loop_start", start)
+            total = np.empty(len(me.polygons), np.int64)
+            me.polygons.foreach_get("loop_total", total)
+            mats = np.empty(len(me.polygons), np.int64)
+            me.polygons.foreach_get("material_index", mats)
+            names = [m.name if m else "" for m in me.materials]
+            base = len(verts)
+            verts.extend(map(tuple, co.reshape(-1, 3).tolist()))        # the tiles stand at the origin, unturned
+            lv = (lv + base).tolist()
+            polys.extend(lv[s:s + t] for s, t in zip(start.tolist(), total.tolist()))
+            rock.extend(names[m] == "CliffRock" for m in mats.tolist())
+        self.bvh = BVHTree.FromPolygons(verts, polys)
+        self.rock = rock
+        self.down = Vector((0.0, 0.0, -1.0))
+
+    def __call__(self, x, y):
+        hit, normal, index, _ = self.bvh.ray_cast(Vector((x, y, 600.0)), self.down)
+        if hit is None:
+            return None
+        return hit.z, abs(normal.z), self.rock[index]
+
+
+def tree_room(h, walk):
+    """Metres a tree of height h keeps clear round its trunk for others (two trees stand at least the mean of
+    their rooms apart), walk metres from walkable ground: the forest a player walks in stands a little closer
+    than the far belts, which close by their numbers."""
+    far = smoothstep(20.0, 60.0, walk)
+    return 1.6 + 0.13 * h + far * (0.5 + 0.025 * h)
+
+
+def old_stand(x, y):
+    """How much an old stand the forest is at (x, y), 0..1, and the least age of its trees there."""
+    old, least = 0.0, OLDROOT_AGE
+    for cx, cy, rx, ry, floor in OLD_STANDS:
+        w = 1.0 - smoothstep(0.75, 1.25, math.hypot((x - cx) / rx, (y - cy) / ry))
+        if w > old:
+            old, least = w, floor
+    strip = smoothstep(ZONE_X[0] - 25.0, ZONE_X[0], x) * smoothstep(ZONE_X[1] + 25.0, ZONE_X[1], x)
+    strip *= smoothstep(OLDROOT_Y[0], OLDROOT_Y[1], y)
+    if strip > old:
+        old, least = strip, OLDROOT_AGE
+    return old, least
+
+
+def near_woods(x, y):
+    """0..1: how far into the woods on the near bank west of the ford (the first of OLD_STANDS) (x, y) lies."""
+    cx, cy, rx, ry, _ = OLD_STANDS[0]
+    return 1.0 - smoothstep(0.75, 1.25, math.hypot((x - cx) / rx, (y - cy) / ry))
+
+
+def fen_weight(x, y, far_side):
+    """0..1: how much of the fen (x, y) lies in: the low pass north-west of the water, west of the FEN line."""
+    if not far_side:
         return 0.0
-    full = FAR_REACH * h / 18.0 / dist * PLACE_LENS / PLACE_SENSOR      # half the crown's width at its foot
-    rows = 12
-    cover = 0.0
-    for k in range(rows):
-        fy = y0 + (y1 - y0) * (k + 0.5) / rows
-        if top < fy < foot:
-            half = full * (fy - top) / (foot - top)
-            cover += max(0.0, min(x1, fx + half) - max(x0, fx - half)) / (x1 - x0)
-    return cover / rows
+    (fx, fy), lean = FEN
+    west = smoothstep(5.0, -5.0, x - fx - lean * max(0.0, y - fy))
+    return pass_weight(x, y) * west if west > 0.0 else 0.0
+
+
+def forest_site(x, y, r, ground, probe):
+    """Whether a candidate tree at (x, y) stands, and if so (height, stand age, metres from walkable ground,
+    young, clumping, how closed the forest is), using its random numbers r (each 0..1). None where it does not."""
+    rim = _RIM_INDEX.query(x, y)[0]
+    area, line = ground.distance(x, y, rim)
+    if area < 0.6 or line < 0.6:
+        return None
+    e, n, _ = shores(x, y)
+    dw = max(e, n)
+    if dw < 1.2:
+        return None
+    c = Vector((x, y, 0.0))
+    old, least = old_stand(x, y)
+    # an old stand comes up closer to the open ground and the water, its edge more sharply drawn
+    tight = 1.0 - 0.6 * old
+    shore = SHORE_OPEN[0] + (SHORE_OPEN[1] - SHORE_OPEN[0]) * (0.5 + noise.noise(c / 15.0 + Vector((0, 0, 44.0))))
+    shore *= 1.0 - 0.4 * old
+    rag = EDGE_RAG * (0.5 + 1.1 * noise.noise(c / 26.0 + Vector((0, 0, 41.0))))
+    rag += 2.5 * noise.noise(c / 8.0 + Vector((0, 0, 42.0)))
+    rag = max(rag, 0.0) * tight
+    # how far in from the forest's ragged edge: the lines and the water are kept more closely than the clearings
+    inward_m = min(area - rag, line - 0.4 * rag, dw - shore - 0.6 * rag)
+    if y < -37.0:
+        # the gate's corridor runs straight, the forest's edge along it does not
+        inward_m = min(inward_m, -rim - 0.5 - 3.5 * (0.5 + noise.noise(c / 9.0 + Vector((0, 0, 47.0)))))
+    band = (EDGE_BAND[0] + (EDGE_BAND[1] - EDGE_BAND[0]) * (0.5 + noise.noise(c / 30.0 + Vector((0, 0, 43.0))))) * tight
+    inward = smoothstep(-2.0, band, inward_m)
+    if inward <= 0.0:
+        return None
+    # glades with ragged edges, and between them clumps where the trees stand closer; the near woods are closed
+    glade = noise.noise(c / 46.0 + Vector((0, 0, 51.0))) + 0.5 * noise.noise(c / 15.0 + Vector((0, 0, 52.0)))
+    clumps = smoothstep(-0.15, 0.25, noise.noise(c / 11.0 + Vector((0, 0, 53.0))))
+    dens = smoothstep(GLADE[0], GLADE[1], glade) * (0.65 + 0.35 * clumps)
+    dens = max(dens, near_woods(x, y))
+    fen = fen_weight(x, y, e > n)
+    dens *= 1.0 - 0.15 * fen
+    # in front of the closed forest a thin scatter of young spruces
+    dens = EDGE_SCATTER * (1.0 - inward * inward) + dens * inward * inward
+    if r[2] >= dens:
+        return None
+    hit = probe(x, y)
+    if hit is None or hit[2]:
+        return None
+    z, up, _ = hit
+    slope = math.degrees(math.acos(min(1.0, up)))
+    dens *= 1.0 - smoothstep(SLOPE_THIN[0], SLOPE_THIN[1], slope + 4.0 * noise.noise(c / 12.0 + Vector((0, 0, 45.0))))
+    high = z - 1.0 + 10.0 * noise.noise(c / 40.0 + Vector((0, 0, 46.0)))
+    line_left = 1.0 - smoothstep(TREELINE[0], TREELINE[1], high)
+    dens *= line_left
+    if r[2] >= dens:
+        return None
+    # open woodland where people walk, closed forest beyond the camera's reach (WOODLAND)
+    if y < -37.0:
+        closed = smoothstep(-1.0, 5.0, -rim + 3.0 * noise.noise(c / 20.0 + Vector((0, 0, 48.0))))
+    else:
+        closed = smoothstep(WOODLAND[0], WOODLAND[1], -rim + 8.0 * noise.noise(c / 25.0 + Vector((0, 0, 48.0))))
+    # the stand's age, and the tree's height from it
+    age = 0.5 + 0.9 * noise.noise(c / 70.0 + Vector((0, 0, 61.0))) + 0.45 * noise.noise(c / 23.0 + Vector((0, 0, 62.0)))
+    age = min(max(age, 0.0), 1.0)
+    if old > 0.0:
+        age += (max(age, least + 0.3 * noise.noise(c / 9.0 + Vector((0, 0, 63.0)))) - age) * old
+        age = min(age, 1.0)
+    h = (4.0 + 20.0 * age ** 0.8) * (0.86 + 0.28 * r[3])
+    h *= 0.45 + 0.55 * line_left
+    # young trees: most of the scatter in front of the forest, and a few in its gaps (more in the near woods,
+    # whose young spruces stood along the water in the old hero shot)
+    young = r[4] < max(0.1 + 0.2 * near_woods(x, y), (1.0 - inward) ** 2)
+    if young:
+        h = min(h, 1.5 + 4.5 * r[3] * (0.4 + 0.6 * inward))
+    if fen > 0.0:
+        top = min(FEN_TOP[0] + FEN_TOP[1] * max(0.0, y - FEN_TOP[2]), FEN_TOP[3])
+        h += (min(h, top * (0.65 + 0.55 * r[3])) - h) * fen
+    return max(h, 1.4), age, max(0.0, -rim), young, clumps, closed
+
+
+def pick_kind(kinds, u):
+    total = sum(w for _, w in kinds)
+    run = 0.0
+    for name, w in kinds:
+        run += w / total
+        if u < run:
+            return name
+    return kinds[-1][0]
+
+
+def forest_plan(probe, ground):
+    """The forest as a list of trees, (prototype, x, y, height, turn, class, metres from walkable ground): the
+    landmark spruces, then candidates thrown over the whole terrain and kept by forest_site, the tallest first,
+    each where it keeps its room from those already standing."""
+    rng = random.Random(FOREST_SEED)
+    # candidates: one in each square of a grid, its squares a little larger far from walkable ground, taken in
+    # blocks of BLOCK metres; always several to each tree that can stand, so that the rooms set the forest's
+    # density and not the grid
+    BLOCK = 12.0
+    x0, x1 = SKIRT_X[0] + 6.0, SKIRT_X[-1] - 6.0
+    y0, y1 = SKIRT_Y[0] + 6.0, SKIRT_Y[-1] - 6.0
+    sites = []
+    by = y0
+    while by < y1:
+        bx = x0
+        while bx < x1:
+            walk = max(0.0, -_RIM_INDEX.query(bx + BLOCK / 2, by + BLOCK / 2)[0])
+            cell = 1.7 if walk < 60.0 else (2.0 if walk < 150.0 else 2.4)
+            k = int(round(BLOCK / cell))
+            cell = BLOCK / k
+            for j in range(k):
+                for i in range(k):
+                    r = [rng.random() for _ in range(6)]
+                    x = bx + (i + 0.1 + 0.8 * r[0]) * cell
+                    y = by + (j + 0.1 + 0.8 * r[1]) * cell
+                    site = forest_site(x, y, r, ground, probe)
+                    if site is not None:
+                        sites.append((x, y, r) + site)
+            bx += BLOCK
+        by += BLOCK
+    # the tallest first, each keeping its room; the younger fill the gaps between them
+    CELL = 6.0
+    grid = {}
+
+    def fits(x, y, room):
+        gx, gy = int(math.floor(x / CELL)), int(math.floor(y / CELL))
+        for ix in range(gx - 2, gx + 3):
+            for iy in range(gy - 2, gy + 3):
+                for px, py, pr in grid.get((ix, iy), ()):
+                    need = 0.5 * (room + pr)
+                    if (x - px) ** 2 + (y - py) ** 2 < need * need:
+                        return False
+        return True
+
+    def take(x, y, room):
+        grid.setdefault((int(math.floor(x / CELL)), int(math.floor(y / CELL))), []).append((x, y, room))
+
+    trees = []
+    for name, x, y, h, rot in LANDMARK_TREES:
+        walk = max(0.0, -_RIM_INDEX.query(x, y)[0])
+        trees.append((name, x, y, h, rot, "near", walk))
+        take(x, y, tree_room(h, walk) + 1.0)
+    sites.sort(key=lambda s: -s[3])
+    for x, y, r, h, age, walk, young, clumps, closed in sites:
+        # in a clump the trees stand closer, between clumps further apart; in the woodland further still, but
+        # the near woods stand as close as the closed forest, as the old hero shot had them
+        room = tree_room(h, walk) * (1.2 - 0.35 * clumps) * (WOODLAND[2] + (1.0 - WOODLAND[2]) * closed)
+        room *= (1.0 - 0.3 * near_woods(x, y)) * (0.9 + 0.2 * r[5])
+        if not fits(x, y, room):
+            continue
+        take(x, y, room)
+        cls = "near" if walk < NEAR_REACH else ("far" if walk < FAR_REACH else "distant")
+        u = r[5]
+        if cls == "near":
+            if h < YOUNG_BELOW:
+                name = "Spruce_Young"
+            else:
+                woods = near_woods(x, y)
+                kinds = tuple((k, (closed * w + (1.0 - closed) * w_wood)
+                               * (1.0 + 1.5 * woods if k == "Spruce_Near" else 1.0)) for k, w, w_wood in NEAR_KINDS)
+                name = pick_kind(kinds, u)
+        elif h < 9.0 and u < 0.6:
+            name = "Spruce_Far_Low"         # a stunted tree: broad and low
+        elif h > 18.0 and age > 0.7 and u < 0.3:
+            name = "Spruce_Far_Broad"       # an old giant
+        else:
+            name = pick_kind(FAR_KINDS, u)
+        trees.append((name, x, y, h, r[0] * 2.0 * math.pi, cls, walk))
+    print("forest: %d candidate sites, %d trees" % (len(sites), len(trees)))
+    return trees
 
 
 def place_forest(protos):
-    rng = random.Random(99)
-    low = random.Random(17)             # the far trees' shares of FAR_TREE_LINE, drawn apart so rng keeps its sequence
-    houses_xy = [(h["x"], h["y"]) for h in HOUSES]
-    placed = []
-    far = protos[6:9]                   # Spruce_Far_A, B and C
-    short = next(p for p in protos if p.name == "Spruce_Far_Low")
-
-    def ok(x, y, mind):
-        for hx, hy in houses_xy:
-            if abs(x - hx) < 7 and abs(y - hy) < 8:
-                return False
-        if not (far_shore(x, y)[0] > 3.0 or near_shore(x, y) > 1.8):
-            return False
-        for px, py, pr in placed:
-            if (x - px) ** 2 + (y - py) ** 2 < (mind * 0.5 + pr * 0.5) ** 2:
-                return False
-        return True
-
-    regions = [
-        # (xmin, xmax, ymin, ymax, count, min_dist, hmin, hmax)
-        (12, 90, 55, 170, 420, 4.0, 12, 22),   # hill behind the village (gaps show the snowy slope)
-        (-70, 12, 58, 150, 330, 3.2, 5, 10),    # low far shore forest under the afterglow
-        (-90, -35, 58, 170, 220, 3.4, 6, 12),  # far left shore
-        (34, 80, 14, 60, 170, 3.2, 12, 22),     # right of the village
-        (-30, -9, 0, 30, 60, 3.5, 12, 22, 4),   # near left woods: near enough to show their green
-        (-14, -4.5, 7, 22, 14, 2.2, 1.6, 2.8),  # young spruces on the near bank behind the fence
-        # more spruces on the hill and right of the village, where the far spruces, slimmer than the old ones,
-        # need closer ranks. They come last, so every tree above keeps its place
-        (12, 90, 55, 170, 260, 2.4, 12, 22),
-        (34, 80, 14, 60, 90, 2.4, 12, 22),
-    ]
-    # two tall slim spruces on the near left, where the reference shows their trunks running straight up the
-    # whole picture: (place across the picture, distance from the camera, height, prototype). The hero camera
-    # looks down a little, so an upright trunk there would lean out of the picture towards its top. Each of
-    # these trees leans a few degrees instead, within the plane that the camera sees as that upright line of
-    # the picture, so its trunk stands straight in the shot. The left one is a tree of its own, with shorter
-    # boughs in closer tiers that come down to a fifth of the way down the picture, as the reference's do
+    # the left one of the two tall spruces on the near left is a tree of its own, with shorter boughs in closer
+    # tiers than Spruce_Slim
     edge = build_edge_spruce("Spruce_Edge", 18, seed=8, start=2.5, reach=0.7, spacing=0.3)
     edge.location = (0, -800, 0)            # parked out of view, as main() parks the other prototypes
-    slim = next(p for p in protos if p.name == "Spruce_Slim")
-    for fx, dist, h, proto in ((0.102, 19.0, 26.0, slim), (0.02, 17.0, 23.0, edge)):
-        q = frame_point_at(fx, 0.4, dist)
-        _, top = frame_ray(fx, 0.0)
-        _, bottom = frame_ray(fx, 1.0)
-        n = top.cross(bottom).normalized()
-        lean = (Vector((0, 0, 1)) - n * n.z).normalized()
-        foot = q - lean * ((q.z - ground_height(q.x, q.y) + 0.2) / lean.z)
-        ob = instance(proto, foot, fx * 40.0, h / 18.0)
-        ob.rotation_euler = (Vector((0, 0, 1)).rotation_difference(lean) @ Quaternion((0, 0, 1), fx * 40.0)).to_euler()
-        placed.append((q.x, q.y, 4.0))
-    for reg in regions:
-        (x0, x1, y0, y1, count, mind, h0, h1) = reg[:8]
-        only = reg[8] if len(reg) > 8 else None
-        tries = 0
-        n = 0
-        while n < count and tries < count * 12:
-            tries += 1
-            x = rng.uniform(x0, x1)
-            y = rng.uniform(y0, y1)
-            if not ok(x, y, mind):
+    by_name = {p.name: p for p in protos + [edge]}
+    trunks = {name: trunk_radius(p) for name, p in by_name.items()}
+    probe = TerrainProbe()
+    kept = {"near": 0, "far": 0, "distant": 0}
+
+    def foot(x, y, radius):
+        """The lowest ground under a trunk of this radius, sunk a little into the snow."""
+        zs = [probe(x + dx, y + dy) for dx, dy in ((0, 0), (radius, 0), (-radius, 0), (0, radius), (0, -radius))]
+        return min(z[0] for z in zs if z is not None) - 0.15
+
+    for name, x, y, h, rot, cls, walk in forest_plan(probe, OpenGround()):
+        proto = by_name[name]
+        s = h / PROTO_HEIGHT.get(name, 18.0)
+        r_trunk = trunks[name] * s
+        ob = instance(proto, (x, y, foot(x, y, r_trunk)), rot, s)
+        # what the Unity export needs: the tree's class (near, far or only ever a card), its trunk's radius at a
+        # person's height, and whether one can walk into it: inside the boundary, or so close outside it that
+        # a player at the boundary (a capsule 0.35 m round) would touch its trunk
+        reach = walk <= r_trunk + 0.5
+        ob["tree_class"] = cls
+        ob["walk"] = round(walk, 2)
+        ob["trunk"] = round(r_trunk, 4)
+        ob["collider"] = reach
+        LAYOUT["instances"][-1].update(tree_class=cls, trunk=round(r_trunk, 4), collider=reach)
+        kept[cls] += 1
+    print("forest: %s" % ", ".join("%s %d" % kv for kv in kept.items()))
+
+
+# ============================================================== tree LODs for Unity
+# Unity draws each tree by how big it shows on the screen (a LODGroup): its prototype close to, a lighter tree of
+# four to nine hundred triangles further off (LOD1), and far away two crossed cards (LOD2) that carry pictures of it.
+# Blender renders always use the full prototypes. LOD1 is built from the prototype's own crown as its mesh has it
+# (crown_of). The cards' pictures are drawn here from the prototype's mesh, from the front and from the side,
+# into one atlas (TREE_ATLAS), which export_unity.py saves with the textures.
+# Where each tree switches, in metres from the game camera (tree_switches, worked out for every tree and kept
+# on it as lod_at): a tree as big as TREE_LOD's reference switches to LOD1 at lod1 and to its cards at lod2; a
+# smaller tree sooner, as it shows smaller (Unity switches by the height a tree shows on the screen), but never
+# nearer than near_min and card_min, so no tree changes close to the player; every tree is culled at cull. fov
+# is the game camera's (upright) field of view and bias Unity's LOD bias (QualitySettings.lodBias), with which
+# HearthfieldFordBuilder turns the distances into the LODGroup's screen heights.
+TREE_ATLAS = "spruce_cards.png"
+ATLAS_CELL = (128, 256)         # pixels of one picture, across and up
+ATLAS_GRID = (8, 4)             # pictures across and up the atlas
+ATLAS_SAMPLES = 3               # each pixel of a picture is drawn from this many samples across and up
+TREE_LOD = dict(lod1=45.0, lod2=250.0, near_min=25.0, card_min=90.0, cull=400.0, fov=60.0, bias=2.0,
+                reference="Spruce_A")
+NEEDLE_MATS = ("SpruceNeedles", "SpruceNeedlesNear", "SpruceNeedlesFrost")
+
+
+def tree_switches(size, reference):
+    """Where a tree whose LODGroup is size metres switches from its prototype to LOD1 and from LOD1 to its cards
+    (metres from the game camera), the reference tree's LODGroup being reference metres."""
+    k = size / reference
+    near = max(TREE_LOD["near_min"], TREE_LOD["lod1"] * k)
+    card = max(TREE_LOD["card_min"], TREE_LOD["lod2"] * k, near + 10.0)
+    return near, min(card, TREE_LOD["cull"] - 10.0)
+
+
+def trunk_radius(ob):
+    """A tree prototype's trunk radius at its foot (local metres), from its bark faces, as walkcheck.py takes it."""
+    me = ob.data
+    bark = {i for i, m in enumerate(me.materials) if m and m.name == "Bark"}
+    best = 0.0
+    for p in me.polygons:
+        if p.material_index in bark:
+            for vi in p.vertices:
+                co = me.vertices[vi].co
+                if co.z < 1.0:
+                    best = max(best, math.hypot(co.x, co.y))
+    return best or 0.2
+
+
+def crown_of(ob, bins=36):
+    """A tree prototype's crown as its mesh has it: its top, the foot of its crown, how far its boughs reach in
+    each of `bins` slices of its height, its trunk's radius, its needle material, the share of its boughs that
+    carry snow, and the radius of its core (0 for none)."""
+    import numpy as np
+    me = ob.data
+    names = [m.name if m else "" for m in me.materials]
+    co = np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    top = float(co[:, 2].max())
+    counts, needle_v, core_v = {}, [], []
+    for p in me.polygons:
+        n = names[p.material_index]
+        counts[n] = counts.get(n, 0) + 1
+        if n in NEEDLE_MATS:
+            needle_v.extend(p.vertices)
+        elif n == "SpruceCore":
+            core_v.extend(p.vertices)
+    pts = co[np.unique(np.array(needle_v))]
+    rad = np.hypot(pts[:, 0], pts[:, 1])
+    k = np.clip((pts[:, 2] / top * bins).astype(int), 0, bins - 1)
+    reach = np.zeros(bins)
+    np.maximum.at(reach, k, rad)
+    # a slice that no bough tip happens to reach takes the reach of its neighbours
+    reach = np.maximum(reach, np.maximum(np.roll(reach, 1), np.roll(reach, -1)) * 0.9)
+    needle = max((n for n in counts if n in NEEDLE_MATS), key=lambda n: counts[n])
+    core_r = float(np.hypot(co[core_v, 0], co[core_v, 1]).max()) if core_v else 0.0
+    return dict(top=top, foot=float(pts[:, 2].min()), reach=reach.tolist(), width=float(rad.max()),
+                trunk=trunk_radius(ob), needle=needle, snow=min(1.0, counts.get("SpruceSnow", 0) / counts[needle]),
+                core=core_r)
+
+
+def reach_at(crown, z):
+    """How far the boughs reach at height z, between the slices of crown_of."""
+    reach = crown["reach"]
+    f = min(max(z / crown["top"] * len(reach) - 0.5, 0.0), len(reach) - 1.0)
+    i = min(int(f), len(reach) - 2)
+    return reach[i] + (reach[i + 1] - reach[i]) * (f - i)
+
+
+def remap_uv(b, verts, rect):
+    """Lays the faces of a strip (its left verts, from quad_strip) onto part of their picture: (u0, v0, u1, v1)."""
+    u0, v0, u1, v1 = rect
+    for f in {f for v in verts for f in v.link_faces}:
+        for loop in f.loops:
+            u, v = loop[b.uv].uv
+            loop[b.uv].uv = (u0 + (u1 - u0) * u, v0 + (v1 - v0) * v)
+
+
+def build_lod1(name, crown, seed):
+    """A lighter version of a prototype for the middle distance: 9 to 12 tiers of a few boughs each, every bough
+    one card, as long as the prototype's boughs reach there and a little wider than theirs, so the crown still
+    closes (the long boughs of the lower crown bend in two quads, the short ones above are one); snow on as many
+    boughs as the prototype has, in the prototype's way (a layer on top of the near spruces' boughs, a ribbon cut
+    from solid snow on the far spruces', clumps on the edge spruces'), one quad each; a six-sided trunk, and a
+    dark core: the far spruces' own, and for the others one in the shape of their crown, so that between the
+    few boughs one sees dark needles, not the sky. Every card is rolled about its bough, up or down in turn, so
+    that seen from the side it still shows."""
+    b = Builder()
+    rng = random.Random(seed)
+    top, width = crown["top"], crown["width"]
+    needles = bpy.data.materials[crown["needle"]]
+    snow = M["needlesnow"]
+    style = "far" if crown["core"] else ("edge" if crown["needle"] == "SpruceNeedlesFrost" else "near")
+    b.cylinder((0, 0, -0.5), (0, 0, top - 0.3), crown["trunk"], 0.02, segs=6, side=M["bark"], rings=1)
+    if crown["core"]:
+        b.cylinder((0, 0, 0.8), (0, 0, top - 0.5), crown["core"], 0.02, segs=6, side=M["core"])
+    else:
+        foot = crown["foot"] + 0.3
+        mid = foot + 0.45 * (top - foot)
+        r_foot, r_mid = 0.33 * reach_at(crown, foot + 0.5), 0.33 * reach_at(crown, mid)
+        b.cylinder((0, 0, foot), (0, 0, mid), r_foot, r_mid, segs=6, side=M["core"])
+        b.cylinder((0, 0, mid), (0, 0, top - 0.6), r_mid, 0.05, segs=6, side=M["core"])
+    tiers = 12 if top > 10.0 else 9
+    per = max(5, min(9, int(round(4.0 + 1.2 * width * 18.0 / max(top, 1.0)))))
+    z_lo, z_hi = crown["foot"] + 0.1, top - 0.5
+    up = Vector((0, 0, 1))
+    for k in range(tiers):
+        z = z_lo + (z_hi - z_lo) * (k + 0.2 + 0.6 * rng.random()) / tiers
+        t = (z - z_lo) / (z_hi - z_lo)
+        length = reach_at(crown, max(z - 0.25 * width, 0.0)) * 1.2 + 0.1
+        count = per if t < 0.7 else max(4, per - 2)
+        for i in range(count):
+            a = 2 * math.pi * (i + 0.35 * rng.random()) / count + k * 2.4
+            d = Vector((math.cos(a), math.sin(a), 0))
+            roll = math.radians(rng.uniform(25, 40)) * (1 if i % 2 else -1)
+            s = (Vector((-d.y, d.x, 0)) * math.cos(roll) + up * math.sin(roll)).normalized()
+            droop = math.radians(rng.uniform(20, 32) + 10 * (1 - t))
+
+            def along(u, lift=0.0):
+                return Vector((0, 0, z + lift)) + d * (length * u * math.cos(droop)) + Vector(
+                    (0, 0, length * (0.08 * u - math.sin(droop) * u ** 1.3)))
+
+            steps = (0.0, 0.5, 1.0) if t < 0.45 else (0.0, 1.0)
+            b.quad_strip([along(u) for u in steps], [length * 0.7] * len(steps), [s] * len(steps), needles)
+            if rng.random() >= crown["snow"]:
                 continue
-            h = rng.uniform(h0, h1)
-            g = ground_height(x, y)
-            fit = tree_height(x, y, g, h)
-            if fit < h:
-                if fit < 0.45 * h0:
-                    continue                      # no room for a tree here under the sky line
-                h = fit * rng.uniform(0.82, 1.0)
-            kind = only if only is not None else rng.randrange(3)
-            rot = rng.uniform(0, 6.28)
-            proto = protos[kind]
-            if only is None and far_shore(x, y)[0] > 0.0:
-                proto = far[kind]           # beyond the water the hero shot sees the trees from far off
-                fit = tree_height(x, y, g, h, FAR_TREE_LINE)
-                if fit < h:
-                    h = fit * low.uniform(*FAR_TREE_SHARE)
-                    proto = short           # cut down this far, a slim spruce is a thin spike: this one is broad
-            # a tree in front of the clearing is left out, but its turn is still drawn and it still counts as
-            # placed, so the trees after it keep their places
-            if not (proto in (*far, short) and clearing_cover(x, y, g, h) > 0.2):
-                instance(proto, (x, y, g - 0.2), rot, h / 18.0)
-            placed.append((x, y, mind))
-            n += 1
-    # between the two tall spruces at the left edge, behind the fence, the reference has dark undergrowth: young
-    # spruces under snow in front of the near left woods, where the open snow showed. They draw from their own
-    # random numbers and take no room from the forest, so the forest keeps its places.
-    # (place across the picture, height of the foot in the picture, height)
-    young = random.Random(23)
-    kinds = [p for p in protos if p.name in ("Spruce_A", "Spruce_B", "Spruce_C")]
-    for fx, fy, h in ((0.006, 0.452, 2.3), (0.027, 0.44, 1.9), (0.043, 0.446, 2.5), (0.066, 0.436, 2.0),
-                      (0.088, 0.448, 2.4)):
-        q = frame_point(fx, fy, 0.5)
-        g = ground_height(q.x, q.y)
-        q = frame_point(fx, fy, g)
-        instance(young.choice(kinds), (q.x, q.y, g - 0.1), young.uniform(0, 6.28), h * young.uniform(0.9, 1.1) / 18.0)
-    # single trees the reference shows: two small snowy ones by the wall: (place across the picture, height of
-    # the foot in the picture, distance, height)
-    for fx, fy, dist, h in ((0.917, 0.35, 36.5, 2.0), (0.966, 0.35, 39.0, 2.2)):
-        q = frame_point_at(fx, fy, dist)
-        instance(protos[int(h) % 3], (q.x, q.y, ground_height(q.x, q.y) - 0.1), h * 1.7, h / 18.0)
+            if style == "near":
+                b.quad_strip([along(u, 0.06 + 0.02 * u) for u in (0.0, 1.0)], [length * 0.7] * 2, [s] * 2, snow)
+            else:
+                tip = math.radians(rng.uniform(40, 60) if style == "far" else rng.uniform(55, 75))
+                side = (s * math.cos(tip) + up * math.sin(tip)).normalized()
+                w = length * (0.17 if style == "far" else 0.22)
+                pts = [along(0.15 + 0.75 * u, 0.05 + 0.5 * w * math.sin(tip)) for u in (0.0, 1.0)]
+                left, _ = b.quad_strip(pts, [w * 0.7, w * 0.7], [side] * 2, snow)
+                remap_uv(b, left, SNOW_SOLID if style == "far" else SNOW_CLUMPS)
+    return b.finish(name, "TreeProtos", smooth=False)
 
-    def stand(proto, fx, top, dist):
-        """A far spruce whose top shows at (fx, top) in the hero shot, dist metres off across the ground."""
-        q = frame_point_at(fx, top, dist)
-        g = ground_height(q.x, q.y)
-        instance(proto, (q.x, q.y, g - 0.2), fx * 50.0, (q.z - g + 0.2) / 18.0)
 
-    # and big far spruces with full crowns, placed by where their tops show: (place across the picture, height of
-    # the top in the picture, distance). The tall spruce behind the pool house and a stand behind the long house
-    # reach high against the mountain, and on the far bank, where the low forest ends, dark ones stand up into
-    # the afterglow
-    broad = next(p for p in protos if p.name == "Spruce_Far_Broad")
-    for fx, top, dist in ((0.534, 0.069, 68.0), (0.583, 0.067, 84.0), (0.603, 0.041, 88.0), (0.617, 0.044, 93.0),
-                          (0.633, 0.040, 90.0), (0.264, 0.234, 64.0), (0.298, 0.211, 68.0), (0.319, 0.193, 72.0),
-                          (0.343, 0.198, 70.0), (0.368, 0.190, 74.0), (0.393, 0.197, 70.0)):
-        stand(broad, fx, top, dist)
+def card_box(crown):
+    """Where a prototype's cards stand, in its own metres, and the scale of their pictures: the crown fills its
+    picture across or up, from just below the ground to the top of the tree."""
+    z0 = -0.35
+    tall = crown["top"] + 0.1 - z0
+    wide = 2.0 * crown["width"] * 1.04 + 0.2
+    scale = min(ATLAS_CELL[1] / tall, ATLAS_CELL[0] / wide)        # pixels per metre
+    return dict(z0=z0, half=ATLAS_CELL[0] / scale / 2.0, height=ATLAS_CELL[1] / scale, scale=scale)
+
+
+def cell_rect(cell):
+    """The UV rectangle of a picture in the atlas, half a pixel in from its edges: (u0, v0, u1, v1)."""
+    col, row = cell
+    w, h = ATLAS_CELL[0] * ATLAS_GRID[0], ATLAS_CELL[1] * ATLAS_GRID[1]
+    return ((col * ATLAS_CELL[0] + 0.5) / w, (row * ATLAS_CELL[1] + 0.5) / h,
+            ((col + 1) * ATLAS_CELL[0] - 0.5) / w, ((row + 1) * ATLAS_CELL[1] - 0.5) / h)
+
+
+def build_cards(name, box, cells):
+    """Two crossed cards through the trunk, one facing the front (-Y) and one the side (-X), each carrying the
+    prototype's picture from that side, and each with a back of its own (Unity draws a face from its front
+    only). Their normals lean up and out, so they take the light as a crown's upper side does."""
+    b = Builder()
+    mi = b.mi(M["cards"])
+    hw, z0, z1 = box["half"], box["z0"], box["z0"] + box["height"]
+    normals = []
+    up = Vector((0, 0, 1))
+    for cell, (corners, facing) in zip(cells, (
+            ([(-hw, 0, z0), (hw, 0, z0), (hw, 0, z1), (-hw, 0, z1)], Vector((0, -1, 0))),
+            ([(0, hw, z0), (0, -hw, z0), (0, -hw, z1), (0, hw, z1)], Vector((-1, 0, 0))))):
+        u0, v0, u1, v1 = cell_rect(cell)
+        uvs = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
+        for sign in (1.0, -1.0):
+            vs = [b.bm.verts.new(c) for c in corners]
+            f = b.bm.faces.new(vs if sign > 0 else list(reversed(vs)))
+            f.material_index = mi
+            for loop in f.loops:
+                loop[b.uv].uv = uvs[vs.index(loop.vert)]
+            normals.append((facing * (0.6 * sign) + up * 0.8).normalized())
+    ob = b.finish(name, "TreeProtos", smooth=True)
+    ob.data.normals_split_custom_set([normals[p.index] for p in ob.data.polygons for _ in p.loop_indices])
+    return ob
+
+
+def card_textures():
+    """For each material a prototype can have: (its picture as linear red, green, blue and alpha, or None; its
+    tint; the alpha below which the card is cut away)."""
+    import numpy as np
+    out = {}
+    for name in NEEDLE_MATS + ("SpruceSnow", "SpruceCore", "Bark"):
+        spec = MATSPEC.get(name)
+        if spec is None:
+            continue
+        pic = None
+        if spec["albedo"]:
+            img = image(spec["albedo"])
+            w, h = img.size
+            px = np.empty(w * h * 4, np.float32)
+            img.pixels.foreach_get(px)
+            pic = px.reshape(h, w, 4)
+            rgb = pic[..., :3]
+            pic[..., :3] = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+        out[name] = (pic, np.array(spec["tint"], np.float32), 0.45 if spec["alpha"] else -1.0)
+    return out
+
+
+def draw_card(ob, crown, box, side, textures):
+    """A prototype's picture from one side, as the card shows it: (rows up, columns across, linear red, green,
+    blue and coverage). Each face of the mesh is laid down with its picture and its alpha cut, the nearest in
+    front; deep inside the crown the needles are shaded darker."""
+    import numpy as np
+    me = ob.data
+    me.calc_loop_triangles()
+    n = len(me.loop_triangles)
+    co = np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    vi = np.empty(n * 3, np.int64)
+    me.loop_triangles.foreach_get("vertices", vi)
+    li = np.empty(n * 3, np.int64)
+    me.loop_triangles.foreach_get("loops", li)
+    mi = np.empty(n, np.int64)
+    me.loop_triangles.foreach_get("material_index", mi)
+    uv = np.empty(len(me.loops) * 2)
+    me.uv_layers.active.data.foreach_get("uv", uv)
+    tri = co[vi].reshape(n, 3, 3)
+    tuv = uv.reshape(-1, 2)[li].reshape(n, 3, 2)
+    names = [m.name if m else "" for m in me.materials]
+    ss = ATLAS_SAMPLES
+    w, h = ATLAS_CELL[0] * ss, ATLAS_CELL[1] * ss
+    sc = box["scale"] * ss
+    if side == "front":         # seen from -Y: x to the right, nearer is smaller y
+        cx, depth = (tri[..., 0] + box["half"]) * sc, tri[..., 1]
+    else:                       # seen from -X: -y to the right, nearer is smaller x
+        cx, depth = (box["half"] - tri[..., 1]) * sc, tri[..., 0]
+    cy = (tri[..., 2] - box["z0"]) * sc
+    zbuf = np.full((h, w), np.inf)
+    rgb = np.zeros((h, w, 3), np.float32)
+    for t in range(n):
+        pic, tint, cut = textures.get(names[mi[t]], (None, np.zeros(3, np.float32), -1.0))
+        xs, ys = cx[t], cy[t]
+        x0, x1 = max(int(np.floor(xs.min())), 0), min(int(np.ceil(xs.max())), w - 1)
+        y0, y1 = max(int(np.floor(ys.min())), 0), min(int(np.ceil(ys.max())), h - 1)
+        if x0 > x1 or y0 > y1:
+            continue
+        den = (ys[1] - ys[2]) * (xs[0] - xs[2]) + (xs[2] - xs[1]) * (ys[0] - ys[2])
+        if abs(den) < 1e-9:
+            continue
+        gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+        l0 = ((ys[1] - ys[2]) * (gx - xs[2]) + (xs[2] - xs[1]) * (gy - ys[2])) / den
+        l1 = ((ys[2] - ys[0]) * (gx - xs[2]) + (xs[0] - xs[2]) * (gy - ys[2])) / den
+        l2 = 1.0 - l0 - l1
+        inside = (l0 >= 0.0) & (l1 >= 0.0) & (l2 >= 0.0)
+        if not inside.any():
+            continue
+        d = l0 * depth[t, 0] + l1 * depth[t, 1] + l2 * depth[t, 2]
+        zr = zbuf[y0:y1 + 1, x0:x1 + 1]
+        ok = inside & (d < zr)
+        if not ok.any():
+            continue
+        if pic is not None:
+            u = l0 * tuv[t, 0, 0] + l1 * tuv[t, 1, 0] + l2 * tuv[t, 2, 0]
+            v = l0 * tuv[t, 0, 1] + l1 * tuv[t, 1, 1] + l2 * tuv[t, 2, 1]
+            ph, pw = pic.shape[:2]
+            texel = pic[np.floor(v * ph).astype(np.int64) % ph, np.floor(u * pw).astype(np.int64) % pw]
+            ok &= texel[..., 3] >= cut
+            col = texel[..., :3] * tint
+        else:
+            col = np.broadcast_to(tint, gx.shape + (3,))
+        if not ok.any():
+            continue
+        # the point's distance from the trunk against the crown's reach at its height: the deeper, the darker
+        p = l0[..., None] * tri[t, 0] + l1[..., None] * tri[t, 1] + l2[..., None] * tri[t, 2]
+        deep = np.hypot(p[..., 0], p[..., 1]) / np.maximum(
+            np.interp(p[..., 2], np.linspace(0.0, crown["top"], len(crown["reach"])), crown["reach"]), 0.2)
+        shade = 0.55 + 0.45 * np.clip(deep, 0.0, 1.0)
+        zr[ok] = d[ok]
+        rgb[y0:y1 + 1, x0:x1 + 1][ok] = (col * shade[..., None])[ok]
+    hit = np.isfinite(zbuf)
+    cover = hit.reshape(ATLAS_CELL[1], ss, ATLAS_CELL[0], ss).mean(axis=(1, 3))
+    total = (rgb * hit[..., None]).reshape(ATLAS_CELL[1], ss, ATLAS_CELL[0], ss, 3).sum(axis=(1, 3))
+    count = hit.reshape(ATLAS_CELL[1], ss, ATLAS_CELL[0], ss).sum(axis=(1, 3))
+    out = np.zeros((ATLAS_CELL[1], ATLAS_CELL[0], 4), np.float32)
+    out[..., :3] = total / np.maximum(count, 1)[..., None]
+    out[..., 3] = cover
+    return out
+
+
+def bake_atlas(pictures):
+    """The atlas of the cards' pictures, as an image packed into the scene: pictures is [(cell, picture)].
+    Round each picture the colour of its edge is carried out into the clear pixels, so the picture's smaller
+    copies (mip maps) do not take a dark rim from them."""
+    import numpy as np
+    W, H = ATLAS_CELL[0] * ATLAS_GRID[0], ATLAS_CELL[1] * ATLAS_GRID[1]
+    atlas = np.zeros((H, W, 4), np.float32)
+    for (col, row), pic in pictures:
+        atlas[row * ATLAS_CELL[1]:(row + 1) * ATLAS_CELL[1], col * ATLAS_CELL[0]:(col + 1) * ATLAS_CELL[0]] = pic
+    rgb, solid = atlas[..., :3].copy(), atlas[..., 3] > 0.0
+    for _ in range(24):
+        if solid.all():
+            break
+        acc = np.zeros_like(rgb)
+        cnt = np.zeros(solid.shape, np.float32)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            s = np.roll(solid, (dy, dx), axis=(0, 1))
+            acc += np.roll(rgb, (dy, dx), axis=(0, 1)) * s[..., None]
+            cnt += s
+        grow = ~solid & (cnt > 0)
+        rgb[grow] = acc[grow] / cnt[grow][..., None]
+        solid = solid | grow
+    srgb = np.where(rgb <= 0.0031308, rgb * 12.92, 1.055 * np.power(np.maximum(rgb, 0.0), 1.0 / 2.4) - 0.055)
+    atlas[..., :3] = np.clip(srgb, 0.0, 1.0)
+    img = bpy.data.images.new(TREE_ATLAS, W, H, alpha=True)
+    img.pixels.foreach_set(atlas.ravel())
+    img.pack()
+    _MATS[("img", TREE_ATLAS)] = img
+    return img
+
+
+def build_tree_lods():
+    """LOD1 and the cards of every tree prototype, the atlas of the cards' pictures, and on each prototype's
+    mesh what Unity's LODGroup wants: its LOD meshes, its size and middle (local metres), its trunk's radius."""
+    seq = _UV_SEQ[0]
+    protos = sorted((ob for ob in coll("TreeProtos").objects if ob.type == "MESH"), key=lambda o: o.name)
+    crowns = [crown_of(ob) for ob in protos]
+    textures = card_textures()
+    pictures, boxes, cells = [], [], []
+    for k, (ob, crown) in enumerate(zip(protos, crowns)):
+        box = card_box(crown)
+        pair = [((2 * k + i) % ATLAS_GRID[0], (2 * k + i) // ATLAS_GRID[0]) for i in (0, 1)]
+        pictures += [(pair[0], draw_card(ob, crown, box, "front", textures)),
+                     (pair[1], draw_card(ob, crown, box, "side", textures))]
+        boxes.append(box)
+        cells.append(pair)
+    bake_atlas(pictures)
+    M["cards"] = material("SpruceCards", TREE_ATLAS, None, tint=(1.0, 1.0, 1.0), rough=0.9, spec=0.3, alpha=True)
+    for k, (ob, crown, box, pair) in enumerate(zip(protos, crowns, boxes, cells)):
+        lod1 = build_lod1(ob.name + "_LOD1", crown, seed=100 + k)
+        lod2 = build_cards(ob.name + "_LOD2", box, pair)
+        for i, lod in enumerate((lod1, lod2)):
+            lod.location = (40.0 * (i + 1), -500.0 - 20.0 * k, 0.0)       # parked out of view
+            lod.hide_render = True
+        me = ob.data
+        me["lod1"], me["lod2"] = lod1.data.name, lod2.data.name
+        me["tree_size"] = round(max(crown["top"] + 0.5, 2.0 * crown["width"]), 4)
+        me["tree_mid"] = round((crown["top"] - 0.5) / 2.0, 4)
+        me["trunk"] = round(crown["trunk"], 4)
+        print("tree LODs %-18s LOD0 %5d  LOD1 %5d  LOD2 %d triangles (before two-sided copies)" % (
+            ob.name, sum(len(p.vertices) - 2 for p in me.polygons),
+            sum(len(p.vertices) - 2 for p in lod1.data.polygons), sum(len(p.vertices) - 2 for p in lod2.data.polygons)))
+    # where every tree switches, for export_unity.py and tricount.py
+    reference = bpy.data.objects[TREE_LOD["reference"]].data["tree_size"]
+    SCENE["tree_lod"] = dict(TREE_LOD, reference_size=reference)
+    for ob in coll("Forest").objects:
+        if "tree_size" in ob.data:
+            ob["lod_at"] = [round(d, 2) for d in tree_switches(ob.data["tree_size"] * ob.scale.z, reference)]
+    _UV_SEQ[0] = seq
 
 
 # The village, fitted to the reference shot: the hall with its gable to the ford and a wing at its side,
@@ -3530,12 +5748,13 @@ def build_village_shore():
             zc = ground_height(c.x, c.y) + h
             b.cylinder((a.x, a.y, za), (c.x, c.y, zc), 0.045, segs=6, side=M["planks"], cap=M["logend"], tile=0.8)
             snow_on_log(b, (a.x, a.y, za), (c.x, c.y, zc), 0.055, rng.randint(0, 999))
-    # ---- old posts in the pool, dark, with a little ice where they meet the water
+    # ---- old posts in the pool, dark, driven into its bed, with a little ice where they meet the water
     for i, (fx, fy, h, lean) in enumerate(((0.421, 0.457, 0.55, 0.1), (0.4645, 0.460, 0.8, -0.25), (0.5065, 0.494, 0.22, 0.0),
                                            (0.552, 0.452, 0.5, 0.15))):
         q = frame_point(fx, fy, -0.05)
         top = Vector((q.x + lean * h, q.y, h))
-        b.cylinder((q.x, q.y, -1.2), top, 0.09, 0.08, segs=8, side=M["darkwood"], cap=M["logend"], tile=0.6)
+        b.cylinder(post_foot(top, Vector((q.x, q.y, -1.2))), top, 0.09, 0.08, segs=8, side=M["darkwood"], cap=M["logend"],
+                   tile=0.6)
         b.blob(top + Vector((0, 0, 0.03)), (0.1, 0.1, 0.05), M["snowcap"], subdiv=2, rough=0.25, seed=rng.randint(0, 99))
         b.blob((q.x, q.y, -0.05), (0.15, 0.14, 0.03), M["iceshelf"], subdiv=2, rough=0.3, seed=rng.randint(0, 99), flat_bottom=True)
     # ---- drifts down the slope left of the hall: the bank is rough ground. Right of it the boulders lie bare
@@ -4066,15 +6285,17 @@ def limit_range(ob, r0, r1, near=None):
 
 
 def setup_lights(lantern_light):
-    # moonlight: cool and very soft, from the bright part of the sky ahead of the hero camera and to its left.
-    # Most of the light is the sky's own (the ambient fill); this only gives the snow its relief
+    # moonlight: cool and very soft, from the moon itself (MOON_AZ, MOON_EL), low in the sky ahead of the hero
+    # camera. Most of the light is the sky's own (the ambient fill); this only gives the snow its relief. Coming
+    # in so low it lights level snow at a slant, so it is stronger and softer than it was when it came from higher
+    # up (38 degrees), which keeps the snow about as bright in the hero shot and the village approach
     sd = bpy.data.lights.new("Moonlight", "SUN")
-    sd.energy = 0.62
+    sd.energy = 1.2
     sd.color = (0.5, 0.6, 1.0)
-    sd.angle = math.radians(20)
+    sd.angle = math.radians(30)
     so = bpy.data.objects.new("Moonlight", sd)
     # it rakes towards the camera, so the walls that face the ford are left to the lamps
-    so.rotation_euler = (math.radians(-52), 0, math.radians(30))
+    so.rotation_euler = (math.radians(MOON_EL - 90.0), 0, math.radians(-MOON_AZ))
     coll("Lights").objects.link(so)
     LAYOUT["lights"].append(dict(name="Moonlight", kind="sun", energy=sd.energy, color=list(sd.color),
                                  rot=list(so.rotation_euler)))
@@ -4176,6 +6397,183 @@ def setup_render():
     setup_bloom()
 
 
+# ============================================================== blockers
+# What is there only for Unity's physics and never seen: the objects of the Blockers collection, hidden from
+# rendering here, and exported as colliders with nothing to draw (export_unity.py).
+# The deep water: walls along the line where the river bed falls to DEEP_WATER below the water's surface, round
+# the river, the lake and the creek, so that the player wades in the shallows and is stopped where it deepens. The
+# riffle under the ford band is shallow from bank to bank, so the walls leave it open: the river is crossed there
+# and nowhere else. Unity puts them on a layer that the follow cameras' rays leave out ("unity_layer").
+DEEP_WATER = 0.5                    # water deeper than this blocks (walkcheck.py's DEEP)
+BLOCKER_CELL = 0.5                  # the grid the walls follow the bed on, in metres
+BLOCKER_WALL = (-1.2, 2.2, 0.1)     # the height of the walls' feet and tops, and half their thickness
+IGNORE_RAYCAST = 2                  # Unity's built-in layer that rays leave out by default
+
+
+def douglas_peucker(points, tol):
+    """The points of a line that keep its shape to within tol metres."""
+    if len(points) < 3:
+        return list(points)
+    (ax, ay), (bx, by) = points[0], points[-1]
+    dx, dy = bx - ax, by - ay
+    length = math.hypot(dx, dy)
+    far, worst = 0, -1.0
+    for k in range(1, len(points) - 1):
+        px, py = points[k]
+        d = abs(dy * (px - ax) - dx * (py - ay)) / length if length > 1e-9 else math.hypot(px - ax, py - ay)
+        if d > worst:
+            far, worst = k, d
+    if worst <= tol:
+        return [points[0], points[-1]]
+    return douglas_peucker(points[:far + 1], tol)[:-1] + douglas_peucker(points[far:], tol)
+
+
+def deep_water_lines():
+    """The lines along which the river bed (ground_height) falls to DEEP_WATER below the water, traced over the
+    stretch that build_water covers: [(points, closed)]. Traced on a coarse grid of WATER_CELL first, and on a grid
+    of BLOCKER_CELL in the cells the line can pass through (marching squares)."""
+    level = WATER_LEVEL - DEEP_WATER
+    c, f = WATER_CELL, BLOCKER_CELL
+    x_lo, x_hi, y_lo, y_hi = -96.0, SKIRT_X[-1] - 4.0, -140.0, 70.0
+    nx, ny = int((x_hi - x_lo) / c), int((y_hi - y_lo) / c)
+    k = int(round(c / f))
+    coarse = [[ground_height(x_lo + i * c, y_lo + j * c) - level for i in range(nx + 1)] for j in range(ny + 1)]
+    values = {}
+
+    def value(i, j):
+        if (i, j) not in values:
+            values[(i, j)] = ground_height(x_lo + i * f, y_lo + j * f) - level
+        return values[(i, j)]
+
+    def where(edge):
+        kind, i, j = edge
+        i2, j2 = (i + 1, j) if kind == "h" else (i, j + 1)
+        a, b = value(i, j), value(i2, j2)
+        t = a / (a - b)
+        return (x_lo + (i + (i2 - i) * t) * f, y_lo + (j + (j2 - j) * t) * f)
+
+    links = {}
+    # the bed's slope is under 1.2 m a metre everywhere the line runs, so a cell whose corners all lie more than
+    # 1.7 m above or below it is wholly dry or wholly deep
+    for cj in range(ny):
+        for ci in range(nx):
+            corners = (coarse[cj][ci], coarse[cj][ci + 1], coarse[cj + 1][ci], coarse[cj + 1][ci + 1])
+            if min(corners) > 1.7 or max(corners) < -1.7:
+                continue
+            for j in range(cj * k, cj * k + k):
+                for i in range(ci * k, ci * k + k):
+                    v = (value(i, j), value(i + 1, j), value(i + 1, j + 1), value(i, j + 1))
+                    inside = [q < 0.0 for q in v]
+                    if all(inside) or not any(inside):
+                        continue
+                    # the cell's edges, counter-clockwise from its bottom: where the line crosses each
+                    sides = (("h", i, j), ("v", i + 1, j), ("h", i, j + 1), ("v", i, j))
+                    cut = [s for n, s in enumerate(sides) if inside[n] != inside[(n + 1) % 4]]
+                    if len(cut) == 4:
+                        # a saddle: the middle of the cell decides which corners the deep water joins
+                        if (sum(v) < 0.0) == inside[0]:
+                            pairs = ((cut[0], cut[1]), (cut[2], cut[3]))
+                        else:
+                            pairs = ((cut[0], cut[3]), (cut[1], cut[2]))
+                    else:
+                        pairs = ((cut[0], cut[1]),)
+                    for a, b in pairs:
+                        links.setdefault(a, []).append(b)
+                        links.setdefault(b, []).append(a)
+    lines = []
+    seen = set()
+    for start in sorted(links):
+        if start in seen:
+            continue
+        # walk to one end of the line (or round it once), then along it to the other
+        first, prev = start, None
+        while True:
+            nxt = [e for e in links[first] if e != prev]
+            if len(links[first]) < 2 or not nxt or nxt[0] == start:
+                break
+            prev, first = first, nxt[0]
+        chain, prev, here = [first], None, first
+        seen.add(first)
+        while True:
+            nxt = [e for e in links[here] if e != prev and e not in seen]
+            if not nxt:
+                break
+            prev, here = here, nxt[0]
+            chain.append(here)
+            seen.add(here)
+        closed = len(chain) > 2 and first in links[chain[-1]]
+        pts = [where(e) for e in chain]
+        if closed:
+            pts.append(pts[0])
+        pts = douglas_peucker(pts, 0.06)
+        if len(pts) >= 2:
+            lines.append((pts[:-1] if closed else pts, closed))
+    return lines
+
+
+def build_blockers():
+    """The Blockers collection: the walls round the deep water (DeepWater), and a box standing in for each crest of
+    splash ice along the near bank (IceCrest_n, the IceShards mesh itself has no collider). Hidden from rendering."""
+    group = coll("Blockers")
+    group.hide_render = True
+    with uv_detour(5):
+        b = Builder()
+        foot, top, half = BLOCKER_WALL
+        lines = deep_water_lines()
+        for pts, closed in lines:
+            n = len(pts)
+            ring = []
+            for i in range(n):
+                # the wall's two faces stand half its thickness to either side of the line, mitred at its bends
+                p = Vector((pts[i][0], pts[i][1], 0.0))
+                ahead = Vector()
+                if closed or i > 0:
+                    ahead += (p - Vector((pts[i - 1][0], pts[i - 1][1], 0.0))).normalized()
+                if closed or i < n - 1:
+                    ahead += (Vector((pts[(i + 1) % n][0], pts[(i + 1) % n][1], 0.0)) - p).normalized()
+                left = Vector((-ahead.y, ahead.x, 0.0))
+                left = left.normalized() if left.length > 1e-6 else Vector((1.0, 0.0, 0.0))
+                ring.append([b.bm.verts.new(p + left * half * s + Vector((0, 0, z))) for s in (1.0, -1.0) for z in (foot, top)])
+            # each face looks out of the wall: the left one to the left of the line's direction, the right one right
+            for i in range(n if closed else n - 1):
+                (l0, l1, r0, r1), (m0, m1, s0, s1) = ring[i], ring[(i + 1) % n]
+                b.bm.faces.new((l0, l1, m1, m0))
+                b.bm.faces.new((r0, s0, s1, r1))
+            if not closed:
+                l0, l1, r0, r1 = ring[0]
+                b.bm.faces.new((l0, r0, r1, l1))
+                l0, l1, r0, r1 = ring[-1]
+                b.bm.faces.new((l1, r1, r0, l0))
+        wall = b.finish("DeepWater", "Blockers", smooth=False)
+        wall.hide_render = True
+        wall["unity_layer"] = IGNORE_RAYCAST
+        wall["camera_ignores"] = True
+        print("deep water walls: %d lines, %.0f m" % (len(lines), sum(
+            math.dist(p, q) for pts, closed in lines for p, q in zip(pts, pts[1:] + (pts[:1] if closed else [])))))
+        # the crests of splash ice: a box round each, its sides along the bank, out over the water, and upright
+        b = Builder()
+        b.box((0, 0, 0), (1.0, 1.0, 1.0), None)
+        box = b.finish("ColliderBox", "Blockers", smooth=False)
+        box.hide_render = True
+        mesh = box.data
+        bpy.data.objects.remove(box)
+        up = Vector((0, 0, 1))
+        for k, (points, along) in enumerate(ICE_CRESTS):
+            out = up.cross(along)
+            frame = Matrix((along, out, up)).transposed()
+            local = [frame.transposed() @ p for p in points]
+            lo = Vector(tuple(min(q[a] for q in local) for a in range(3)))
+            hi = Vector(tuple(max(q[a] for q in local) for a in range(3)))
+            ob = bpy.data.objects.new("IceCrest_%d" % (k + 1), mesh)
+            ob.location = frame @ ((lo + hi) / 2)
+            ob.rotation_mode = "QUATERNION"
+            ob.rotation_quaternion = frame.to_quaternion()
+            ob.scale = hi - lo
+            ob.hide_render = True
+            ob["unity_layer"] = 0
+            group.objects.link(ob)
+
+
 # ============================================================== ground fit
 # The ground-fit report: whether the things in the Props and Village collections rest on what is under them, or
 # float above it or sink into it. It only reports; nothing is moved.
@@ -4249,7 +6647,12 @@ def ground_fit_report():
                 parent[ra] = rb
         return np.unique(np.array([root(i) for i in range(n)], dtype=np.int64), return_inverse=True)[1].reshape(-1)
 
-    tco, ttris, *_ = world_mesh(bpy.data.objects["Terrain"])
+    tco, ttris = [], []
+    for ob in terrain_objects():
+        co, tris, *_ = world_mesh(ob)
+        ttris.append(tris + sum(len(c) for c in tco))
+        tco.append(co)
+    tco, ttris = np.concatenate(tco), np.concatenate(ttris)
     terrain = BVHTree.FromPolygons(tco.tolist(), ttris.tolist())
     water = bpy.data.objects["RiverWater"]
     water_z = max((water.matrix_world @ v.co).z for v in water.data.vertices)
@@ -4489,17 +6892,9 @@ def main():
     # six rails of grey, weathered poles, askew, and a few patches of snow on the upper ones
     build_fence([(p.x, p.y, ground_height(p.x, p.y)) for p in fence], height=1.0, seed=1, rails=(0.1, 0.26, 0.42, 0.58, 0.74, 0.9),
                 post=1.25, snow=(0.07, 0.03), thick=0.075, wood="oldlog")
-    # the causeway of the ford: six blocks stepping out from the near bank to the crib of the wrecked bridge, and a
-    # low one beside them upstream, where the reference shows them: (frame x, frame y of the middle of the top,
-    # top height, width, depth, turn from square to the placement frame's eye in degrees)
-    stones = []
-    for fx, fy, top, wx, wy, turn in ((0.503, 0.599, 0.15, 1.45, 0.88, -3), (0.532, 0.5785, 0.17, 1.12, 0.85, 4),
-                                      (0.559, 0.555, 0.18, 1.22, 0.88, -2), (0.583, 0.5345, 0.18, 1.2, 0.88, 5),
-                                      (0.607, 0.5215, 0.18, 1.0, 0.85, -4), (0.625, 0.509, 0.18, 0.95, 0.85, 3),
-                                      (0.532, 0.539, 0.06, 0.66, 0.55, 20)):
-        q = frame_point(fx, fy, top)
-        stones.append((q.x, q.y, top, wx, wy, math.radians(turn) - math.atan2(q.x - PLACE_XY[0], q.y - PLACE_XY[1])))
-    build_stepping_stones(stones)
+    # the causeway of the ford, from the near bank to the crib of the wrecked bridge, and on from the far end of its
+    # deck to the village spit
+    build_stepping_stones(ford_stones(), far_stones())
     build_bridge()
     # the water's edge of the near bank where the ice stands: (place across the picture, down the picture)
     edge = ((0.42, 0.615), (0.455, 0.635), (0.47, 0.655), (0.50, 0.68), (0.55, 0.715), (0.60, 0.745), (0.65, 0.765),
@@ -4512,16 +6907,19 @@ def main():
         return frame_point(fx, edge[-1][1] + 0.012, 0.2)
 
     build_ice(ice_shore)
+    build_blockers()
     rocks = []
-    for x, y, sz in ((4.9, -2.3, 0.55), (6.3, -6.6, 0.7), (9.2, -12.3, 0.6)):       # down the bank, behind the camera
-        rocks.append((x, y, 0.15, sz))
-    # a dark boulder in the current below the stepping stones
+    # down the bank, behind the camera: round boulders bedded in the ground, their middles 0.3 of their size above it
+    for x, y, sz in ((4.9, -2.3, 0.55), (6.3, -6.6, 0.7), (9.2, -12.3, 0.6)):
+        rocks.append((x, y, ground_height(x, y) + 0.3 * sz, sz))
+    # a dark boulder in the current below the stepping stones, standing on the river bed
     q = frame_point(0.607, 0.612, -0.05)
-    rocks.append((q.x, q.y, 0.0, 0.42))
-    # low rocks on the near bank, by the ice (bottom right of the shot), and small stones by the stone
+    rocks.append((q.x, q.y, ground_height(q.x, q.y) + 0.55 * 0.42, 0.42))
+    # low rocks on the near bank, by the ice (bottom right of the shot), bedded as those down the bank, and small
+    # stones by the stone, sunk a quarter of their size
     for x, y, sz in ((2.44, -0.08, 0.34), (2.03, 0.95, 0.25), (1.81, -0.14, 0.16), (1.93, -0.3, 0.09), (2.2, 0.55, 0.07),
                      (3.6, -0.56, 0.1), (-2.11, 3.17, 0.2), (-1.44, 3.23, 0.17), (-1.81, 2.91, 0.12)):
-        rocks.append((x, y, ground_height(x, y) + sz * (0.05 if sz >= 0.25 else -0.25), sz))
+        rocks.append((x, y, ground_height(x, y) + sz * (0.3 if sz >= 0.25 else -0.25), sz))
     build_rocks(rocks)
     build_snow_mound()
     build_shrubs()
@@ -4545,12 +6943,18 @@ def main():
               # the forest beyond the water, some trees laden with snow and some nearly bare of it, as in the reference
               build_far_spruce("Spruce_Far_A", 18, seed=11), build_far_spruce("Spruce_Far_B", 18, seed=12, snow=0.4),
               build_far_spruce("Spruce_Far_C", 18, seed=13, boughs=14, snow=0.9),
-              # the big single spruces that stand up out of the far forest: full crowns, as broad as the
-              # reference's, with their tiers close enough that no sky shows between them
+              # old giants of the far forest: full crowns, as broad as the reference's, with their tiers close
+              # enough that no sky shows between them
               build_far_spruce("Spruce_Far_Broad", 18, seed=14, narrow=1.9, boughs=20, snow=0.5, spacing=0.55),
-              # the low forest under the afterglow, cut down under FAR_TREE_LINE: as broad, with fewer boughs, as
-              # those trees show only a few pixels wide
+              # the stunted far trees of the fen and the high slopes: as broad, with fewer boughs, as those trees
+              # show only a few pixels wide
               build_far_spruce("Spruce_Far_Low", 18, seed=15, narrow=1.9, boughs=12, snow=0.6, spacing=0.8)]
+    # the young spruces at the forest's edges, built at their own height so their boughs stay bushy: built
+    # apart from the UV offsets' sequence, so every object after them keeps its tile versions
+    seq = _UV_SEQ[0]
+    protos.append(build_spruce("Spruce_Young", PROTO_HEIGHT["Spruce_Young"], seed=7, lod=0.7, start=0.3,
+                               needles="needlesnear"))
+    _UV_SEQ[0] = seq
     for i, p in enumerate(protos):
         p.location = (0, -500 - i * 20, 0)  # prototypes parked out of view
     place_forest(protos)
@@ -4567,6 +6971,7 @@ def main():
     build_mist()
     build_forest_shade()
     build_reflections()
+    build_tree_lods()
     setup_lights(lantern_world)
     # the lantern's glow on the wanderer's left shoulder and the fur there. The lantern itself stands beyond the
     # figure and would only light the side the hero camera cannot see, so this light stands in for it: it comes
@@ -4654,6 +7059,7 @@ def main():
     # the lantern's reach leaves the lantern unlit as well, but the wanderer does cast a shadow in it
     bpy.data.objects["LanternReach"].light_linking.receiver_collection = unlit
     cam = setup_camera()
+    follow_camera(cam)      # the moon keeps its place in the sky, whichever view renders
     # the first view to render (by default the regression view, the old hero shot): the camera, the wanderer and
     # the falling snow round the camera. --save keeps the scene as it is set up for this view
     stage = views_common.Stage(SCENE)

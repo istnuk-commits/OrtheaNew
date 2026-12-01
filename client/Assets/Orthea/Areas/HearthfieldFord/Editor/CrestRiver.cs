@@ -97,10 +97,15 @@ namespace Orthea.Areas.Editor
             // ---- depth of the river bed, for shallow colour, shore foam and calmer edges
             var depth = new GameObject("River Depth Cache");
             depth.transform.SetParent(go.transform, false);
-            depth.transform.position = new Vector3(bounds.center.x, seaLevel, bounds.center.z);
             // Crest's depth cache is a square: it takes one size for both X and Z, and reports an error when
-            // the two differ
-            var side = Mathf.Max(bounds.size.x, bounds.size.z) + 10f;
+            // the two differ. It covers the layout's river_area (the zone square, where the water is seen from
+            // close by) when the layout gives one, otherwise the whole water
+            var area = layout["river_area"];
+            var centre = area != null
+                ? new Vector3((float)area["center"][0], (float)area["center"][1], (float)area["center"][2])
+                : bounds.center;
+            var side = area != null ? (float)area["size"] : Mathf.Max(bounds.size.x, bounds.size.z) + 10f;
+            depth.transform.position = new Vector3(centre.x, seaLevel, centre.z);
             depth.transform.localScale = new Vector3(side, 1f, side);
             var cache = depth.AddComponent<OceanDepthCache>();
             cache._layers = 1; // Default: the terrain and the rocks
