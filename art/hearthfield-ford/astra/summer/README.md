@@ -12,5 +12,8 @@ Sizes come from `art/hearthfield-ford/assets.md`. Tripo's models come out at an 
 | `cottage.png` | cottage (today's BackHouse and PoolHouse plots) | 6 x 8 to 10.5, 6 tall | 20,000 |
 | `fisher_cottage.png` | small fisher's cottage (PoolHut and Croft plots) | 5.3 x 6, 5.2 tall | 15,000 |
 | `handcart.png` | handcart | 2.2 x 1.1, wheels 0.9 across | 8,000 |
+| `lantern_post.png` | lantern post with a hanging iron lantern | 2.6 tall, lantern at 2.2 | 6,000 |
+| `standing_stone.png` | plain mossy standing stone (two at the arrival, nine at the Stone Ring) | 1.6 to 2.2 tall | 6,000 |
+| `jetty_section.png` | jetty section (planks across, posts reaching into the water) | 2 long, 1.2 wide | 6,000 |
 
 Each picture was put together from six screen captures of a 1254 x 1254 original.
