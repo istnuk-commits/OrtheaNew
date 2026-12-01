@@ -1,0 +1,21 @@
+﻿box | play14 | play14_noglow
+sky_glow | 170 111 89 | 170 111 89
+sky_top | 68 67 113 | 68 67 113
+sky_right | 37 40 66 | 36 39 66
+moon | 63 58 92 | 63 58 92
+mountain | 32 40 62 | 30 38 61
+far_forest | 26 31 48 | 25 30 47
+hall_front | 66 40 25 | 66 38 24
+hall_roof | 27 29 44 | 26 29 44
+river_mid | 61 66 93 | 60 65 92
+river_right | 15 16 24 | 16 17 25
+bridge | 40 45 64 | 40 44 63
+stone_face | 62 40 19 | 60 39 18
+lantern | 73 58 53 | 72 58 53
+pool_snow | 186 140 110 | 182 137 110
+snow_front | 70 76 112 | 70 76 112
+snow_right_bank | 54 50 60 | 53 49 60
+cloak | 13 12 12 | 13 12 12
+log_pile | 33 32 42 | 33 32 42
+trees_left | 15 18 31 | 15 18 31
+whole | 51 50 67 | 50 49 66
