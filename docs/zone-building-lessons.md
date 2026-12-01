@@ -11,6 +11,8 @@ Numbers to keep in mind: viewpoint A took **50 dream-loop rounds** to go from 2.
 - Before round 1, write a half-page **style sheet** (shapes and proportions, palette, how textures are painted, lighting, what to avoid), make **one target picture and one or two sample props**, and get André's approval on a decision card.
 - Put the style sheet's key words into every image prompt and into the judge prompt, so neither drifts.
 - When André's wording in chat and the document differ, quote the document back to them and ask which wins, once.
+- **Look at the document's own concept pictures, not only its text.** They were made in Codex on 18 and 21 September 2026 and live on André's laptop in `C:\Users\istnu\.codex\generated_images\01a0a40c-40f0-7773-8d4c-e7d71f03c3ff\` without their names; copies under the document's names are in `C:\Users\istnu\Desktop\tripo-hearthfield\concept-reference\`. The document's Hearthfield is a warm summer farming village. The Nordic folklore look is kept for the northern continent.
+- **Carvings and ornaments from image models look AI-generated** (André, about generated dragon and serpent knotwork). Ask for fewer, simpler motifs with clean, even lines, or design the motif ourselves and paint it into the texture.
 
 ## 2. Dream loop: spend rounds where they pay
 
