@@ -6,15 +6,15 @@
    "mesh": "BackHouse",
    "group": "Village",
    "pos": [
-    20.9,
+    22.4,
     1.0,
-    49.3
+    51.3
    ],
    "rot": [
     -0.0,
-    0.149438,
+    -0.124675,
     -0.0,
-    0.988771
+    0.992198
    ],
    "scale": [
     1.0,
@@ -68,6 +68,122 @@
    "collider": false
   },
   {
+   "name": "BarracksYard",
+   "mesh": "BarracksYard",
+   "group": "Village",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": false
+  },
+  {
+   "name": "Brazier_Landing",
+   "mesh": "Brazier_Landing",
+   "group": "Village",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": false
+  },
+  {
+   "name": "Brazier_Landing_Box",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    16.0,
+    0.70305,
+    10.2
+   ],
+   "rot": [
+    -0.0,
+    -0.948791,
+    -0.0,
+    0.315906
+   ],
+   "scale": [
+    0.95,
+    1.4,
+    0.95
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Brazier_Outer",
+   "mesh": "Brazier_Outer",
+   "group": "Village",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": false
+  },
+  {
+   "name": "Brazier_Outer_Box",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    -9.12365,
+    1.73433,
+    -23.37635
+   ],
+   "rot": [
+    0.0,
+    0.807692,
+    0.0,
+    0.589604
+   ],
+   "scale": [
+    0.95,
+    1.4,
+    0.95
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
    "name": "BrokenBridge",
    "mesh": "BrokenBridge",
    "group": "Props",
@@ -88,6 +204,1238 @@
     1.0
    ],
    "collider": true
+  },
+  {
+   "name": "Crags_4_2",
+   "mesh": "Crags_4_2",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_4_3",
+   "mesh": "Crags_4_3",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_5_1",
+   "mesh": "Crags_5_1",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_5_2",
+   "mesh": "Crags_5_2",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_5_3",
+   "mesh": "Crags_5_3",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_5_5",
+   "mesh": "Crags_5_5",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_5_6",
+   "mesh": "Crags_5_6",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_6_1",
+   "mesh": "Crags_6_1",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_6_2",
+   "mesh": "Crags_6_2",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_6_3",
+   "mesh": "Crags_6_3",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_6_4",
+   "mesh": "Crags_6_4",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_6_5",
+   "mesh": "Crags_6_5",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_6_6",
+   "mesh": "Crags_6_6",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_6_7",
+   "mesh": "Crags_6_7",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_7_0",
+   "mesh": "Crags_7_0",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_7_1",
+   "mesh": "Crags_7_1",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_7_2",
+   "mesh": "Crags_7_2",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_7_3",
+   "mesh": "Crags_7_3",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_8_0",
+   "mesh": "Crags_8_0",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_8_1",
+   "mesh": "Crags_8_1",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_8_2",
+   "mesh": "Crags_8_2",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Crags_8_7",
+   "mesh": "Crags_8_7",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_0_0",
+   "mesh": "CragsSkirt_0_0",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_0_1",
+   "mesh": "CragsSkirt_0_1",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_0_2",
+   "mesh": "CragsSkirt_0_2",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_0_3",
+   "mesh": "CragsSkirt_0_3",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_0_4",
+   "mesh": "CragsSkirt_0_4",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_0_5",
+   "mesh": "CragsSkirt_0_5",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_0_6",
+   "mesh": "CragsSkirt_0_6",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_1_0",
+   "mesh": "CragsSkirt_1_0",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_1_1",
+   "mesh": "CragsSkirt_1_1",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_1_3",
+   "mesh": "CragsSkirt_1_3",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_1_4",
+   "mesh": "CragsSkirt_1_4",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_1_5",
+   "mesh": "CragsSkirt_1_5",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_2_0",
+   "mesh": "CragsSkirt_2_0",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_2_1",
+   "mesh": "CragsSkirt_2_1",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_4_0",
+   "mesh": "CragsSkirt_4_0",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_4_1",
+   "mesh": "CragsSkirt_4_1",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_4_5",
+   "mesh": "CragsSkirt_4_5",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_4_6",
+   "mesh": "CragsSkirt_4_6",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_5_0",
+   "mesh": "CragsSkirt_5_0",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_5_1",
+   "mesh": "CragsSkirt_5_1",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_5_2",
+   "mesh": "CragsSkirt_5_2",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_5_3",
+   "mesh": "CragsSkirt_5_3",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_5_4",
+   "mesh": "CragsSkirt_5_4",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_5_5",
+   "mesh": "CragsSkirt_5_5",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_5_6",
+   "mesh": "CragsSkirt_5_6",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_6_0",
+   "mesh": "CragsSkirt_6_0",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_6_1",
+   "mesh": "CragsSkirt_6_1",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_6_2",
+   "mesh": "CragsSkirt_6_2",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_6_3",
+   "mesh": "CragsSkirt_6_3",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_6_4",
+   "mesh": "CragsSkirt_6_4",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_6_5",
+   "mesh": "CragsSkirt_6_5",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CragsSkirt_6_6",
+   "mesh": "CragsSkirt_6_6",
+   "group": "Terrain",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "Croft",
+   "mesh": "Croft",
+   "group": "Village",
+   "pos": [
+    -8.0,
+    0.38419,
+    -3.0
+   ],
+   "rot": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
+  },
+  {
+   "name": "CroftYard",
+   "mesh": "CroftYard",
+   "group": "Village",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": false
   },
   {
    "name": "DeepWater",
@@ -137,6 +1485,29 @@
    "collider": false
   },
   {
+   "name": "FeatureFire",
+   "mesh": "FeatureFire",
+   "group": "Village",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": false,
+   "cast": false
+  },
+  {
    "name": "Fence_1",
    "mesh": "Fence_1",
    "group": "Props",
@@ -157,28 +1528,6 @@
     1.0
    ],
    "collider": true
-  },
-  {
-   "name": "ForestShade",
-   "mesh": "ForestShade",
-   "group": "Mirrors",
-   "pos": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "rot": [
-    -0.0,
-    -0.0,
-    -0.0,
-    1.0
-   ],
-   "scale": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "collider": false
   },
   {
    "name": "Hall",
@@ -207,15 +1556,15 @@
    "mesh": "HallWing",
    "group": "Village",
    "pos": [
-    26.9,
+    25.1,
     1.35,
-    38.0
+    37.2
    ],
    "rot": [
     -0.0,
-    -0.305059,
+    -0.242944,
     -0.0,
-    0.952334
+    0.97004
    ],
    "scale": [
     1.0,
@@ -320,6 +1669,28 @@
     1.0
    ],
    "collider": false
+  },
+  {
+   "name": "LampPosts",
+   "mesh": "LampPosts",
+   "group": "Village",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": true
   },
   {
    "name": "Lantern",
@@ -921,19 +2292,64 @@
    "collider": false
   },
   {
+   "name": "OuterShelter",
+   "mesh": "OuterShelter",
+   "group": "Village",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": false
+  },
+  {
+   "name": "Paths",
+   "mesh": "Paths",
+   "group": "Paths",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": false,
+   "cast": false
+  },
+  {
    "name": "PoolHouse",
    "mesh": "PoolHouse",
    "group": "Village",
    "pos": [
-    7.5,
-    0.5,
-    56.6
+    3.75,
+    0.45,
+    59.1
    ],
    "rot": [
     -0.0,
-    -0.223106,
+    -0.389418,
     -0.0,
-    0.974794
+    0.921061
    ],
    "scale": [
     1.0,
@@ -947,15 +2363,15 @@
    "mesh": "PoolHut",
    "group": "Village",
    "pos": [
-    0.5,
-    0.4,
-    61.2
+    -5.0,
+    0.8,
+    64.45
    ],
    "rot": [
     -0.0,
-    0.099833,
+    0.29552,
     -0.0,
-    0.995004
+    0.955337
    ],
    "scale": [
     1.0,
@@ -987,6 +2403,29 @@
    "collider": false
   },
   {
+   "name": "Road",
+   "mesh": "Road",
+   "group": "Paths",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": false,
+   "cast": false
+  },
+  {
    "name": "RuneStone",
    "mesh": "RuneStone",
    "group": "Props",
@@ -1009,9 +2448,403 @@
    "collider": true
   },
   {
+   "name": "Shelter_Back",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    -7.3771,
+    2.16663,
+    -25.97143
+   ],
+   "rot": [
+    -0.0,
+    -0.382684,
+    -0.0,
+    0.923879
+   ],
+   "scale": [
+    2.7,
+    2.2,
+    0.25
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Shelter_Roof",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    -7.85086,
+    3.56163,
+    -25.49767
+   ],
+   "rot": [
+    -0.183656,
+    -0.375046,
+    -0.076073,
+    0.905441
+   ],
+   "scale": [
+    2.9,
+    0.25,
+    2.0
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Shelter_Side_E",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    -7.03769,
+    2.06663,
+    -24.68449
+   ],
+   "rot": [
+    -0.0,
+    -0.382684,
+    -0.0,
+    0.92388
+   ],
+   "scale": [
+    0.25,
+    2.0,
+    1.6
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Shelter_Side_W",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    -8.66403,
+    2.06663,
+    -26.31084
+   ],
+   "rot": [
+    -0.0,
+    -0.382684,
+    -0.0,
+    0.92388
+   ],
+   "scale": [
+    0.25,
+    2.0,
+    1.6
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
    "name": "Shrubs",
    "mesh": "Shrubs",
    "group": "Props",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": false
+  },
+  {
+   "name": "Smithy",
+   "mesh": "Smithy",
+   "group": "Village",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": false
+  },
+  {
+   "name": "Smithy_Anvil",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    35.3,
+    1.18268,
+    10.0
+   ],
+   "rot": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ],
+   "scale": [
+    0.6,
+    1.11589,
+    0.6
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Smithy_Bellows",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    38.73,
+    1.24464,
+    12.4725
+   ],
+   "rot": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ],
+   "scale": [
+    0.835,
+    1.23981,
+    0.7
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Smithy_Chimney",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    39.19,
+    4.2007,
+    11.25
+   ],
+   "rot": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ],
+   "scale": [
+    0.95,
+    4.79575,
+    0.72
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Smithy_Forge",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    38.88,
+    1.21378,
+    11.25
+   ],
+   "rot": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ],
+   "scale": [
+    1.55,
+    1.17809,
+    1.2
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Smithy_Roof_N",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    37.375,
+    4.68188,
+    12.25
+   ],
+   "rot": [
+    0.241845,
+    -0.664463,
+    -0.241845,
+    0.664463
+   ],
+   "scale": [
+    3.78568,
+    0.3,
+    5.49
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Smithy_Roof_S",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    37.375,
+    4.68188,
+    9.35
+   ],
+   "rot": [
+    -0.241845,
+    -0.664463,
+    0.241845,
+    0.664463
+   ],
+   "scale": [
+    3.78568,
+    0.3,
+    5.49
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Smithy_Trough",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    38.83,
+    1.13102,
+    10.025
+   ],
+   "rot": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ],
+   "scale": [
+    0.6,
+    1.01258,
+    1.15
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Smithy_Wall_Back",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    39.7,
+    3.08665,
+    10.8
+   ],
+   "rot": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ],
+   "scale": [
+    5.4,
+    4.92384,
+    0.36
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Smithy_Wall_N",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    37.39,
+    2.07973,
+    13.2
+   ],
+   "rot": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ],
+   "scale": [
+    0.36,
+    2.91,
+    5.12
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Smithy_Wall_S",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    37.39,
+    2.07973,
+    8.4
+   ],
+   "rot": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ],
+   "scale": [
+    0.36,
+    2.91,
+    5.12
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "SmithyGear",
+   "mesh": "SmithyGear",
+   "group": "Village",
    "pos": [
     0.0,
     0.0,
@@ -1053,6 +2886,222 @@
    "collider": true
   },
   {
+   "name": "Stall_1",
+   "mesh": "Stall_1",
+   "group": "Village",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": false
+  },
+  {
+   "name": "Stall_1_Back",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    30.46678,
+    1.59219,
+    24.13296
+   ],
+   "rot": [
+    -0.0,
+    -0.984808,
+    -0.0,
+    0.173648
+   ],
+   "scale": [
+    2.3,
+    2.2,
+    0.2
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Stall_1_Counter",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    29.93665,
+    1.27533,
+    22.67644
+   ],
+   "rot": [
+    -0.0,
+    -0.984808,
+    -0.0,
+    0.173648
+   ],
+   "scale": [
+    2.4,
+    1.56627,
+    0.6
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Stall_2",
+   "mesh": "Stall_2",
+   "group": "Village",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": false
+  },
+  {
+   "name": "Stall_2_Back",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    34.15154,
+    1.59647,
+    22.15154
+   ],
+   "rot": [
+    -0.0,
+    -0.92388,
+    -0.0,
+    0.382683
+   ],
+   "scale": [
+    2.3,
+    2.2,
+    0.2
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Stall_2_Counter",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    33.05553,
+    1.27192,
+    21.05553
+   ],
+   "rot": [
+    -0.0,
+    -0.92388,
+    -0.0,
+    0.382683
+   ],
+   "scale": [
+    2.4,
+    1.55092,
+    0.6
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Stall_3",
+   "mesh": "Stall_3",
+   "group": "Village",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": false
+  },
+  {
+   "name": "Stall_3_Back",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    37.03296,
+    1.5936,
+    18.46678
+   ],
+   "rot": [
+    -0.0,
+    -0.819152,
+    -0.0,
+    0.573577
+   ],
+   "scale": [
+    2.3,
+    2.2,
+    0.2
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Stall_3_Counter",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    35.57644,
+    1.26806,
+    17.93665
+   ],
+   "rot": [
+    -0.0,
+    -0.819152,
+    -0.0,
+    0.573577
+   ],
+   "scale": [
+    2.4,
+    1.54893,
+    0.6
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
    "name": "SteppingStones",
    "mesh": "SteppingStones",
    "group": "Props",
@@ -1079,15 +3128,15 @@
    "mesh": "StoreHouse",
    "group": "Village",
    "pos": [
-    32.8,
+    35.3,
     1.35,
-    32.8
+    31.3
    ],
    "rot": [
     -0.0,
-    -0.457338,
+    0.257467,
     -0.0,
-    0.889293
+    0.966287
    ],
    "scale": [
     1.0,
@@ -1798,7 +3847,11 @@
     1.0,
     1.0
    ],
-   "collider": true
+   "collider": true,
+   "far": {
+    "mesh": "Terrain_3_4_Far",
+    "at": 80.0
+   }
   },
   {
    "name": "Terrain_3_5",
@@ -3759,6 +5812,254 @@
    "collider": true
   },
   {
+   "name": "Tower_Ladder",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    17.125,
+    3.04146,
+    12.1
+   ],
+   "rot": [
+    -0.075336,
+    -0.703082,
+    -0.075336,
+    0.703082
+   ],
+   "scale": [
+    0.65,
+    5.62786,
+    0.2
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Tower_Post_0",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    20.08,
+    2.58039,
+    11.52
+   ],
+   "rot": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ],
+   "scale": [
+    0.4,
+    5.25,
+    0.4
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Tower_Post_1",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    20.08,
+    2.58039,
+    13.68
+   ],
+   "rot": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ],
+   "scale": [
+    0.4,
+    5.25,
+    0.4
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Tower_Post_2",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    17.92,
+    2.58039,
+    13.68
+   ],
+   "rot": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ],
+   "scale": [
+    0.4,
+    5.25,
+    0.4
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Tower_Post_3",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    17.92,
+    2.58039,
+    11.52
+   ],
+   "rot": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ],
+   "scale": [
+    0.4,
+    5.25,
+    0.4
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Tower_Side_0",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    20.08839,
+    2.15539,
+    12.6
+   ],
+   "rot": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ],
+   "scale": [
+    2.37677,
+    4.4,
+    0.2
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Tower_Side_1",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    19.0,
+    2.15539,
+    13.68839
+   ],
+   "rot": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ],
+   "scale": [
+    0.2,
+    4.4,
+    2.37677
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Tower_Side_2",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    17.91161,
+    2.15539,
+    12.6
+   ],
+   "rot": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ],
+   "scale": [
+    2.37677,
+    4.4,
+    0.2
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Tower_Side_3",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    19.0,
+    2.15539,
+    11.51161
+   ],
+   "rot": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ],
+   "scale": [
+    0.2,
+    4.4,
+    2.37677
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "VillageLampGlass",
+   "mesh": "VillageLampGlass",
+   "group": "Village",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": false,
+   "cast": false
+  },
+  {
    "name": "VillageShore",
    "mesh": "VillageShore",
    "group": "Village",
@@ -3803,6 +6104,75 @@
    "collider": false
   },
   {
+   "name": "WatchTower",
+   "mesh": "WatchTower",
+   "group": "Village",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": false
+  },
+  {
+   "name": "Well",
+   "mesh": "Well",
+   "group": "Village",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "collider": false
+  },
+  {
+   "name": "Well_Curb",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    30.34828,
+    1.21325,
+    18.52499
+   ],
+   "rot": [
+    0.0,
+    0.92388,
+    0.0,
+    0.382683
+   ],
+   "scale": [
+    1.74,
+    1.32,
+    1.74
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
    "name": "Woodpile",
    "mesh": "Woodpile",
    "group": "Props",
@@ -3823,6 +6193,431 @@
     1.0
    ],
    "collider": true
+  },
+  {
+   "name": "Yard_Gate_0",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    27.3298,
+    2.00515,
+    51.15802
+   ],
+   "rot": [
+    -0.0,
+    -0.715935,
+    -0.0,
+    0.698167
+   ],
+   "scale": [
+    1.75,
+    2.6,
+    0.2
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Yard_Gate_1",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    30.70004,
+    2.00515,
+    46.66436
+   ],
+   "rot": [
+    -0.0,
+    0.153848,
+    -0.0,
+    0.988095
+   ],
+   "scale": [
+    1.75,
+    2.6,
+    0.2
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Yard_Palisade_0",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    30.66768,
+    2.00515,
+    47.04239
+   ],
+   "rot": [
+    -0.0,
+    0.049307,
+    -0.0,
+    0.998784
+   ],
+   "scale": [
+    1.54018,
+    2.6,
+    0.3
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Yard_Palisade_1",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    32.06738,
+    2.00515,
+    47.19927
+   ],
+   "rot": [
+    -0.0,
+    -0.160247,
+    -0.0,
+    0.987077
+   ],
+   "scale": [
+    1.54018,
+    2.6,
+    0.3
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Yard_Palisade_10",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    28.22617,
+    2.00515,
+    52.32089
+   ],
+   "rot": [
+    0.0,
+    0.88581,
+    0.0,
+    0.464048
+   ],
+   "scale": [
+    1.54018,
+    2.6,
+    0.3
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Yard_Palisade_11",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    27.68365,
+    2.00515,
+    51.0211
+   ],
+   "rot": [
+    0.0,
+    0.769443,
+    0.0,
+    0.638716
+   ],
+   "scale": [
+    1.54018,
+    2.6,
+    0.3
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Yard_Palisade_2",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    33.28108,
+    2.00515,
+    47.91391
+   ],
+   "rot": [
+    -0.0,
+    -0.362743,
+    -0.0,
+    0.931889
+   ],
+   "scale": [
+    1.54018,
+    2.6,
+    0.3
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Yard_Palisade_3",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    34.09727,
+    2.00515,
+    49.06178
+   ],
+   "rot": [
+    -0.0,
+    -0.54926,
+    -0.0,
+    0.835652
+   ],
+   "scale": [
+    1.54018,
+    2.6,
+    0.3
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Yard_Palisade_4",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    34.37374,
+    2.00515,
+    50.44284
+   ],
+   "rot": [
+    -0.0,
+    -0.711581,
+    -0.0,
+    0.702604
+   ],
+   "scale": [
+    1.54018,
+    2.6,
+    0.3
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Yard_Palisade_5",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    34.0623,
+    2.00515,
+    51.81644
+   ],
+   "rot": [
+    -0.0,
+    -0.842558,
+    -0.0,
+    0.538606
+   ],
+   "scale": [
+    1.54018,
+    2.6,
+    0.3
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Yard_Palisade_6",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    33.21722,
+    2.00515,
+    52.94321
+   ],
+   "rot": [
+    -0.0,
+    -0.936419,
+    -0.0,
+    0.350883
+   ],
+   "scale": [
+    1.54018,
+    2.6,
+    0.3
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Yard_Palisade_7",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    31.98577,
+    2.00515,
+    53.6268
+   ],
+   "rot": [
+    -0.0,
+    -0.989032,
+    -0.0,
+    0.147703
+   ],
+   "scale": [
+    1.54018,
+    2.6,
+    0.3
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Yard_Palisade_8",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    30.58254,
+    2.00515,
+    53.74809
+   ],
+   "rot": [
+    0.0,
+    0.998077,
+    0.0,
+    0.061983
+   ],
+   "scale": [
+    1.54018,
+    2.6,
+    0.3
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Yard_Palisade_9",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    29.25205,
+    2.00515,
+    53.28594
+   ],
+   "rot": [
+    0.0,
+    0.963157,
+    0.0,
+    0.268939
+   ],
+   "scale": [
+    1.54018,
+    2.6,
+    0.3
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Yard_Post",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    31.48,
+    1.90515,
+    50.76
+   ],
+   "rot": [
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    0.4,
+    2.4,
+    0.4
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Yard_Rack",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    32.90221,
+    2.00515,
+    48.27771
+   ],
+   "rot": [
+    -0.0,
+    -0.357308,
+    -0.0,
+    0.933987
+   ],
+   "scale": [
+    2.0,
+    2.4,
+    0.7
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
+  },
+  {
+   "name": "Yard_Shelter",
+   "mesh": "ColliderBox",
+   "group": "Blockers",
+   "pos": [
+    31.68459,
+    2.20515,
+    52.49078
+   ],
+   "rot": [
+    -0.0,
+    -0.98751,
+    -0.0,
+    0.157556
+   ],
+   "scale": [
+    2.3,
+    2.6,
+    1.3
+   ],
+   "collider": true,
+   "render": false,
+   "layer": 0,
+   "box": true
   }
  ],
  "trees": {
@@ -4067,6 +6862,7 @@
    "0 0 61.147 11.293 -38.092 103.90 1.1816 0.000 53.2 295.4",
    "0 0 -56.274 20.873 -145.479 -33.15 1.1795 0.000 53.1 294.9",
    "0 0 -59.807 7.553 -9.936 -5.79 1.1756 0.000 52.9 293.9",
+   "0 0 14.953 1.070 64.513 79.94 1.1637 0.329 52.4 290.9",
    "0 0 -69.830 13.182 -84.582 -74.68 1.1520 0.000 51.8 288.0",
    "0 0 -38.498 17.107 -110.269 160.70 1.1482 0.000 51.7 287.1",
    "0 0 35.657 9.787 -59.704 45.17 1.1458 0.000 51.6 286.5",
@@ -4357,7 +7153,6 @@
    "2 0 -60.942 22.044 -166.733 -157.82 1.1124 0.000 50.1 278.1",
    "2 0 6.400 15.285 -179.753 75.12 1.0983 0.000 49.4 274.6",
    "2 0 -47.320 17.862 -114.886 -133.59 1.0912 0.000 49.1 272.8",
-   "2 0 19.124 1.243 65.382 -25.10 1.0764 0.304 48.4 269.1",
    "2 0 -77.778 11.392 -37.968 121.79 1.0550 0.000 47.5 263.8",
    "2 0 -14.838 0.851 16.488 -110.05 1.0533 0.298 47.4 263.3",
    "2 0 -44.938 20.788 -138.542 51.10 1.0411 0.000 46.9 260.3",
@@ -11765,7 +14560,6 @@
    "9 0 50.006 1.185 43.985 -31.58 0.9189 0.156 41.4 229.7",
    "9 0 15.096 1.240 104.485 42.19 0.9131 0.000 41.1 228.3",
    "9 0 -68.254 7.063 -3.175 -38.42 0.9121 0.000 41.0 228.0",
-   "9 0 38.460 1.172 57.451 -150.66 0.8955 0.152 40.3 223.9",
    "9 0 -31.229 2.111 17.110 52.48 0.8937 0.152 40.2 223.4",
    "9 0 60.406 8.211 81.685 -61.58 0.8619 0.000 38.8 215.5",
    "9 0 -71.111 7.172 12.354 171.68 0.8558 0.000 38.5 213.9",
@@ -11827,7 +14621,6 @@
    "9 0 -1.461 1.853 80.735 -21.46 0.4215 0.000 25.0 105.4",
    "9 0 -36.225 1.217 100.192 14.19 0.4171 0.000 25.0 104.3",
    "9 0 -28.956 1.311 100.607 -4.10 0.4127 0.000 25.0 103.2",
-   "9 0 -2.062 1.070 69.508 46.37 0.4038 0.069 25.0 101.0",
    "9 0 -14.412 1.982 80.541 138.02 0.3985 0.000 25.0 99.6",
    "9 0 -98.206 4.774 50.704 84.14 0.3983 0.000 25.0 99.6",
    "9 0 -93.580 3.766 64.831 -140.26 0.3926 0.000 25.0 98.2",
@@ -11838,7 +14631,6 @@
    "9 0 -84.263 1.036 67.704 24.12 0.3850 0.000 25.0 96.2",
    "9 0 -60.497 1.166 81.459 85.51 0.3803 0.000 25.0 95.1",
    "9 0 -43.428 1.312 89.959 104.87 0.3792 0.000 25.0 94.8",
-   "9 0 -6.548 1.139 71.564 -36.27 0.3779 0.064 25.0 94.5",
    "9 0 82.751 16.877 20.572 -77.15 0.3770 0.000 25.0 94.2",
    "9 0 -47.316 1.052 74.801 -134.48 0.3763 0.000 25.0 94.1",
    "9 0 -50.135 1.387 86.785 65.53 0.3691 0.000 25.0 92.3",
@@ -11846,7 +14638,6 @@
    "9 0 -80.954 1.344 58.328 55.43 0.3680 0.000 25.0 92.0",
    "9 0 -31.300 1.253 88.768 71.13 0.3629 0.000 25.0 90.7",
    "9 0 -23.634 1.176 111.721 -51.18 0.3626 0.000 25.0 90.7",
-   "9 0 -9.353 0.973 68.785 160.09 0.3625 0.061 25.0 90.6",
    "10 0 -7.374 0.247 12.900 126.23 1.4444 0.090 64.3 357.3",
    "11 0 -40.242 20.010 -131.675 168.47 1.5009 0.000 67.5 375.2",
    "11 0 -33.655 4.450 -30.063 -120.52 1.5005 0.424 67.5 375.1",
@@ -11926,7 +14717,6 @@
    "11 0 -75.687 9.213 8.611 22.81 0.6662 0.000 30.0 166.6",
    "11 0 43.524 1.261 46.005 -130.01 0.6311 0.178 28.4 157.8",
    "11 0 52.081 1.209 16.422 -126.39 0.5693 0.161 25.6 142.3",
-   "11 0 48.505 1.213 33.939 -87.66 0.5689 0.161 25.6 142.2",
    "11 0 50.377 1.272 28.945 -128.95 0.5328 0.151 25.0 133.2",
    "11 0 69.978 9.258 7.637 35.76 0.5005 0.000 25.0 125.1",
    "11 0 -4.538 1.145 108.004 -113.65 0.4789 0.000 25.0 119.7",
@@ -11973,7 +14763,6 @@
    "12 0 -100.429 6.022 49.342 -142.38 1.2095 0.000 25.0 96.6",
    "12 0 64.591 6.921 16.531 99.83 1.2055 0.000 25.0 96.2",
    "12 0 -37.322 1.144 95.881 -57.96 1.2008 0.000 25.0 95.9",
-   "12 0 -8.962 0.831 65.068 57.53 1.1973 0.094 25.0 95.6",
    "12 0 -55.036 0.989 73.042 1.95 1.1963 0.000 25.0 95.5",
    "12 0 -19.640 1.161 110.739 160.54 1.1925 0.000 25.0 95.2",
    "12 0 -64.002 0.556 69.908 105.52 1.1870 0.000 25.0 94.8",
@@ -12030,7 +14819,6 @@
    "12 0 67.479 8.212 13.012 -118.21 1.0326 0.000 25.0 90.0",
    "12 0 -80.020 2.461 54.570 -99.73 1.0304 0.000 25.0 90.0",
    "12 0 70.795 9.976 15.484 -88.80 1.0281 0.000 25.0 90.0",
-   "12 0 -7.840 0.447 59.356 -147.04 1.0251 0.081 25.0 90.0",
    "12 0 -48.356 21.504 -147.779 48.38 1.0228 0.000 25.0 90.0",
    "12 0 -91.601 2.667 67.897 150.21 1.0179 0.000 25.0 90.0",
    "12 0 77.450 13.803 18.406 -35.60 1.0096 0.000 25.0 90.0",
@@ -12097,7 +14885,6 @@
    "12 0 49.473 3.890 81.973 18.44 0.6377 0.000 25.0 90.0",
    "12 0 -37.228 0.423 64.964 -82.72 0.6322 0.050 25.0 90.0",
    "12 0 -24.270 1.890 9.588 25.78 0.6300 0.050 25.0 90.0",
-   "12 0 42.379 1.302 35.566 80.49 0.6154 0.048 25.0 90.0",
    "12 0 -50.798 14.181 -63.747 -120.41 0.6048 0.000 25.0 90.0",
    "12 0 -55.350 1.728 61.091 84.30 0.6006 0.000 25.0 90.0",
    "12 0 -28.514 21.279 -181.986 -119.99 0.5987 0.000 25.0 90.0",
@@ -12120,10 +14907,12 @@
    "12 0 -75.827 13.430 -58.641 59.51 0.4832 0.000 25.0 90.0",
    "12 0 -19.419 1.467 4.729 102.60 0.4549 0.036 25.0 90.0",
    "12 0 3.002 10.376 -60.456 66.99 0.4336 0.000 25.0 90.0",
+   "12 0 48.365 1.224 31.874 -50.72 0.4330 0.034 25.0 90.0",
    "12 0 -18.101 1.233 11.124 -153.50 0.4208 0.033 25.0 90.0",
    "12 0 -99.049 6.435 47.801 -54.77 0.4174 0.000 25.0 90.0",
    "12 0 61.131 7.188 90.871 108.10 0.4095 0.000 25.0 90.0",
    "12 0 71.030 16.740 68.644 -150.44 0.4066 0.000 25.0 90.0",
+   "12 0 42.528 1.266 51.795 41.35 0.3953 0.031 25.0 90.0",
    "12 0 -38.308 0.609 30.105 110.92 0.3914 0.031 25.0 90.0",
    "12 0 -70.631 10.318 -43.694 45.64 0.3802 0.000 25.0 90.0",
    "12 0 -83.427 2.178 55.756 -105.29 0.3797 0.000 25.0 90.0",
@@ -12136,58 +14925,93 @@
    "12 0 -33.794 1.205 96.317 -83.98 0.3502 0.000 25.0 90.0",
    "12 0 -36.603 21.654 -189.240 113.40 0.3362 0.000 25.0 90.0",
    "12 0 -60.666 1.642 57.853 129.84 0.3265 0.000 25.0 90.0",
-   "12 0 -46.758 1.965 67.803 78.95 0.3262 0.000 25.0 90.0"
+   "12 0 -46.758 1.965 67.803 78.95 0.3262 0.000 25.0 90.0",
+   "12 0 39.862 1.248 59.976 -68.69 0.3032 0.024 25.0 90.0"
   ]
  },
  "lights": [
   {
-   "name": "BankGlow_0",
+   "name": "BrazierFire_Landing",
    "pos": [
-    11.6026,
-    2.48422,
-    24.19999
+    16.0,
+    1.37505,
+    10.2
    ],
    "color": [
     1.0,
-    0.44999998807907104,
-    0.27000001072883606
+    0.3400000035762787,
+    0.07000000029802322
    ],
    "only": [],
    "skip": [],
    "kind": "point",
    "shadows": false,
-   "power": 1000.0,
-   "open": 0.667,
-   "intensity": 13.369,
-   "range": 9.49
+   "intensity": 34.224,
+   "range": 5.25
   },
   {
-   "name": "BankGlow_1",
+   "name": "BrazierFire_Outer",
    "pos": [
-    9.52771,
-    2.35118,
-    22.42647
+    -9.12365,
+    2.40633,
+    -23.37635
    ],
    "color": [
     1.0,
-    0.44999998807907104,
-    0.27000001072883606
+    0.3400000035762787,
+    0.07000000029802322
    ],
    "only": [],
    "skip": [],
    "kind": "point",
    "shadows": false,
-   "power": 450.0,
-   "open": 0.662,
-   "intensity": 9.886,
-   "range": 6.36
+   "intensity": 26.671,
+   "range": 5.25
+  },
+  {
+   "name": "CroftLamp_0",
+   "pos": [
+    -5.7,
+    1.98419,
+    -2.05
+   ],
+   "color": [
+    1.0,
+    0.2199999988079071,
+    0.014999999664723873
+   ],
+   "only": [],
+   "skip": [],
+   "kind": "point",
+   "shadows": false,
+   "intensity": 90.879,
+   "range": 5.25
+  },
+  {
+   "name": "ForgeFire",
+   "pos": [
+    38.58,
+    1.97283,
+    11.25
+   ],
+   "color": [
+    1.0,
+    0.3400000035762787,
+    0.07000000029802322
+   ],
+   "only": [],
+   "skip": [],
+   "kind": "point",
+   "shadows": true,
+   "intensity": 80.367,
+   "range": 9.0
   },
   {
    "name": "HouseLamp_0_0",
    "pos": [
-    20.43745,
-    2.45,
-    34.42558
+    21.10674,
+    3.07,
+    33.1732
    ],
    "color": [
     1.0,
@@ -12198,17 +15022,15 @@
    "skip": [],
    "kind": "point",
    "shadows": false,
-   "power": 1500.0,
-   "open": 0.223,
-   "intensity": 16.535,
-   "range": 11.62
+   "intensity": 67.373,
+   "range": 5.25
   },
   {
    "name": "HouseLamp_0_1",
    "pos": [
-    18.94602,
-    3.0,
-    36.13433
+    19.38635,
+    3.1,
+    35.7347
    ],
    "color": [
     1.0,
@@ -12219,17 +15041,15 @@
    "skip": [],
    "kind": "point",
    "shadows": false,
-   "power": 1500.0,
-   "open": 0.295,
-   "intensity": 16.535,
-   "range": 11.62
+   "intensity": 61.406,
+   "range": 5.25
   },
   {
    "name": "HouseLamp_3_0",
    "pos": [
-    17.37739,
-    2.25,
-    44.21988
+    17.32443,
+    2.45,
+    44.41274
    ],
    "color": [
     1.0,
@@ -12240,17 +15060,15 @@
    "skip": [],
    "kind": "point",
    "shadows": false,
-   "power": 1500.0,
-   "open": 0.265,
-   "intensity": 16.535,
-   "range": 11.62
+   "intensity": 74.034,
+   "range": 5.25
   },
   {
    "name": "HouseLamp_3_1",
    "pos": [
-    11.39876,
-    2.0,
-    52.58535
+    11.3458,
+    2.2,
+    52.77821
    ],
    "color": [
     1.0,
@@ -12261,17 +15079,15 @@
    "skip": [],
    "kind": "point",
    "shadows": false,
-   "power": 1500.0,
-   "open": 0.06,
-   "intensity": 16.535,
-   "range": 11.62
+   "intensity": 110.566,
+   "range": 5.25
   },
   {
    "name": "HouseLamp_5_0",
    "pos": [
-    5.57014,
-    1.6,
-    56.112
+    1.96101,
+    1.7,
+    58.11918
    ],
    "color": [
     1.0,
@@ -12282,17 +15098,15 @@
    "skip": [],
    "kind": "point",
    "shadows": false,
-   "power": 1500.0,
-   "open": 0.107,
-   "intensity": 16.535,
-   "range": 11.62
+   "intensity": 104.316,
+   "range": 5.25
   },
   {
    "name": "HouseLamp_5_1",
    "pos": [
-    4.8742,
-    1.6,
-    57.55271
+    0.81324,
+    1.7,
+    59.23391
    ],
    "color": [
     1.0,
@@ -12303,17 +15117,15 @@
    "skip": [],
    "kind": "point",
    "shadows": false,
-   "power": 1500.0,
-   "open": 0.105,
-   "intensity": 16.535,
-   "range": 11.62
+   "intensity": 102.503,
+   "range": 5.25
   },
   {
    "name": "HouseLamp_6_0",
    "pos": [
-    -1.56478,
-    1.15,
-    59.06771
+    -7.31077,
+    2.35,
+    62.57774
    ],
    "color": [
     1.0,
@@ -12324,17 +15136,15 @@
    "skip": [],
    "kind": "point",
    "shadows": false,
-   "power": 1500.0,
-   "open": 0.0,
-   "intensity": 16.535,
-   "range": 11.62
+   "intensity": 88.952,
+   "range": 5.25
   },
   {
    "name": "HouseLamp_6_1",
    "pos": [
-    1.57143,
-    1.15,
-    58.43196
+    -5.9077,
+    2.35,
+    61.61784
    ],
    "color": [
     1.0,
@@ -12345,304 +15155,8 @@
    "skip": [],
    "kind": "point",
    "shadows": false,
-   "power": 1500.0,
-   "open": 0.0,
-   "intensity": 16.535,
-   "range": 11.62
-  },
-  {
-   "name": "HouseLight_0_0",
-   "pos": [
-    25.2253,
-    2.65,
-    32.08607
-   ],
-   "color": [
-    1.0,
-    0.36000001430511475,
-    0.05999999865889549
-   ],
-   "only": [],
-   "skip": [],
-   "kind": "point",
-   "shadows": false,
-   "power": 110.0,
-   "open": 0.352,
-   "intensity": 5.05,
-   "range": 4.0
-  },
-  {
-   "name": "HouseLight_0_1",
-   "pos": [
-    28.13576,
-    2.65,
-    33.64145
-   ],
-   "color": [
-    1.0,
-    0.36000001430511475,
-    0.05999999865889549
-   ],
-   "only": [],
-   "skip": [],
-   "kind": "point",
-   "shadows": false,
-   "power": 110.0,
-   "open": 0.147,
-   "intensity": 5.05,
-   "range": 4.0
-  },
-  {
-   "name": "HouseLight_0_2",
-   "pos": [
-    20.09988,
-    4.83,
-    34.33589
-   ],
-   "color": [
-    1.0,
-    0.36000001430511475,
-    0.05999999865889549
-   ],
-   "only": [],
-   "skip": [],
-   "kind": "point",
-   "shadows": false,
-   "power": 110.0,
-   "open": 0.42,
-   "intensity": 5.05,
-   "range": 4.0
-  },
-  {
-   "name": "HouseLight_0_3",
-   "pos": [
-    20.39682,
-    4.83,
-    33.78025
-   ],
-   "color": [
-    1.0,
-    0.36000001430511475,
-    0.05999999865889549
-   ],
-   "only": [],
-   "skip": [],
-   "kind": "point",
-   "shadows": false,
-   "power": 110.0,
-   "open": 0.42,
-   "intensity": 5.05,
-   "range": 4.0
-  },
-  {
-   "name": "HouseLight_1_0",
-   "pos": [
-    29.70059,
-    3.95,
-    34.07711
-   ],
-   "color": [
-    1.0,
-    0.36000001430511475,
-    0.05999999865889549
-   ],
-   "only": [],
-   "skip": [],
-   "kind": "point",
-   "shadows": false,
-   "power": 110.0,
-   "open": 0.072,
-   "intensity": 5.05,
-   "range": 4.0
-  },
-  {
-   "name": "HouseLight_2_0",
-   "pos": [
-    36.28558,
-    2.55,
-    31.53681
-   ],
-   "color": [
-    1.0,
-    0.36000001430511475,
-    0.05999999865889549
-   ],
-   "only": [],
-   "skip": [],
-   "kind": "point",
-   "shadows": false,
-   "power": 110.0,
-   "open": 0.345,
-   "intensity": 5.05,
-   "range": 4.0
-  },
-  {
-   "name": "HouseLight_2_1",
-   "pos": [
-    30.23534,
-    2.6,
-    30.24512
-   ],
-   "color": [
-    1.0,
-    0.36000001430511475,
-    0.05999999865889549
-   ],
-   "only": [],
-   "skip": [],
-   "kind": "point",
-   "shadows": false,
-   "power": 110.0,
-   "open": 0.393,
-   "intensity": 5.05,
-   "range": 4.0
-  },
-  {
-   "name": "HouseLight_3_0",
-   "pos": [
-    16.17356,
-    3.6,
-    43.50561
-   ],
-   "color": [
-    1.0,
-    0.36000001430511475,
-    0.05999999865889549
-   ],
-   "only": [],
-   "skip": [],
-   "kind": "point",
-   "shadows": false,
-   "power": 110.0,
-   "open": 0.388,
-   "intensity": 5.05,
-   "range": 4.0
-  },
-  {
-   "name": "HouseLight_3_1",
-   "pos": [
-    10.89932,
-    2.0,
-    51.30748
-   ],
-   "color": [
-    1.0,
-    0.36000001430511475,
-    0.05999999865889549
-   ],
-   "only": [],
-   "skip": [],
-   "kind": "point",
-   "shadows": false,
-   "power": 110.0,
-   "open": 0.268,
-   "intensity": 5.05,
-   "range": 4.0
-  },
-  {
-   "name": "HouseLight_4_0",
-   "pos": [
-    18.83743,
-    2.3,
-    45.67775
-   ],
-   "color": [
-    1.0,
-    0.36000001430511475,
-    0.05999999865889549
-   ],
-   "only": [],
-   "skip": [],
-   "kind": "point",
-   "shadows": false,
-   "power": 110.0,
-   "open": 0.212,
-   "intensity": 5.05,
-   "range": 4.0
-  },
-  {
-   "name": "HouseLight_4_1",
-   "pos": [
-    20.55704,
-    2.3,
-    45.14581
-   ],
-   "color": [
-    1.0,
-    0.36000001430511475,
-    0.05999999865889549
-   ],
-   "only": [],
-   "skip": [],
-   "kind": "point",
-   "shadows": false,
-   "power": 110.0,
-   "open": 0.255,
-   "intensity": 5.05,
-   "range": 4.0
-  },
-  {
-   "name": "HouseLight_5_0",
-   "pos": [
-    9.92276,
-    2.95,
-    51.58451
-   ],
-   "color": [
-    1.0,
-    0.36000001430511475,
-    0.05999999865889549
-   ],
-   "only": [],
-   "skip": [],
-   "kind": "point",
-   "shadows": false,
-   "power": 110.0,
-   "open": 0.292,
-   "intensity": 5.05,
-   "range": 4.0
-  },
-  {
-   "name": "HouseLight_5_1",
-   "pos": [
-    5.52772,
-    1.7,
-    54.31461
-   ],
-   "color": [
-    1.0,
-    0.36000001430511475,
-    0.05999999865889549
-   ],
-   "only": [],
-   "skip": [],
-   "kind": "point",
-   "shadows": false,
-   "power": 110.0,
-   "open": 0.41,
-   "intensity": 5.05,
-   "range": 4.0
-  },
-  {
-   "name": "HouseLight_6_0",
-   "pos": [
-    -0.11124,
-    1.65,
-    57.6813
-   ],
-   "color": [
-    1.0,
-    0.36000001430511475,
-    0.05999999865889549
-   ],
-   "only": [],
-   "skip": [],
-   "kind": "point",
-   "shadows": false,
-   "power": 110.0,
-   "open": 0.362,
-   "intensity": 5.05,
-   "range": 4.0
+   "intensity": 90.246,
+   "range": 5.25
   },
   {
    "name": "LanternLight",
@@ -12653,18 +15167,17 @@
    ],
    "color": [
     1.0,
-    0.27000001072883606,
-    0.014999999664723873
+    0.33000001311302185,
+    0.05000000074505806
    ],
    "only": [],
    "skip": [
-    "Lantern",
-    "Wanderer"
+    "Lantern"
    ],
    "kind": "point",
    "shadows": true,
-   "intensity": 293.366,
-   "range": 1.35
+   "intensity": 36.798,
+   "range": 7.5
   },
   {
    "name": "Moonlight",
@@ -12684,9 +15197,9 @@
   {
    "name": "PillarLamp",
    "pos": [
-    20.53004,
-    2.14826,
-    20.2117
+    21.49278,
+    2.61259,
+    22.25208
    ],
    "color": [
     1.0,
@@ -12696,16 +15209,130 @@
    "only": [],
    "skip": [],
    "kind": "point",
+   "shadows": true,
+   "intensity": 41.882,
+   "range": 5.25
+  },
+  {
+   "name": "PostLamp_Backyard",
+   "pos": [
+    22.14,
+    3.1964,
+    47.04
+   ],
+   "color": [
+    1.0,
+    0.33000001311302185,
+    0.07000000029802322
+   ],
+   "only": [],
+   "skip": [],
+   "kind": "point",
+   "shadows": true,
+   "intensity": 27.16,
+   "range": 5.62
+  },
+  {
+   "name": "PostLamp_Bank",
+   "pos": [
+    11.26981,
+    3.10823,
+    25.8655
+   ],
+   "color": [
+    1.0,
+    0.33000001311302185,
+    0.07000000029802322
+   ],
+   "only": [],
+   "skip": [],
+   "kind": "point",
+   "shadows": true,
+   "intensity": 27.711,
+   "range": 6.38
+  },
+  {
+   "name": "PostLamp_Green",
+   "pos": [
+    21.47,
+    2.83626,
+    13.68
+   ],
+   "color": [
+    1.0,
+    0.33000001311302185,
+    0.07000000029802322
+   ],
+   "only": [],
+   "skip": [],
+   "kind": "point",
+   "shadows": true,
+   "intensity": 24.72,
+   "range": 6.0
+  },
+  {
+   "name": "PostLamp_Landing",
+   "pos": [
+    17.36,
+    2.83687,
+    18.85
+   ],
+   "color": [
+    1.0,
+    0.33000001311302185,
+    0.07000000029802322
+   ],
+   "only": [],
+   "skip": [],
+   "kind": "point",
+   "shadows": true,
+   "intensity": 26.043,
+   "range": 6.0
+  },
+  {
+   "name": "PostLamp_Lanes",
+   "pos": [
+    14.63241,
+    3.34569,
+    38.71669
+   ],
+   "color": [
+    1.0,
+    0.33000001311302185,
+    0.07000000029802322
+   ],
+   "only": [],
+   "skip": [],
+   "kind": "point",
+   "shadows": true,
+   "intensity": 25.315,
+   "range": 6.0
+  },
+  {
+   "name": "StallLamp",
+   "pos": [
+    33.47272,
+    2.77647,
+    20.62419
+   ],
+   "color": [
+    1.0,
+    0.2199999988079071,
+    0.014999999664723873
+   ],
+   "only": [],
+   "skip": [],
+   "kind": "point",
    "shadows": false,
-   "intensity": 104.19,
-   "range": 2.55
+   "intensity": 42.918,
+   "range": 3.75
   },
   {
    "name": "StepLamp",
    "pos": [
-    14.79477,
-    2.21663,
-    24.68025
+    15.69313,
+    2.92254,
+    28.38755
    ],
    "color": [
     1.0,
@@ -12715,227 +15342,453 @@
    "only": [],
    "skip": [],
    "kind": "point",
-   "shadows": false,
-   "intensity": 24.541,
-   "range": 2.7
-  },
-  {
-   "name": "LanternPool",
-   "pos": [
-    -1.78068,
-    1.93344,
-    3.79947
-   ],
-   "color": [
-    1.0,
-    0.27000001072883606,
-    0.014999999664723873
-   ],
-   "only": [],
-   "skip": [
-    "Lantern",
-    "Wanderer"
-   ],
-   "with": "LanternLight",
-   "kind": "spot",
-   "dir": [
-    0.30409,
-    -0.63818,
-    -0.70728
-   ],
-   "angle": 63.03,
-   "cookie": "cookie_LanternPool.png",
    "shadows": true,
-   "intensity": 106.24,
-   "range": 4.25
+   "intensity": 33.392,
+   "range": 4.88
   },
   {
-   "name": "LanternReach",
+   "name": "TowerLamp",
    "pos": [
-    -1.78068,
-    1.93344,
-    3.79947
+    19.0,
+    7.30539,
+    12.6
    ],
    "color": [
     1.0,
-    0.3100000023841858,
-    0.27000001072883606
-   ],
-   "only": [],
-   "skip": [
-    "Lantern"
-   ],
-   "with": "LanternLight",
-   "kind": "spot",
-   "dir": [
-    0.48118,
-    -0.6657,
-    -0.57035
-   ],
-   "angle": 57.3,
-   "cookie": "cookie_LanternReach.png",
-   "shadows": true,
-   "intensity": 23.021,
-   "range": 7.75
-  },
-  {
-   "name": "LanternSpill",
-   "pos": [
-    -1.78068,
-    1.93344,
-    3.79947
-   ],
-   "color": [
-    1.0,
-    0.30000001192092896,
-    0.019999999552965164
-   ],
-   "only": [],
-   "skip": [
-    "Lantern",
-    "Wanderer"
-   ],
-   "with": "LanternLight",
-   "kind": "spot",
-   "dir": [
-    0.85572,
-    -0.36971,
-    -0.36202
-   ],
-   "angle": 80.21,
-   "cookie": "cookie_LanternSpill.png",
-   "shadows": true,
-   "intensity": 2.87,
-   "range": 11.25
-  },
-  {
-   "name": "StoneGlow",
-   "pos": [
-    -0.78019,
-    1.33995,
-    4.24711
-   ],
-   "color": [
-    1.0,
-    0.3199999928474426,
+    0.33000001311302185,
     0.07000000029802322
    ],
-   "only": [
-    "RuneStone"
-   ],
+   "only": [],
    "skip": [],
-   "with": "LanternLight",
-   "kind": "spot",
-   "dir": [
-    -0.96889,
-    -0.03302,
-    -0.24529
-   ],
-   "angle": 74.48,
-   "cookie": "cookie_StoneGlow.png",
-   "shadows": true,
-   "intensity": 150.341,
-   "range": 4.72
+   "kind": "point",
+   "shadows": false,
+   "intensity": 55.914,
+   "range": 3.38
   },
   {
-   "name": "WandererRim",
+   "name": "CroftLight_0",
    "pos": [
-    -1.93478,
-    2.04248,
-    0.23319
+    -8.5,
+    1.43419,
+    -1.25
    ],
    "color": [
     1.0,
-    0.5600000023841858,
-    0.3199999928474426
+    0.36000001430511475,
+    0.05999999865889549
    ],
-   "only": [
-    "Wanderer"
-   ],
+   "only": [],
    "skip": [],
-   "with": "LanternLight",
    "kind": "spot",
    "dir": [
-    0.9819,
-    -0.07331,
-    0.17465
+    0.0,
+    0.0,
+    1.0
    ],
-   "angle": 24.06,
-   "cookie": "cookie_WandererRim.png",
-   "shadows": true,
-   "intensity": 63.362,
-   "range": 5.24
+   "angle": 150.0,
+   "cookie": "cookie_CroftLight_0.png",
+   "shadows": false,
+   "power": 400.0,
+   "open": 0.053,
+   "intensity": 4.68,
+   "range": 10.0
   },
   {
-   "name": "WoodGlow.Fence_1",
+   "name": "HouseLight_0_0",
    "pos": [
-    -1.78068,
-    1.93344,
-    3.79947
+    23.60407,
+    2.65,
+    32.14941
    ],
    "color": [
     1.0,
-    0.4000000059604645,
-    0.30000001192092896
+    0.36000001430511475,
+    0.05999999865889549
    ],
-   "only": [
-    "Fence_1"
-   ],
+   "only": [],
    "skip": [],
-   "with": "LanternLight",
    "kind": "spot",
    "dir": [
-    -0.78365,
-    -0.48641,
-    -0.3864
+    0.47133,
+    0.0,
+    -0.88196
    ],
-   "angle": 131.78,
-   "cookie": "cookie_WoodGlow.Fence_1.png",
-   "shadows": true,
-   "intensity": 7.977,
-   "range": 9.18
+   "angle": 150.0,
+   "cookie": "cookie_HouseLight_0_0.png",
+   "shadows": false,
+   "power": 400.0,
+   "open": 0.1,
+   "intensity": 7.101,
+   "range": 10.0
   },
   {
-   "name": "WoodGlow.Woodpile",
+   "name": "HouseLight_0_1",
    "pos": [
-    -1.78068,
-    1.93344,
-    3.79947
+    19.88058,
+    2.65,
+    39.11688
    ],
    "color": [
     1.0,
-    0.4000000059604645,
-    0.30000001192092896
+    0.36000001430511475,
+    0.05999999865889549
    ],
-   "only": [
-    "Woodpile"
-   ],
+   "only": [],
    "skip": [],
-   "with": "LanternLight",
    "kind": "spot",
    "dir": [
-    -0.78365,
-    -0.48641,
-    -0.3864
+    -0.47133,
+    0.0,
+    0.88196
    ],
-   "angle": 131.78,
-   "cookie": "cookie_WoodGlow.Woodpile.png",
-   "shadows": true,
-   "intensity": 11.102,
-   "range": 7.78
+   "angle": 150.0,
+   "cookie": "cookie_HouseLight_0_1.png",
+   "shadows": false,
+   "power": 400.0,
+   "open": 0.117,
+   "intensity": 5.782,
+   "range": 10.0
+  },
+  {
+   "name": "HouseLight_0_2",
+   "pos": [
+    20.75253,
+    4.83,
+    34.68467
+   ],
+   "color": [
+    1.0,
+    0.36000001430511475,
+    0.05999999865889549
+   ],
+   "only": [],
+   "skip": [],
+   "kind": "spot",
+   "dir": [
+    -0.88196,
+    0.0,
+    -0.47133
+   ],
+   "angle": 150.0,
+   "cookie": "cookie_HouseLight_0_2.png",
+   "shadows": false,
+   "power": 400.0,
+   "open": 0.143,
+   "intensity": 10.103,
+   "range": 10.0
+  },
+  {
+   "name": "HouseLight_0_3",
+   "pos": [
+    21.04947,
+    4.83,
+    34.12904
+   ],
+   "color": [
+    1.0,
+    0.36000001430511475,
+    0.05999999865889549
+   ],
+   "only": [],
+   "skip": [],
+   "kind": "spot",
+   "dir": [
+    -0.88196,
+    0.0,
+    -0.47133
+   ],
+   "angle": 150.0,
+   "cookie": "cookie_HouseLight_0_3.png",
+   "shadows": false,
+   "power": 400.0,
+   "open": 0.142,
+   "intensity": 10.101,
+   "range": 10.0
+  },
+  {
+   "name": "HouseLight_1_0",
+   "pos": [
+    27.28226,
+    3.95,
+    33.11654
+   ],
+   "color": [
+    1.0,
+    0.36000001430511475,
+    0.05999999865889549
+   ],
+   "only": [],
+   "skip": [],
+   "kind": "spot",
+   "dir": [
+    0.47133,
+    -0.0,
+    -0.88196
+   ],
+   "angle": 150.0,
+   "cookie": "cookie_HouseLight_1_0.png",
+   "shadows": false,
+   "power": 400.0,
+   "open": 0.134,
+   "intensity": 2.575,
+   "range": 10.0
+  },
+  {
+   "name": "HouseLight_2_0",
+   "pos": [
+    33.0742,
+    2.6,
+    29.42951
+   ],
+   "color": [
+    1.0,
+    0.36000001430511475,
+    0.05999999865889549
+   ],
+   "only": [],
+   "skip": [],
+   "kind": "spot",
+   "dir": [
+    -0.49757,
+    -0.0,
+    -0.86742
+   ],
+   "angle": 150.0,
+   "cookie": "cookie_HouseLight_2_0.png",
+   "shadows": false,
+   "power": 400.0,
+   "open": 0.117,
+   "intensity": 3.887,
+   "range": 10.0
+  },
+  {
+   "name": "HouseLight_2_1",
+   "pos": [
+    38.18298,
+    2.55,
+    30.79909
+   ],
+   "color": [
+    1.0,
+    0.36000001430511475,
+    0.05999999865889549
+   ],
+   "only": [],
+   "skip": [],
+   "kind": "spot",
+   "dir": [
+    0.86742,
+    -0.0,
+    -0.49757
+   ],
+   "angle": 150.0,
+   "cookie": "cookie_HouseLight_2_1.png",
+   "shadows": false,
+   "power": 400.0,
+   "open": 0.099,
+   "intensity": 4.049,
+   "range": 10.0
+  },
+  {
+   "name": "HouseLight_3_0",
+   "pos": [
+    15.95112,
+    3.6,
+    44.31562
+   ],
+   "color": [
+    1.0,
+    0.36000001430511475,
+    0.05999999865889549
+   ],
+   "only": [],
+   "skip": [],
+   "kind": "spot",
+   "dir": [
+    0.2648,
+    -0.0,
+    -0.9643
+   ],
+   "angle": 150.0,
+   "cookie": "cookie_HouseLight_3_0.png",
+   "shadows": false,
+   "power": 400.0,
+   "open": 0.143,
+   "intensity": 6.288,
+   "range": 10.0
+  },
+  {
+   "name": "HouseLight_3_1",
+   "pos": [
+    11.69005,
+    2.0,
+    51.52462
+   ],
+   "color": [
+    1.0,
+    0.36000001430511475,
+    0.05999999865889549
+   ],
+   "only": [],
+   "skip": [],
+   "kind": "spot",
+   "dir": [
+    -0.9643,
+    0.0,
+    -0.2648
+   ],
+   "angle": 150.0,
+   "cookie": "cookie_HouseLight_3_1.png",
+   "shadows": false,
+   "power": 400.0,
+   "open": 0.091,
+   "intensity": 3.721,
+   "range": 10.0
+  },
+  {
+   "name": "HouseLight_4_0",
+   "pos": [
+    22.13331,
+    2.3,
+    47.89827
+   ],
+   "color": [
+    1.0,
+    0.36000001430511475,
+    0.05999999865889549
+   ],
+   "only": [],
+   "skip": [],
+   "kind": "spot",
+   "dir": [
+    0.2474,
+    -0.0,
+    -0.96891
+   ],
+   "angle": 150.0,
+   "cookie": "cookie_HouseLight_4_0.png",
+   "shadows": false,
+   "power": 400.0,
+   "open": 0.092,
+   "intensity": 7.218,
+   "range": 10.0
+  },
+  {
+   "name": "HouseLight_4_1",
+   "pos": [
+    24.26492,
+    2.3,
+    48.44256
+   ],
+   "color": [
+    1.0,
+    0.36000001430511475,
+    0.05999999865889549
+   ],
+   "only": [],
+   "skip": [],
+   "kind": "spot",
+   "dir": [
+    0.2474,
+    -0.0,
+    -0.96891
+   ],
+   "angle": 150.0,
+   "cookie": "cookie_HouseLight_4_1.png",
+   "shadows": false,
+   "power": 400.0,
+   "open": 0.112,
+   "intensity": 3.832,
+   "range": 10.0
+  },
+  {
+   "name": "HouseLight_5_0",
+   "pos": [
+    7.52628,
+    2.9,
+    56.19912
+   ],
+   "color": [
+    1.0,
+    0.36000001430511475,
+    0.05999999865889549
+   ],
+   "only": [],
+   "skip": [],
+   "kind": "spot",
+   "dir": [
+    0.71736,
+    0.0,
+    -0.69671
+   ],
+   "angle": 150.0,
+   "cookie": "cookie_HouseLight_5_0.png",
+   "shadows": false,
+   "power": 400.0,
+   "open": 0.107,
+   "intensity": 3.135,
+   "range": 10.0
+  },
+  {
+   "name": "HouseLight_5_1",
+   "pos": [
+    3.25225,
+    1.65,
+    56.8651
+   ],
+   "color": [
+    1.0,
+    0.36000001430511475,
+    0.05999999865889549
+   ],
+   "only": [],
+   "skip": [],
+   "kind": "spot",
+   "dir": [
+    -0.69671,
+    0.0,
+    -0.71736
+   ],
+   "angle": 150.0,
+   "cookie": "cookie_HouseLight_5_1.png",
+   "shadows": false,
+   "power": 400.0,
+   "open": 0.061,
+   "intensity": 4.068,
+   "range": 10.0
+  },
+  {
+   "name": "HouseLight_6_0",
+   "pos": [
+    -3.26902,
+    1.9,
+    64.23507
+   ],
+   "color": [
+    1.0,
+    0.36000001430511475,
+    0.05999999865889549
+   ],
+   "only": [],
+   "skip": [],
+   "kind": "spot",
+   "dir": [
+    0.82534,
+    0.0,
+    -0.56464
+   ],
+   "angle": 150.0,
+   "cookie": "cookie_HouseLight_6_0.png",
+   "shadows": false,
+   "power": 400.0,
+   "open": 0.037,
+   "intensity": 4.441,
+   "range": 10.0
   }
  ],
  "link_groups": [
   [
    "Lantern"
-  ],
-  [
-   "Wanderer",
-   "Fence_1"
-  ],
-  [
-   "RuneStone",
-   "Woodpile"
   ]
  ],
  "camera": {
@@ -12981,10 +15834,122 @@
   },
   {
    "p": [
-    7.28252,
-    5.8159,
-    57.05022
+    3.39132,
+    5.7659,
+    59.44835
    ]
+  },
+  {
+   "p": [
+    39.19,
+    6.79857,
+    11.25
+   ]
+  },
+  {
+   "p": [
+    -9.0,
+    5.19011,
+    -3.0
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "name": "Door_BackHouse",
+   "pos": [
+    23.18427,
+    1.0,
+    48.22855
+   ],
+   "heading": 165.68,
+   "width": 1.0,
+   "clear": 1.98,
+   "sill": 0.14
+  },
+  {
+   "name": "Door_Croft",
+   "pos": [
+    -5.83,
+    0.38419,
+    -3.0
+   ],
+   "heading": 90.0,
+   "width": 1.0,
+   "clear": 1.98,
+   "sill": 0.14
+  },
+  {
+   "name": "Door_Hall",
+   "pos": [
+    20.83433,
+    1.35,
+    34.63768
+   ],
+   "heading": 241.88,
+   "width": 1.94,
+   "clear": 1.98,
+   "sill": 0.14
+  },
+  {
+   "name": "Door_HallWing",
+   "pos": [
+    26.23974,
+    1.35,
+    32.62743
+   ],
+   "heading": 151.88,
+   "width": 1.0,
+   "clear": 1.98,
+   "sill": 0.14
+  },
+  {
+   "name": "Door_LongHouse",
+   "pos": [
+    14.99504,
+    0.7,
+    44.1153
+   ],
+   "heading": 164.64,
+   "width": 1.0,
+   "clear": 1.98,
+   "sill": 0.14
+  },
+  {
+   "name": "Door_PoolHouse",
+   "pos": [
+    6.57752,
+    0.45,
+    55.30836
+   ],
+   "heading": 134.16,
+   "width": 1.0,
+   "clear": 1.98,
+   "sill": 0.14
+  },
+  {
+   "name": "Door_PoolHut",
+   "pos": [
+    -6.5076,
+    0.8,
+    62.24635
+   ],
+   "heading": 214.38,
+   "width": 1.0,
+   "clear": 1.98,
+   "sill": 0.14
+  },
+  {
+   "name": "Door_StoreHouse",
+   "pos": [
+    34.75216,
+    1.35,
+    28.53617
+   ],
+   "heading": 209.84,
+   "width": 1.0,
+   "clear": 1.98,
+   "sill": 0.14
   }
  ],
  "mist": {
@@ -13144,23 +16109,24 @@
  "meshes": [
   {
    "name": "BackHouse",
-   "verts": 4503,
-   "tris": 4644,
+   "verts": 6232,
+   "tris": 6572,
    "materials": [
     "TarredLog",
     "LogEnd",
     "RoofThatchBare",
-    "RoofThatchOld",
     "RoofSnow",
     "DarkWood",
     "WindowGlow",
     "SnowCap",
-    "Stone"
+    "Stone",
+    "Planks",
+    "Iron"
    ]
   },
   {
    "name": "BankRocks",
-   "verts": 6089,
+   "verts": 6380,
    "tris": 7360,
    "materials": [
     "Boulder",
@@ -13179,9 +16145,60 @@
    ]
   },
   {
+   "name": "BarracksYard",
+   "verts": 7374,
+   "tris": 6700,
+   "materials": [
+    "Bark",
+    "WeatheredLog",
+    "LogEnd",
+    "SnowCap",
+    "Planks",
+    "DarkWood",
+    "Sackcloth",
+    "Rope",
+    "FirewoodEnd",
+    "ForgedIron",
+    "ShieldPaint",
+    "RoofSnow"
+   ]
+  },
+  {
+   "name": "Brazier_Landing",
+   "verts": 1387,
+   "tris": 1230,
+   "materials": [
+    "FrozenEarth",
+    "ForgedIron",
+    "Charcoal",
+    "Firewood",
+    "FirewoodEnd"
+   ]
+  },
+  {
+   "name": "ColliderBox",
+   "verts": 24,
+   "tris": 12,
+   "materials": [
+    "Default"
+   ]
+  },
+  {
+   "name": "Brazier_Outer",
+   "verts": 1387,
+   "tris": 1230,
+   "materials": [
+    "FrozenEarth",
+    "ForgedIron",
+    "Charcoal",
+    "Firewood",
+    "FirewoodEnd"
+   ]
+  },
+  {
    "name": "BrokenBridge",
-   "verts": 9490,
-   "tris": 9856,
+   "verts": 9438,
+   "tris": 9760,
    "materials": [
     "BridgeLog",
     "BridgeLogEnd",
@@ -13189,15 +16206,530 @@
     "WeatheredLog",
     "LogEnd",
     "WetStone",
-    "IceShelf",
-    "IceFrost",
-    "Ice"
+    "IceShelf"
+   ]
+  },
+  {
+   "name": "Crags_4_2",
+   "verts": 100,
+   "tris": 54,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_4_3",
+   "verts": 430,
+   "tris": 232,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_5_1",
+   "verts": 22,
+   "tris": 12,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_5_2",
+   "verts": 240,
+   "tris": 130,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_5_3",
+   "verts": 316,
+   "tris": 172,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_5_5",
+   "verts": 250,
+   "tris": 136,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_5_6",
+   "verts": 66,
+   "tris": 36,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_6_1",
+   "verts": 26,
+   "tris": 14,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_6_2",
+   "verts": 166,
+   "tris": 90,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_6_3",
+   "verts": 474,
+   "tris": 258,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_6_4",
+   "verts": 228,
+   "tris": 124,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_6_5",
+   "verts": 364,
+   "tris": 198,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_6_6",
+   "verts": 22,
+   "tris": 12,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_6_7",
+   "verts": 228,
+   "tris": 124,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_7_0",
+   "verts": 44,
+   "tris": 24,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_7_1",
+   "verts": 96,
+   "tris": 52,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_7_2",
+   "verts": 118,
+   "tris": 64,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_7_3",
+   "verts": 166,
+   "tris": 90,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_8_0",
+   "verts": 92,
+   "tris": 50,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_8_1",
+   "verts": 250,
+   "tris": 136,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_8_2",
+   "verts": 96,
+   "tris": 52,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Crags_8_7",
+   "verts": 22,
+   "tris": 12,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_0_0",
+   "verts": 1084,
+   "tris": 590,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_0_1",
+   "verts": 342,
+   "tris": 186,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_0_2",
+   "verts": 224,
+   "tris": 122,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_0_3",
+   "verts": 136,
+   "tris": 74,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_0_4",
+   "verts": 786,
+   "tris": 428,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_0_5",
+   "verts": 1242,
+   "tris": 676,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_0_6",
+   "verts": 412,
+   "tris": 224,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_1_0",
+   "verts": 264,
+   "tris": 144,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_1_1",
+   "verts": 110,
+   "tris": 60,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_1_3",
+   "verts": 342,
+   "tris": 186,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_1_4",
+   "verts": 1632,
+   "tris": 888,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_1_5",
+   "verts": 386,
+   "tris": 210,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_2_0",
+   "verts": 3016,
+   "tris": 1644,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_2_1",
+   "verts": 1666,
+   "tris": 906,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_4_0",
+   "verts": 3422,
+   "tris": 1862,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_4_1",
+   "verts": 2466,
+   "tris": 1344,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_4_5",
+   "verts": 338,
+   "tris": 184,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_4_6",
+   "verts": 2226,
+   "tris": 1210,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_5_0",
+   "verts": 830,
+   "tris": 452,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_5_1",
+   "verts": 92,
+   "tris": 50,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_5_2",
+   "verts": 1662,
+   "tris": 902,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_5_3",
+   "verts": 96,
+   "tris": 52,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_5_4",
+   "verts": 420,
+   "tris": 228,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_5_5",
+   "verts": 48,
+   "tris": 26,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_5_6",
+   "verts": 2056,
+   "tris": 1118,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_6_0",
+   "verts": 1140,
+   "tris": 620,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_6_1",
+   "verts": 1094,
+   "tris": 594,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_6_2",
+   "verts": 1474,
+   "tris": 800,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_6_3",
+   "verts": 114,
+   "tris": 62,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_6_4",
+   "verts": 882,
+   "tris": 480,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_6_5",
+   "verts": 144,
+   "tris": 78,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "CragsSkirt_6_6",
+   "verts": 1064,
+   "tris": 578,
+   "materials": [
+    "CragRock",
+    "Snow"
+   ]
+  },
+  {
+   "name": "Croft",
+   "verts": 5833,
+   "tris": 6036,
+   "materials": [
+    "TarredLog",
+    "LogEnd",
+    "RoofThatchBare",
+    "RoofSnow",
+    "DarkWood",
+    "WindowGlow",
+    "SnowCap",
+    "Stone",
+    "Planks",
+    "Iron"
+   ]
+  },
+  {
+   "name": "CroftYard",
+   "verts": 411,
+   "tris": 472,
+   "materials": [
+    "Stone",
+    "Bark",
+    "LogEnd",
+    "WeatheredLog",
+    "ForgedIron",
+    "FirewoodEnd",
+    "SnowCap"
    ]
   },
   {
    "name": "DeepWater",
-   "verts": 5880,
-   "tris": 2940,
+   "verts": 5864,
+   "tris": 2932,
    "materials": [
     "Default"
    ]
@@ -13208,6 +16740,16 @@
    "tris": 720,
    "materials": [
     "FarHills"
+   ]
+  },
+  {
+   "name": "FeatureFire",
+   "verts": 1509,
+   "tris": 1680,
+   "materials": [
+    "Embers",
+    "FireFlame",
+    "FireCore"
    ]
   },
   {
@@ -13222,57 +16764,40 @@
    ]
   },
   {
-   "name": "ForestShade",
-   "verts": 28,
-   "tris": 14,
-   "materials": [
-    "ForestShade"
-   ]
-  },
-  {
    "name": "Hall",
-   "verts": 8341,
-   "tris": 8300,
+   "verts": 10481,
+   "tris": 10484,
    "materials": [
     "TarredLog",
     "LogEnd",
     "RoofThatchBare",
-    "RoofThatch",
     "RoofSnow",
     "Planks",
     "CarvedWood",
     "SnowCap",
     "DarkWood",
     "WindowGlow",
-    "HouseLampGlass",
+    "Stone",
     "Iron",
-    "WeatheredLog",
-    "Stone"
+    "WeatheredLog"
    ]
   },
   {
    "name": "HallWing",
-   "verts": 6457,
-   "tris": 6440,
+   "verts": 7609,
+   "tris": 7728,
    "materials": [
     "TarredLog",
     "LogEnd",
     "RoofThatchBare",
-    "RoofThatch",
     "RoofSnow",
     "DarkWood",
     "CarvedWood",
     "SnowCap",
     "WindowGlow",
-    "Stone"
-   ]
-  },
-  {
-   "name": "ColliderBox",
-   "verts": 24,
-   "tris": 12,
-   "materials": [
-    "Default"
+    "Stone",
+    "Planks",
+    "Iron"
    ]
   },
   {
@@ -13283,6 +16808,16 @@
     "Ice",
     "IceFrost",
     "IceShelf"
+   ]
+  },
+  {
+   "name": "LampPosts",
+   "verts": 3724,
+   "tris": 3604,
+   "materials": [
+    "DarkWood",
+    "SnowCap",
+    "Iron"
    ]
   },
   {
@@ -13297,20 +16832,19 @@
   },
   {
    "name": "LongHouse",
-   "verts": 5436,
-   "tris": 5648,
+   "verts": 7990,
+   "tris": 8410,
    "materials": [
     "TarredLog",
     "LogEnd",
     "RoofThatchBare",
-    "RoofThatchOld",
     "RoofSnow",
     "DarkWood",
     "WindowGlow",
     "SnowCap",
-    "HouseLampGlass",
-    "Iron",
-    "Stone"
+    "Stone",
+    "Planks",
+    "Iron"
    ]
   },
   {
@@ -13556,39 +17090,62 @@
    ]
   },
   {
+   "name": "OuterShelter",
+   "verts": 2328,
+   "tris": 2036,
+   "materials": [
+    "Bark",
+    "LogEnd",
+    "WeatheredLog",
+    "TarredLog",
+    "Planks",
+    "RoofSnow",
+    "ForgedIron",
+    "SnowCap"
+   ]
+  },
+  {
+   "name": "Paths",
+   "verts": 9453,
+   "tris": 15728,
+   "materials": [
+    "TrodSnow",
+    "TrodSnowPatch",
+    "FrozenEarth"
+   ]
+  },
+  {
    "name": "PoolHouse",
-   "verts": 4610,
-   "tris": 4764,
+   "verts": 7106,
+   "tris": 7500,
    "materials": [
     "TarredLog",
     "LogEnd",
     "RoofThatchBare",
-    "RoofThatchOld",
     "RoofSnow",
     "DarkWood",
     "WindowGlow",
     "SnowCap",
-    "HouseLampGlass",
-    "Iron",
-    "Stone"
+    "Stone",
+    "Planks",
+    "Iron"
    ]
   },
   {
    "name": "PoolHut",
-   "verts": 3571,
-   "tris": 3932,
+   "verts": 6296,
+   "tris": 6508,
    "materials": [
     "TarredLog",
     "LogEnd",
     "RoofThatchBare",
-    "RoofThatchOld",
     "RoofSnow",
     "DarkWood",
     "WindowGlow",
     "SnowCap",
-    "HouseLampGlass",
-    "Iron",
-    "Stone"
+    "Stone",
+    "Planks",
+    "Iron"
    ]
   },
   {
@@ -13597,6 +17154,16 @@
    "tris": 208,
    "materials": [
     "RiverWater"
+   ]
+  },
+  {
+   "name": "Road",
+   "verts": 2751,
+   "tris": 4743,
+   "materials": [
+    "TrodSnow",
+    "TrodSnowPatch",
+    "FrozenEarth"
    ]
   },
   {
@@ -13617,6 +17184,41 @@
     "SnowCap",
     "DarkWood",
     "DryGrass"
+   ]
+  },
+  {
+   "name": "Smithy",
+   "verts": 11833,
+   "tris": 11060,
+   "materials": [
+    "WallStone",
+    "TarredLog",
+    "LogEnd",
+    "DarkWood",
+    "Planks",
+    "RoofSnow",
+    "SootStone",
+    "Charcoal",
+    "Stone",
+    "SnowCap",
+    "ForgedIron",
+    "Leather",
+    "WeatheredLog",
+    "Rope",
+    "QuenchWater",
+    "SmithyFloor"
+   ]
+  },
+  {
+   "name": "SmithyGear",
+   "verts": 1139,
+   "tris": 1140,
+   "materials": [
+    "Bark",
+    "FirewoodEnd",
+    "ForgedIron",
+    "WeatheredLog",
+    "Planks"
    ]
   },
   {
@@ -13745,8 +17347,8 @@
   },
   {
    "name": "Spruce_Tall",
-   "verts": 17980,
-   "tris": 9020,
+   "verts": 14284,
+   "tris": 7172,
    "materials": [
     "Bark",
     "SpruceNeedles",
@@ -13764,6 +17366,61 @@
    ]
   },
   {
+   "name": "Stall_1",
+   "verts": 3885,
+   "tris": 4584,
+   "materials": [
+    "DarkWood",
+    "Planks",
+    "RoofSnow",
+    "WeatheredLog",
+    "LogEnd",
+    "SnowCap",
+    "PeltFox",
+    "FurTrim",
+    "PeltBear"
+   ]
+  },
+  {
+   "name": "Stall_2",
+   "verts": 3981,
+   "tris": 4078,
+   "materials": [
+    "DarkWood",
+    "StallHide",
+    "RoofSnow",
+    "Rope",
+    "Planks",
+    "WeatheredLog",
+    "LogEnd",
+    "SnowCap",
+    "DriedFish",
+    "Wicker",
+    "ForgedIron",
+    "Iron"
+   ]
+  },
+  {
+   "name": "Stall_3",
+   "verts": 5363,
+   "tris": 5222,
+   "materials": [
+    "DarkWood",
+    "Planks",
+    "RoofSnow",
+    "WeatheredLog",
+    "LogEnd",
+    "SnowCap",
+    "Rope",
+    "ForgedIron",
+    "Wicker",
+    "CloakWool",
+    "DriedFish",
+    "Bark",
+    "Sackcloth"
+   ]
+  },
+  {
    "name": "SteppingStones",
    "verts": 6159,
    "tris": 9616,
@@ -13774,18 +17431,19 @@
   },
   {
    "name": "StoreHouse",
-   "verts": 4219,
-   "tris": 4408,
+   "verts": 5944,
+   "tris": 6336,
    "materials": [
     "TarredLog",
     "LogEnd",
     "RoofThatchBare",
-    "RoofThatchOld",
     "RoofSnow",
     "DarkWood",
     "WindowGlow",
     "SnowCap",
-    "Stone"
+    "Stone",
+    "Planks",
+    "Iron"
    ]
   },
   {
@@ -13830,20 +17488,18 @@
   },
   {
    "name": "Terrain_0_5",
-   "verts": 688,
+   "verts": 602,
    "tris": 1075,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
    "name": "Terrain_0_6",
-   "verts": 527,
+   "verts": 524,
    "tris": 922,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
@@ -14096,20 +17752,20 @@
   },
   {
    "name": "Terrain_4_2",
-   "verts": 825,
-   "tris": 1038,
+   "verts": 1027,
+   "tris": 1390,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "Terrain_4_3",
-   "verts": 1935,
-   "tris": 3354,
+   "verts": 2239,
+   "tris": 3788,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
@@ -14162,65 +17818,61 @@
   },
   {
    "name": "Terrain_5_1",
-   "verts": 473,
-   "tris": 792,
+   "verts": 516,
+   "tris": 870,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "Terrain_5_2",
-   "verts": 800,
-   "tris": 1082,
+   "verts": 1052,
+   "tris": 1494,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "Terrain_5_3",
-   "verts": 1341,
-   "tris": 2228,
+   "verts": 1225,
+   "tris": 2234,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "Terrain_5_4",
-   "verts": 1319,
+   "verts": 1285,
    "tris": 2369,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
    "name": "Terrain_5_5",
-   "verts": 1501,
+   "verts": 1319,
    "tris": 2452,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
    "name": "Terrain_5_6",
-   "verts": 1561,
+   "verts": 1341,
    "tris": 2514,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
    "name": "Terrain_5_7",
-   "verts": 609,
+   "verts": 560,
    "tris": 1006,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
@@ -14241,110 +17893,104 @@
   },
   {
    "name": "Terrain_6_1",
-   "verts": 509,
-   "tris": 826,
+   "verts": 590,
+   "tris": 958,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "Terrain_6_2",
-   "verts": 721,
-   "tris": 1032,
+   "verts": 899,
+   "tris": 1360,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "Terrain_6_3",
-   "verts": 654,
-   "tris": 989,
+   "verts": 594,
+   "tris": 1031,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "Terrain_6_4",
-   "verts": 709,
+   "verts": 613,
    "tris": 1104,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
    "name": "Terrain_6_5",
-   "verts": 745,
+   "verts": 607,
    "tris": 1098,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
    "name": "Terrain_6_6",
-   "verts": 509,
+   "verts": 489,
    "tris": 862,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
    "name": "Terrain_6_7",
-   "verts": 903,
+   "verts": 693,
    "tris": 1290,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
    "name": "Terrain_6_8",
-   "verts": 688,
+   "verts": 591,
    "tris": 1079,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
    "name": "Terrain_7_0",
-   "verts": 449,
+   "verts": 400,
    "tris": 715,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
    "name": "Terrain_7_1",
-   "verts": 568,
-   "tris": 828,
+   "verts": 660,
+   "tris": 1024,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "Terrain_7_2",
-   "verts": 591,
-   "tris": 840,
+   "verts": 758,
+   "tris": 1128,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "Terrain_7_3",
-   "verts": 618,
-   "tris": 886,
+   "verts": 570,
+   "tris": 968,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
@@ -14389,38 +18035,37 @@
   },
   {
    "name": "Terrain_8_0",
-   "verts": 591,
-   "tris": 855,
+   "verts": 492,
+   "tris": 871,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "Terrain_8_1",
-   "verts": 740,
-   "tris": 974,
+   "verts": 935,
+   "tris": 1364,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "Terrain_8_2",
-   "verts": 642,
-   "tris": 899,
+   "verts": 741,
+   "tris": 1139,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "Terrain_8_3",
-   "verts": 671,
+   "verts": 516,
    "tris": 940,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
@@ -14441,146 +18086,138 @@
   },
   {
    "name": "Terrain_8_6",
-   "verts": 554,
+   "verts": 467,
    "tris": 842,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
    "name": "Terrain_8_7",
-   "verts": 677,
+   "verts": 546,
    "tris": 994,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
    "name": "Terrain_8_8",
-   "verts": 441,
+   "verts": 437,
    "tris": 773,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
    "name": "TerrainSkirt_0_0",
-   "verts": 522,
-   "tris": 720,
+   "verts": 551,
+   "tris": 870,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_0_1",
-   "verts": 560,
-   "tris": 756,
+   "verts": 459,
+   "tris": 788,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_0_2",
-   "verts": 457,
-   "tris": 674,
+   "verts": 424,
+   "tris": 708,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_0_3",
-   "verts": 433,
+   "verts": 369,
    "tris": 654,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
    "name": "TerrainSkirt_0_4",
-   "verts": 521,
+   "verts": 420,
    "tris": 738,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
    "name": "TerrainSkirt_0_5",
-   "verts": 665,
-   "tris": 846,
+   "verts": 641,
+   "tris": 1006,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_0_6",
-   "verts": 644,
-   "tris": 802,
+   "verts": 472,
+   "tris": 832,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_1_0",
-   "verts": 379,
-   "tris": 590,
+   "verts": 386,
+   "tris": 634,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_1_1",
-   "verts": 1446,
+   "verts": 1266,
    "tris": 2394,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
    "name": "TerrainSkirt_1_2",
-   "verts": 1178,
+   "verts": 1153,
    "tris": 2104,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
    "name": "TerrainSkirt_1_3",
-   "verts": 1378,
-   "tris": 2328,
+   "verts": 1346,
+   "tris": 2406,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_1_4",
-   "verts": 1729,
-   "tris": 2648,
+   "verts": 1563,
+   "tris": 2778,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_1_5",
-   "verts": 1467,
+   "verts": 1278,
    "tris": 2424,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
@@ -14593,20 +18230,20 @@
   },
   {
    "name": "TerrainSkirt_2_0",
-   "verts": 489,
-   "tris": 694,
+   "verts": 567,
+   "tris": 862,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_2_1",
-   "verts": 1355,
-   "tris": 2270,
+   "verts": 1306,
+   "tris": 2336,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
@@ -14659,170 +18296,175 @@
   },
   {
    "name": "TerrainSkirt_4_0",
-   "verts": 459,
-   "tris": 658,
+   "verts": 556,
+   "tris": 828,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_4_1",
-   "verts": 1457,
-   "tris": 2404,
+   "verts": 1602,
+   "tris": 2702,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_4_5",
-   "verts": 1439,
-   "tris": 2378,
+   "verts": 1335,
+   "tris": 2420,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_4_6",
-   "verts": 477,
-   "tris": 668,
+   "verts": 609,
+   "tris": 876,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_5_0",
-   "verts": 526,
-   "tris": 724,
+   "verts": 499,
+   "tris": 810,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_5_1",
-   "verts": 1608,
+   "verts": 1339,
    "tris": 2536,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
    "name": "TerrainSkirt_5_2",
-   "verts": 2381,
-   "tris": 3226,
+   "verts": 2646,
+   "tris": 4110,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_5_3",
-   "verts": 1452,
+   "verts": 1296,
    "tris": 2390,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
    "name": "TerrainSkirt_5_4",
-   "verts": 1518,
-   "tris": 2414,
+   "verts": 1341,
+   "tris": 2442,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_5_5",
-   "verts": 1467,
+   "verts": 1270,
    "tris": 2396,
    "materials": [
-    "Snow",
-    "CliffRock"
+    "Snow"
    ]
   },
   {
    "name": "TerrainSkirt_5_6",
-   "verts": 655,
-   "tris": 846,
+   "verts": 611,
+   "tris": 980,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_6_0",
-   "verts": 540,
-   "tris": 700,
+   "verts": 502,
+   "tris": 804,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_6_1",
-   "verts": 711,
-   "tris": 872,
+   "verts": 526,
+   "tris": 910,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_6_2",
-   "verts": 852,
-   "tris": 996,
+   "verts": 991,
+   "tris": 1378,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_6_3",
-   "verts": 522,
-   "tris": 720,
+   "verts": 448,
+   "tris": 756,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_6_4",
-   "verts": 593,
-   "tris": 776,
+   "verts": 557,
+   "tris": 884,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_6_5",
-   "verts": 537,
-   "tris": 714,
+   "verts": 430,
+   "tris": 736,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
    ]
   },
   {
    "name": "TerrainSkirt_6_6",
-   "verts": 660,
-   "tris": 820,
+   "verts": 588,
+   "tris": 944,
    "materials": [
     "Snow",
-    "CliffRock"
+    "CragRock"
+   ]
+  },
+  {
+   "name": "VillageLampGlass",
+   "verts": 424,
+   "tris": 216,
+   "materials": [
+    "HouseLampGlass"
    ]
   },
   {
    "name": "VillageShore",
-   "verts": 45617,
-   "tris": 51264,
+   "verts": 29832,
+   "tris": 32176,
    "materials": [
     "WallStone",
     "Firewood",
@@ -14831,30 +18473,61 @@
     "StepWood",
     "DarkWood",
     "LogEnd",
-    "HouseLampGlass",
     "Iron",
     "Planks",
     "BankRock",
     "Stone",
     "SnowVillage",
     "FrozenEarth",
-    "IceShelf",
-    "LanternPillar",
-    "LanternPillarDim"
+    "IceShelf"
    ]
   },
   {
    "name": "Wanderer",
-   "verts": 29568,
-   "tris": 50856,
+   "verts": 38550,
+   "tris": 66840,
    "materials": [
     "CloakWool",
+    "LegWraps",
     "Leather",
     "FurTrim",
     "Skin",
     "Hair",
     "Iron",
     "Steel"
+   ]
+  },
+  {
+   "name": "WatchTower",
+   "verts": 6224,
+   "tris": 5438,
+   "materials": [
+    "Bark",
+    "LogEnd",
+    "SnowCap",
+    "WeatheredLog",
+    "DarkWood",
+    "Planks",
+    "RoofSnow",
+    "Iron"
+   ]
+  },
+  {
+   "name": "Well",
+   "verts": 4254,
+   "tris": 4078,
+   "materials": [
+    "WallStone",
+    "Stone",
+    "QuenchWater",
+    "SnowCap",
+    "DarkWood",
+    "Bark",
+    "LogEnd",
+    "Rope",
+    "ForgedIron",
+    "Planks",
+    "RoofSnow"
    ]
   },
   {
@@ -14865,6 +18538,14 @@
     "FirewoodEnd",
     "Firewood",
     "SnowCap"
+   ]
+  },
+  {
+   "name": "Terrain_3_4_Far",
+   "verts": 12840,
+   "tris": 23862,
+   "materials": [
+    "Snow"
    ]
   },
   {
@@ -15078,8 +18759,8 @@
   },
   {
    "name": "Spruce_Tall_LOD1",
-   "verts": 960,
-   "tris": 480,
+   "verts": 1112,
+   "tris": 556,
    "materials": [
     "Bark",
     "SpruceCore",
@@ -15138,7 +18819,7 @@
     "cells": 2,
     "seed": 3
    },
-   "ambient_share": 0.512
+   "ambient_share": 0.532
   },
   {
    "name": "Bark",
@@ -15162,7 +18843,7 @@
     "cells": 2,
     "seed": 0
    },
-   "ambient_share": 0.246
+   "ambient_share": 0.231
   },
   {
    "name": "Boulder",
@@ -15186,7 +18867,7 @@
     "cells": 2,
     "seed": 0
    },
-   "ambient_share": 0.529
+   "ambient_share": 0.52
   },
   {
    "name": "BridgeLog",
@@ -15205,7 +18886,7 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.426
+   "ambient_share": 0.427
   },
   {
    "name": "BridgeLogEnd",
@@ -15229,7 +18910,7 @@
     "cells": 1,
     "seed": 2
    },
-   "ambient_share": 0.348
+   "ambient_share": 0.321
   },
   {
    "name": "CarvedWood",
@@ -15253,7 +18934,26 @@
     "cells": 1,
     "seed": 0
    },
-   "ambient_share": 0.394
+   "ambient_share": 0.454
+  },
+  {
+   "name": "Charcoal",
+   "albedo": "charcoal_albedo.png",
+   "normal": "charcoal_normal.png",
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 0.85,
+   "metal": 0.0,
+   "normal_strength": 1.5,
+   "emission": [],
+   "emission_strength": 0.0,
+   "alpha": false,
+   "transmission": 0.0,
+   "tiles": "",
+   "ambient_share": 0.109
   },
   {
    "name": "CliffRock",
@@ -15277,7 +18977,7 @@
     "cells": 2,
     "seed": 0
    },
-   "ambient_share": 0.705
+   "ambient_share": 0.514
   },
   {
    "name": "CloakWool",
@@ -15296,7 +18996,31 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.413
+   "ambient_share": 0.376
+  },
+  {
+   "name": "CragRock",
+   "albedo": "tiles_granite_albedo.png",
+   "normal": "tiles_granite_normal.png",
+   "tint": [
+    1.0,
+    0.96,
+    0.98
+   ],
+   "rough": 0.9,
+   "metal": 0.0,
+   "normal_strength": 1.7,
+   "emission": [],
+   "emission_strength": 0.0,
+   "alpha": false,
+   "transmission": 0.0,
+   "tiles": {
+    "cols": 4,
+    "rows": 2,
+    "cells": 2,
+    "seed": 5
+   },
+   "ambient_share": 0.477
   },
   {
    "name": "DarkWood",
@@ -15315,7 +19039,26 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.39
+   "ambient_share": 0.302
+  },
+  {
+   "name": "DriedFish",
+   "albedo": "hide_albedo.png",
+   "normal": "hide_normal.png",
+   "tint": [
+    0.8,
+    0.78,
+    0.72
+   ],
+   "rough": 0.5,
+   "metal": 0.0,
+   "normal_strength": 1.0,
+   "emission": [],
+   "emission_strength": 0.0,
+   "alpha": false,
+   "transmission": 0.0,
+   "tiles": "",
+   "ambient_share": 0.514
   },
   {
    "name": "DryGrass",
@@ -15334,7 +19077,30 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.566
+   "ambient_share": 0.514
+  },
+  {
+   "name": "Embers",
+   "albedo": "embers_albedo.png",
+   "normal": "charcoal_normal.png",
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 0.9,
+   "metal": 0.0,
+   "normal_strength": 1.0,
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emission_strength": 7.0,
+   "alpha": false,
+   "transmission": 0.0,
+   "tiles": "",
+   "ambient_share": 0.514
   },
   {
    "name": "FarHills",
@@ -15357,7 +19123,53 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.393
+   "ambient_share": 0.389
+  },
+  {
+   "name": "FireCore",
+   "albedo": "",
+   "normal": "",
+   "tint": [
+    1.0,
+    0.7454042095403874,
+    0.35153259950043936
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "normal_strength": 1.0,
+   "emission": [
+    1.0,
+    0.7,
+    0.34
+   ],
+   "emission_strength": 10.0,
+   "alpha": false,
+   "transmission": 0.0,
+   "tiles": "",
+   "ambient_share": 0.514
+  },
+  {
+   "name": "FireFlame",
+   "albedo": "",
+   "normal": "",
+   "tint": [
+    1.0,
+    0.4793201831008268,
+    0.11697066775851084
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "normal_strength": 1.0,
+   "emission": [
+    1.0,
+    0.44,
+    0.11
+   ],
+   "emission_strength": 7.0,
+   "alpha": false,
+   "transmission": 0.0,
+   "tiles": "",
+   "ambient_share": 0.514
   },
   {
    "name": "Firewood",
@@ -15381,7 +19193,7 @@
     "cells": 2,
     "seed": 0
    },
-   "ambient_share": 0.262
+   "ambient_share": 0.321
   },
   {
    "name": "FirewoodEnd",
@@ -15405,7 +19217,7 @@
     "cells": 1,
     "seed": 0
    },
-   "ambient_share": 0.39
+   "ambient_share": 0.383
   },
   {
    "name": "FordGranite",
@@ -15424,26 +19236,26 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.566
+   "ambient_share": 0.531
   },
   {
-   "name": "ForestShade",
-   "albedo": "",
-   "normal": "",
+   "name": "ForgedIron",
+   "albedo": "iron_albedo.png",
+   "normal": "iron_normal.png",
    "tint": [
-    0.004,
-    0.006,
-    0.009
+    1.4,
+    1.4,
+    1.4
    ],
-   "rough": 1.0,
-   "metal": 0.0,
-   "normal_strength": 1.0,
+   "rough": 0.6,
+   "metal": 0.6,
+   "normal_strength": 1.2,
    "emission": [],
    "emission_strength": 0.0,
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.566
+   "ambient_share": 0.252
   },
   {
    "name": "FrozenEarth",
@@ -15462,7 +19274,7 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.489
+   "ambient_share": 0.591
   },
   {
    "name": "FurTrim",
@@ -15481,7 +19293,7 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.284
+   "ambient_share": 0.266
   },
   {
    "name": "Hair",
@@ -15500,7 +19312,7 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.475
+   "ambient_share": 0.444
   },
   {
    "name": "HouseLampGlass",
@@ -15523,7 +19335,7 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.566
+   "ambient_share": 0.06
   },
   {
    "name": "Ice",
@@ -15546,7 +19358,7 @@
    "alpha": false,
    "transmission": 0.9,
    "tiles": "",
-   "ambient_share": 0.558
+   "ambient_share": 0.563
   },
   {
    "name": "IceFrost",
@@ -15569,7 +19381,7 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.585
+   "ambient_share": 0.589
   },
   {
    "name": "IceShelf",
@@ -15592,7 +19404,7 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.457
+   "ambient_share": 0.446
   },
   {
    "name": "Iron",
@@ -15611,7 +19423,7 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.483
+   "ambient_share": 0.303
   },
   {
    "name": "LanternFlame",
@@ -15634,7 +19446,7 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.566
+   "ambient_share": 0.514
   },
   {
    "name": "LanternGlass",
@@ -15657,63 +19469,7 @@
    "alpha": false,
    "transmission": 0.9,
    "tiles": "",
-   "ambient_share": 0.506
-  },
-  {
-   "name": "LanternPillar",
-   "albedo": "tiles_granite_albedo.png",
-   "normal": "tiles_granite_normal.png",
-   "tint": [
-    1.0,
-    0.28,
-    0.06
-   ],
-   "rough": 0.8,
-   "metal": 0.0,
-   "normal_strength": 1.0,
-   "emission": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "emission_strength": 10.5,
-   "alpha": false,
-   "transmission": 0.0,
-   "tiles": {
-    "cols": 4,
-    "rows": 2,
-    "cells": 2,
-    "seed": 0
-   },
-   "ambient_share": 0.615
-  },
-  {
-   "name": "LanternPillarDim",
-   "albedo": "tiles_granite_albedo.png",
-   "normal": "tiles_granite_normal.png",
-   "tint": [
-    1.0,
-    0.28,
-    0.06
-   ],
-   "rough": 0.8,
-   "metal": 0.0,
-   "normal_strength": 1.0,
-   "emission": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "emission_strength": 3.0,
-   "alpha": false,
-   "transmission": 0.0,
-   "tiles": {
-    "cols": 4,
-    "rows": 2,
-    "cells": 2,
-    "seed": 0
-   },
-   "ambient_share": 0.566
+   "ambient_share": 0.487
   },
   {
    "name": "Leather",
@@ -15732,7 +19488,26 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.317
+   "ambient_share": 0.289
+  },
+  {
+   "name": "LegWraps",
+   "albedo": "wool_albedo.png",
+   "normal": "wool_normal.png",
+   "tint": [
+    2.4,
+    2.55,
+    2.7
+   ],
+   "rough": 0.95,
+   "metal": 0.0,
+   "normal_strength": 1.3,
+   "emission": [],
+   "emission_strength": 0.0,
+   "alpha": false,
+   "transmission": 0.0,
+   "tiles": "",
+   "ambient_share": 0.174
   },
   {
    "name": "LogEnd",
@@ -15756,7 +19531,7 @@
     "cells": 1,
     "seed": 0
    },
-   "ambient_share": 0.373
+   "ambient_share": 0.356
   },
   {
    "name": "Moon",
@@ -15779,7 +19554,7 @@
    "alpha": true,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.566
+   "ambient_share": 0.514
   },
   {
    "name": "MountainSnow",
@@ -15798,7 +19573,45 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.758
+   "ambient_share": 0.83
+  },
+  {
+   "name": "PeltBear",
+   "albedo": "fur_albedo.png",
+   "normal": "fur_normal.png",
+   "tint": [
+    0.34,
+    0.25,
+    0.18
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "normal_strength": 2.0,
+   "emission": [],
+   "emission_strength": 0.0,
+   "alpha": false,
+   "transmission": 0.0,
+   "tiles": "",
+   "ambient_share": 0.514
+  },
+  {
+   "name": "PeltFox",
+   "albedo": "fur_albedo.png",
+   "normal": "fur_normal.png",
+   "tint": [
+    1.05,
+    0.5,
+    0.24
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "normal_strength": 2.0,
+   "emission": [],
+   "emission_strength": 0.0,
+   "alpha": false,
+   "transmission": 0.0,
+   "tiles": "",
+   "ambient_share": 0.514
   },
   {
    "name": "Planks",
@@ -15817,7 +19630,26 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.42
+   "ambient_share": 0.289
+  },
+  {
+   "name": "QuenchWater",
+   "albedo": "",
+   "normal": "",
+   "tint": [
+    0.004,
+    0.005,
+    0.005
+   ],
+   "rough": 0.08,
+   "metal": 0.0,
+   "normal_strength": 1.0,
+   "emission": [],
+   "emission_strength": 0.0,
+   "alpha": false,
+   "transmission": 0.0,
+   "tiles": "",
+   "ambient_share": 0.514
   },
   {
    "name": "RiverWater",
@@ -15836,7 +19668,7 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.809
+   "ambient_share": 0.816
   },
   {
    "name": "RoofSnow",
@@ -15860,26 +19692,7 @@
     "cells": 2,
     "seed": 0
    },
-   "ambient_share": 0.638
-  },
-  {
-   "name": "RoofThatch",
-   "albedo": "roofslope_albedo.png",
-   "normal": "roofslope_normal.png",
-   "tint": [
-    0.94,
-    0.97,
-    1.0
-   ],
-   "rough": 0.75,
-   "metal": 0.0,
-   "normal_strength": 1.4,
-   "emission": [],
-   "emission_strength": 0.0,
-   "alpha": false,
-   "transmission": 0.0,
-   "tiles": "",
-   "ambient_share": 0.571
+   "ambient_share": 0.687
   },
   {
    "name": "RoofThatchBare",
@@ -15898,26 +19711,26 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.358
+   "ambient_share": 0.308
   },
   {
-   "name": "RoofThatchOld",
-   "albedo": "roofslope_albedo.png",
-   "normal": "roofslope_normal.png",
+   "name": "Rope",
+   "albedo": "rope_albedo.png",
+   "normal": "rope_normal.png",
    "tint": [
-    1.0,
-    0.95,
-    0.82
+    0.66,
+    0.62,
+    0.56
    ],
-   "rough": 0.75,
+   "rough": 0.9,
    "metal": 0.0,
-   "normal_strength": 1.4,
+   "normal_strength": 1.0,
    "emission": [],
    "emission_strength": 0.0,
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.601
+   "ambient_share": 0.296
   },
   {
    "name": "RuneStone",
@@ -15938,7 +19751,7 @@
    "tiles": "",
    "detail_albedo": "runes_detail_albedo.png",
    "detail_normal": "runes_detail_normal.png",
-   "ambient_share": 0.364
+   "ambient_share": 0.352
   },
   {
    "name": "RuneStoneMoss",
@@ -15957,7 +19770,45 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.441
+   "ambient_share": 0.422
+  },
+  {
+   "name": "Sackcloth",
+   "albedo": "rope_albedo.png",
+   "normal": "wool_normal.png",
+   "tint": [
+    0.62,
+    0.58,
+    0.52
+   ],
+   "rough": 0.95,
+   "metal": 0.0,
+   "normal_strength": 1.0,
+   "emission": [],
+   "emission_strength": 0.0,
+   "alpha": false,
+   "transmission": 0.0,
+   "tiles": "",
+   "ambient_share": 0.369
+  },
+  {
+   "name": "ShieldPaint",
+   "albedo": "planks_albedo.png",
+   "normal": "planks_normal.png",
+   "tint": [
+    0.5,
+    0.08,
+    0.045
+   ],
+   "rough": 0.7,
+   "metal": 0.0,
+   "normal_strength": 1.0,
+   "emission": [],
+   "emission_strength": 0.0,
+   "alpha": false,
+   "transmission": 0.0,
+   "tiles": "",
+   "ambient_share": 0.514
   },
   {
    "name": "Skin",
@@ -15976,7 +19827,26 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.566
+   "ambient_share": 0.357
+  },
+  {
+   "name": "SmithyFloor",
+   "albedo": "smithyfloor_albedo.png",
+   "normal": "smithyfloor_normal.png",
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 0.95,
+   "metal": 0.0,
+   "normal_strength": 1.2,
+   "emission": [],
+   "emission_strength": 0.0,
+   "alpha": false,
+   "transmission": 0.0,
+   "tiles": "",
+   "ambient_share": 0.128
   },
   {
    "name": "Snow",
@@ -16000,7 +19870,7 @@
     "cells": 2,
     "seed": 0
    },
-   "ambient_share": 0.662
+   "ambient_share": 0.64
   },
   {
    "name": "SnowCap",
@@ -16024,7 +19894,7 @@
     "cells": 2,
     "seed": 0
    },
-   "ambient_share": 0.605
+   "ambient_share": 0.585
   },
   {
    "name": "SnowVillage",
@@ -16048,7 +19918,31 @@
     "cells": 2,
     "seed": 0
    },
-   "ambient_share": 0.726
+   "ambient_share": 0.706
+  },
+  {
+   "name": "SootStone",
+   "albedo": "tiles_granite_albedo.png",
+   "normal": "tiles_granite_normal.png",
+   "tint": [
+    0.17,
+    0.16,
+    0.155
+   ],
+   "rough": 0.9,
+   "metal": 0.0,
+   "normal_strength": 1.4,
+   "emission": [],
+   "emission_strength": 0.0,
+   "alpha": false,
+   "transmission": 0.0,
+   "tiles": {
+    "cols": 4,
+    "rows": 2,
+    "cells": 2,
+    "seed": 0
+   },
+   "ambient_share": 0.04
   },
   {
    "name": "SpruceCards",
@@ -16067,7 +19961,7 @@
    "alpha": true,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.218
+   "ambient_share": 0.298
   },
   {
    "name": "SpruceCore",
@@ -16086,7 +19980,7 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.276
+   "ambient_share": 0.267
   },
   {
    "name": "SpruceNeedles",
@@ -16105,7 +19999,7 @@
    "alpha": true,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.206
+   "ambient_share": 0.256
   },
   {
    "name": "SpruceNeedlesFrost",
@@ -16124,7 +20018,7 @@
    "alpha": true,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.204
+   "ambient_share": 0.224
   },
   {
    "name": "SpruceNeedlesNear",
@@ -16143,7 +20037,7 @@
    "alpha": true,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.217
+   "ambient_share": 0.25
   },
   {
    "name": "SpruceSnow",
@@ -16162,7 +20056,26 @@
    "alpha": true,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.218
+   "ambient_share": 0.298
+  },
+  {
+   "name": "StallHide",
+   "albedo": "hide_albedo.png",
+   "normal": "hide_normal.png",
+   "tint": [
+    0.6,
+    0.54,
+    0.48
+   ],
+   "rough": 0.75,
+   "metal": 0.0,
+   "normal_strength": 1.0,
+   "emission": [],
+   "emission_strength": 0.0,
+   "alpha": false,
+   "transmission": 0.0,
+   "tiles": "",
+   "ambient_share": 0.514
   },
   {
    "name": "Steel",
@@ -16181,7 +20094,7 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.27
+   "ambient_share": 0.217
   },
   {
    "name": "StepWood",
@@ -16200,7 +20113,7 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.566
+   "ambient_share": 0.473
   },
   {
    "name": "Stone",
@@ -16224,7 +20137,7 @@
     "cells": 2,
     "seed": 0
    },
-   "ambient_share": 0.493
+   "ambient_share": 0.433
   },
   {
    "name": "StoneFrost",
@@ -16247,7 +20160,7 @@
    "alpha": true,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.67
+   "ambient_share": 0.621
   },
   {
    "name": "TarredLog",
@@ -16271,7 +20184,45 @@
     "cells": 1,
     "seed": 0
    },
-   "ambient_share": 0.276
+   "ambient_share": 0.239
+  },
+  {
+   "name": "TrodSnow",
+   "albedo": "trodsnow_albedo.png",
+   "normal": "trodsnow_normal.png",
+   "tint": [
+    0.8,
+    0.82,
+    0.86
+   ],
+   "rough": 0.55,
+   "metal": 0.0,
+   "normal_strength": 1.0,
+   "emission": [],
+   "emission_strength": 0.0,
+   "alpha": false,
+   "transmission": 0.0,
+   "tiles": "",
+   "ambient_share": 0.692
+  },
+  {
+   "name": "TrodSnowPatch",
+   "albedo": "trodpatch_albedo.png",
+   "normal": "trodpatch_normal.png",
+   "tint": [
+    0.8,
+    0.82,
+    0.86
+   ],
+   "rough": 0.55,
+   "metal": 0.0,
+   "normal_strength": 1.0,
+   "emission": [],
+   "emission_strength": 0.0,
+   "alpha": false,
+   "transmission": 0.0,
+   "tiles": "",
+   "ambient_share": 0.713
   },
   {
    "name": "WallStone",
@@ -16295,7 +20246,7 @@
     "cells": 2,
     "seed": 0
    },
-   "ambient_share": 0.566
+   "ambient_share": 0.291
   },
   {
    "name": "WeatheredLog",
@@ -16319,7 +20270,7 @@
     "cells": 2,
     "seed": 0
    },
-   "ambient_share": 0.387
+   "ambient_share": 0.407
   },
   {
    "name": "WetStone",
@@ -16343,7 +20294,26 @@
     "cells": 2,
     "seed": 0
    },
-   "ambient_share": 0.451
+   "ambient_share": 0.525
+  },
+  {
+   "name": "Wicker",
+   "albedo": "wicker_albedo.png",
+   "normal": "wicker_normal.png",
+   "tint": [
+    0.85,
+    0.8,
+    0.75
+   ],
+   "rough": 0.85,
+   "metal": 0.0,
+   "normal_strength": 1.2,
+   "emission": [],
+   "emission_strength": 0.0,
+   "alpha": false,
+   "transmission": 0.0,
+   "tiles": "",
+   "ambient_share": 0.363
   },
   {
    "name": "WindowGlow",
@@ -16366,7 +20336,7 @@
    "alpha": false,
    "transmission": 0.0,
    "tiles": "",
-   "ambient_share": 0.363
+   "ambient_share": 0.373
   }
  ],
  "exposure": -1.75,
@@ -16384,57 +20354,43 @@
    0.4032
   ],
   "scatter": [
-   0.0024,
-   0.0033,
-   0.0041
+   0.00168,
+   0.00231,
+   0.00287
   ],
   "density": [
-   0.0012,
-   0.00165,
-   0.00205
+   0.0008371,
+   0.0011511,
+   0.0014301
   ],
-  "foot": -5.0,
-  "top": 31.0,
+  "height": 36.0,
   "box_min": [
-   -200.0,
-   -5.0,
-   10.0
+   -306.0,
+   -1.05,
+   -314.0
   ],
   "box_max": [
-   200.0,
-   55.0,
-   230.0
+   358.0,
+   142.36768,
+   350.0
   ],
   "anisotropy": 0.3,
   "noise": {
    "file": "haze_noise.bytes",
    "size": [
-    64,
+    67,
     48,
-    64
+    67
    ]
   },
-  "lamp_glow": 2.0,
-  "thin": {
-   "eye": [
-    0.7,
-    2.76566,
-    -4.3
-   ],
-   "right": [
-    0.99452,
-    0.0,
-    -0.10453
-   ],
-   "forward": [
-    0.10306,
-    -0.16677,
-    0.98059
-   ],
-   "start": -0.15,
-   "end": 0.045,
-   "rest": 0.27
-  }
+  "map": {
+   "file": "haze_map.bytes",
+   "size": [
+    166,
+    166
+   ]
+  },
+  "lamp_glow": 2.0
  },
  "ambient": {
   "sky": [
@@ -16457,5 +20413,5 @@
   "threshold": 3.5,
   "strength": 0.28
  },
- "stamp": "c5f69670b523"
+ "stamp": "c06f21595a7d"
 }

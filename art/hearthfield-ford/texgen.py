@@ -1044,10 +1044,325 @@ def frostbranch():
     Image.fromarray(out.astype(np.uint8), "RGBA").save(os.path.join(OUT, "spruce_frost.png"))
 
 
+# ---------------------------------------------------------------- trodden snow (build_scene.build_paths)
+TROD_M = S / 3.0          # pixels per metre: a tile of the trodden snow is 3 m square, as the terrain's snow tile is
+# a boot print, as build_scene draws the prints by the ford (print_shape there): half its length and half its
+# width in metres, the height of the soft rim of snow it pushes up, and how deep prints trodden into each other
+# sink at most
+TROD_PRINT = (0.16, 0.075)
+TROD_LIP = 0.012
+TROD_DEEPEST = 0.09
+TROD_TINT = (0.55, 0.64, 0.82)     # the colour packed snow multiplies the snow's own by, where it is packed hardest
+
+
+def boot_print(hgt, packed, cx, cy, turn, depth, age, size=1.0):
+    """Presses one boot print into hgt (heights in metres, summed; see trodden_in) and packed (how hard the snow
+    is packed, 0..1), centred at (cx, cy) in pixels, its toe towards the angle turn (radians, 0 = down the rows,
+    along v). As by the ford, the print is a smooth bowl, steepest halfway down its walls, inside a low soft rim
+    of the snow it pushed aside, which fades out by 1.8 times its size, and its floor is packed most in its
+    middle; a boot is a little broader at the toe than at the heel. An old print (age up to 1) is shallower and
+    wider, its rim lower and its floor half filled again with loose snow. Wraps round the edges of the tile."""
+    n = hgt.shape[0]
+    grow = size * (1.0 + 0.25 * age)
+    hl, hw = TROD_PRINT[0] * grow * TROD_M, TROD_PRINT[1] * grow * TROD_M
+    reach = int(hl * 1.9) + 2
+    yy, xx = np.mgrid[-reach:reach + 1, -reach:reach + 1].astype(float)
+    yy -= cy - math.floor(cy)
+    xx -= cx - math.floor(cx)
+    a = yy * math.cos(turn) + xx * math.sin(turn)            # along the foot, toe positive
+    b = -yy * math.sin(turn) + xx * math.cos(turn)
+    taper = 1.0 + 0.14 * np.clip(a / hl, -1.0, 1.0)
+    r = (a / hl) ** 2 + (b / (hw * taper)) ** 2
+    inside = np.minimum(r, 1.0)
+    q = np.minimum(((np.sqrt(r) - 1.2) / 0.6) ** 2, 1.0)
+    h = TROD_LIP * (1.0 - 0.5 * age) * (1.0 - q) ** 2 - depth * (1.0 - 0.4 * age) * (1.0 - inside) ** 2
+    floor = np.where(r < 1.0, (1.0 - 0.5 * age) * 0.9 * smooth(r, 1.0, 0.25), 0.0)
+    rows = (np.arange(-reach, reach + 1) + int(math.floor(cy))) % n
+    cols = (np.arange(-reach, reach + 1) + int(math.floor(cx))) % n
+    patch = np.ix_(rows, cols)
+    hgt[patch] += h
+    packed[patch] = np.maximum(packed[patch], floor)
+
+
+def trodden_in(h):
+    """Where prints are trodden into each other they sink no deeper than about TROD_DEEPEST (as by the ford)."""
+    d = np.maximum(-h, 0.0)
+    return h + d - d / (1.0 + (d / TROD_DEEPEST) ** 4) ** 0.25
+
+
+def walk(hgt, packed, rng, x, y, way, steps, age):
+    """One walker's prints: steps prints from (x, y) in pixels towards the angle way, each foot a little to its
+    side of the line, the stride and the turn of the feet a little uneven."""
+    stride = rng.uniform(0.68, 0.8) * TROD_M
+    depth = rng.uniform(0.05, 0.075)
+    for i in range(steps):
+        foot = 1 if i % 2 else -1
+        px = x + i * stride * math.sin(way) + foot * 0.1 * TROD_M * math.cos(way) + rng.normal(0, 3)
+        py = y + i * stride * math.cos(way) - foot * 0.1 * TROD_M * math.sin(way) + rng.normal(0, 3)
+        boot_print(hgt, packed, px % S, py % S, way + foot * math.radians(7) + rng.normal(0, 0.07),
+                   depth * rng.uniform(0.85, 1.1), age, rng.uniform(0.92, 1.08))
+
+
+def trod_base(seed):
+    """What the trodden textures start from: the terrain's snow picture (so that their edges meet the snow round
+    them) and its normals, and the same snow with its glints softened, as packed snow has none."""
+    snow = astra_picture("astra_snow_albedo.png")
+    nrm = astra_picture("astra_snow_normal.png") / 127.5 - 1.0
+    soft = gaussian_filter(snow, (3.0, 3.0, 0), mode="wrap")
+    return snow, nrm, soft
+
+
+def trod_finish(name, col, hgt, packed, weight, nrm, lift=1.6):
+    """Darkens and blues the snow where it is packed (packed, 0..1) and writes the pictures: the albedo, and
+    normals from hgt (metres; lift steepens them, as the dusk light is flat) blended into the snow's own normals by
+    weight (0 where the snow is fresh)."""
+    tint = (np.array(TROD_TINT) - 1.0) * np.clip(packed, 0, 1)[..., None] + 1.0
+    mine = normal_from_height(gaussian_filter(hgt, 1.0, mode="wrap"), 256.0 / S * TROD_M * lift)
+    mine = mine.astype(float) / 127.5 - 1.0
+    n = nrm * (1.0 - weight[..., None]) + mine * weight[..., None]
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    save_rgb(name + "_albedo.png", col * tint)
+    save_rgb(name + "_normal.png", (n * 0.5 + 0.5) * 255)
+
+
+def trodsnow():
+    """The trodden snow of a lane, across the tile (u) from one edge of the lane to the other and along it (v) for
+    3 m. Down its middle the snow is packed smooth, darker and bluer than fresh snow, with the boot prints of the
+    people who walk it, the two runners of a sledge and a few specks of frozen earth; along each edge it is
+    churned into soft lumps, and at the very edges it is the fresh snow of the terrain round it."""
+    rng = np.random.default_rng(171)
+    snow, nrm, soft = trod_base(172)
+    yy, xx = np.mgrid[0:S, 0:S] / S
+    # the trodden middle wanders from side to side along the lane and widens and narrows (once round the tile)
+    ph = rng.uniform(0, 2 * np.pi, 4)
+    shift = 0.012 * np.sin(2 * np.pi * yy + ph[0]) + 0.006 * np.sin(4 * np.pi * yy + ph[1])
+    swell = 0.03 * np.sin(2 * np.pi * yy + ph[2]) + 0.02 * np.sin(6 * np.pi * yy + ph[3])
+    d = np.abs(xx - 0.5 - shift) * 2 + swell
+    middle = 1.0 - smooth(d, 0.42, 0.62)
+    churn = smooth(d, 0.45, 0.62) * (1.0 - smooth(d, 0.8, 0.94))
+    fresh = smooth(d, 0.8, 0.94)
+    # soft lumps of kicked-up snow along the edges, some bigger than others, and the slight unevenness of the
+    # packed middle (all of it smooth: a mask cut from finer noise would draw a fringe of grit along its edge)
+    lumps = gaussian_filter(1.0 - smooth(cells(S, S, 220, 174), 0.0, 0.45), 6.0, mode="wrap")
+    lumps = lumps * (0.55 + 0.45 * fbm(S, S, 3.0, 175, lo=2))
+    hgt = 0.004 * fbm(S, S, 2.6, 176, lo=6) * middle + 0.03 * lumps * churn
+    packed = (0.62 + 0.16 * fbm(S, S, 2.2, 179, lo=3)) * middle + 0.15 * churn * (1.0 - lumps)
+    # the runners of sledges, a hand's breadth wide and a little over a metre apart, wandering a little
+    v = np.arange(S) / S
+    for k, side in enumerate((-1, 1)):
+        x0 = 0.5 + side * 0.18 + 0.006 * np.sin(2 * np.pi * v + k) + 0.003 * np.sin(6 * np.pi * v + 2 * k)
+        dist = np.abs(xx - x0[:, None]) * S / TROD_M          # metres from the runner's line
+        groove = np.exp(-(dist / 0.04) ** 2)
+        hgt += (-0.007 * groove + 0.0025 * np.exp(-((dist - 0.065) / 0.025) ** 2)) * middle
+        packed = np.maximum(packed, (0.7 + 0.25 * groove) * middle)
+    # the people who walk it: tracks of prints along the lane, the older ones shallower and half filled
+    prints = np.zeros((S, S))
+    floor = np.zeros((S, S))
+    for t in range(9):
+        x = rng.uniform(0.26, 0.74) * S
+        way = 0.0 if rng.random() < 0.5 else math.pi
+        steps = int(round(S / (0.74 * TROD_M)))
+        walk(prints, floor, rng, x, rng.uniform(0, S), way, steps, rng.uniform(0.0, 1.0))
+    hgt += trodden_in(prints) * (1.0 - fresh)
+    packed = np.maximum(packed, floor * (1.0 - fresh))
+    # specks of frozen earth brought up by boots, in the packed middle
+    specks = smooth(fbm(S, S, 1.2, 177, lo=60), 0.84, 0.92) * smooth(fbm(S, S, 2.0, 178, lo=6), 0.6, 0.72) * middle
+    col = lerp(snow, soft, 0.75 * middle + 0.4 * churn)
+    col = col * (1.0 + 0.04 * lumps[..., None] * churn[..., None])
+    col = lerp(col, np.array(srgb("5a4a3c")), specks * 0.6)
+    trod_finish("trodsnow", col, hgt, packed * (1.0 - fresh), 1.0 - fresh, nrm)
+
+
+def trodpatch():
+    """The trodden snow of the green, the hall's forecourt and the landing, where people walk every way: packed and
+    mottled, churned in soft lumps in places, with boot prints going every which way and frozen earth in it."""
+    rng = np.random.default_rng(181)
+    snow, nrm, soft = trod_base(182)
+    lumpy = gaussian_filter(smooth(fbm(S, S, 3.0, 183, lo=2), 0.55, 0.75), 6.0, mode="wrap")
+    lumps = gaussian_filter(1.0 - smooth(cells(S, S, 220, 184), 0.0, 0.45), 6.0, mode="wrap")
+    hgt = 0.004 * fbm(S, S, 2.6, 185, lo=6) + 0.03 * lumps * lumpy
+    packed = (0.62 + 0.16 * fbm(S, S, 2.2, 188, lo=3)) * (1.0 - 0.55 * lumpy)
+    prints = np.zeros((S, S))
+    floor = np.zeros((S, S))
+    for t in range(13):
+        x, y = rng.uniform(0, S, 2)
+        walk(prints, floor, rng, x, y, rng.uniform(0, 2 * math.pi), int(rng.integers(3, 7)), rng.uniform(0.25, 1.0))
+    hgt += trodden_in(prints)
+    packed = np.maximum(packed, floor)
+    specks = smooth(fbm(S, S, 1.2, 186, lo=60), 0.82, 0.9) * smooth(fbm(S, S, 2.0, 187, lo=6), 0.55, 0.68)
+    col = lerp(snow, soft, 0.75 - 0.35 * lumpy)
+    col = lerp(col, np.array(srgb("5a4a3c")), specks * 0.65)
+    trod_finish("trodpatch", col, hgt, packed, np.full((S, S), 0.9), nrm)
+
+
+# ---------------------------------------------------------------- the zone's features: the smithy, stalls, braziers
+def cells2(h, w, count, seed=0):
+    """Periodic Worley distances to the nearest and the second nearest of count points (F1, F2), in tile widths.
+    F2 - F1 is 0 on the line between two cells and largest in a cell's middle."""
+    rng = np.random.default_rng(seed)
+    pts = rng.uniform(0, 1, (count, 2))
+    yy, xx = np.mgrid[0:h, 0:w]
+    yy = yy / h
+    xx = xx / w
+    d1 = np.full((h, w), 9.0)
+    d2 = np.full((h, w), 9.0)
+    for py, px in pts:
+        dy = np.abs(yy - py)
+        dy = np.minimum(dy, 1 - dy)
+        dx = np.abs(xx - px)
+        dx = np.minimum(dx, 1 - dx)
+        d = np.sqrt(dx * dx + dy * dy)
+        d2 = np.minimum(d2, np.maximum(d1, d))
+        d1 = np.minimum(d1, d)
+    return d1, d2
+
+
+def iron():
+    """Forged iron: dark grey, hammered all over into shallow dishes whose rims are rubbed brighter, blue-black scale
+    from the fire in patches, pits, and rust where the wet lies: in blotches, in the hollows and in streaks running
+    down the picture (v), the way it runs down a basket's straps or a door's hinges."""
+    d1, d2 = cells2(S, S, 380, 201)
+    dish = smooth((d2 - d1) * math.sqrt(380), 0.0, 0.5)     # 0 on the ridge between two blows, 1 in a dish's middle
+    grain = fbm(S, S, 1.6, 202, lo=40)
+    broad = fbm(S, S, 2.4, 203, lo=2)
+    blotch = smooth(fbm(S, S, 2.2, 204, lo=3) * 0.7 + fbm(S, S, 1.4, 205, lo=24) * 0.3, 0.58, 0.74)
+    streak = smooth(fbm(S, S, 1.8, 206, lo=3, aniso=(0.12, 1.0)), 0.64, 0.8)
+    scale = smooth(fbm(S, S, 2.0, 207, lo=6), 0.45, 0.65)
+    pits = smooth(fbm(S, S, 0.6, 208, lo=160), 0.86, 0.93)
+    rust = np.clip(blotch + streak * 0.45 + (1.0 - dish) * blotch * 0.3, 0, 1)
+    c = lerp(srgb("242427"), srgb("4c4946"), smooth(broad * 0.6 + grain * 0.4, 0.2, 0.9))
+    c = lerp(c, srgb("1a1d26"), scale * 0.6)
+    c = c * (1.06 - 0.14 * dish[..., None])                  # the rims a little brighter than the dishes' floors
+    c = lerp(c, srgb("5a2e17"), rust * 0.75)
+    c = lerp(c, srgb("7b4421"), rust * smooth(grain, 0.5, 0.9) * 0.45)
+    c = lerp(c, srgb("101011"), pits * 0.8)
+    h = -0.3 * dish + grain * 0.12 - pits * 0.25 + rust * 0.12
+    save_rgb("iron_albedo.png", c)
+    save_rgb("iron_normal.png", normal_from_height(gaussian_filter(h, 1.5, mode="wrap"), 2.5))
+
+
+def coals():
+    """Charcoal: black lumps with dull, glassy facets and cracks (charcoal_*), and the same lumps burning in the forge
+    and the braziers (embers_albedo): the gaps between them and the cracks across them glow, yellow-white where the
+    fire is hottest and dull red where it dies down, and the lumps themselves glow a deep red in the hottest places.
+    The embers' material glows with its own picture, so whatever is not glowing in it stays black."""
+    d1, d2 = cells2(S, S, 150, 211)
+    edge = (d2 - d1) * math.sqrt(150)               # 0 between two lumps, about 0.5 in a lump's middle
+    lump = smooth(edge, 0.0, 0.32)
+    crack = smooth(fbm(S, S, 1.4, 213, lo=30), 0.8, 0.86) * smooth(edge, 0.08, 0.2)
+    facet = fbm(S, S, 1.6, 214, lo=20)
+    h = lump ** 0.7 * 0.8 + facet * 0.15 - crack * 0.25
+    shade = fbm(S, S, 2.0, 215, lo=4)
+    c = lerp(srgb("0a0a0b"), srgb("2a292b"), smooth(shade, 0.3, 0.9) * lump)
+    c = lerp(c, srgb("48484b"), smooth(fbm(S, S, 1.2, 216, lo=40), 0.8, 0.9) * lump * 0.6)   # glassy glints
+    c = lerp(c, srgb("050505"), crack * 0.8)
+    save_rgb("charcoal_albedo.png", c)
+    save_rgb("charcoal_normal.png", normal_from_height(h, 5.0))
+    heat = smooth(fbm(S, S, 2.4, 217, lo=2), 0.25, 0.85)
+    glow = np.clip((1.0 - smooth(edge, 0.0, 0.13)) * (0.35 + 0.65 * heat) + crack * (0.5 + heat), 0, 1)
+    hot = lerp(srgb("5c0e03"), srgb("ff6a12"), heat)
+    hot = lerp(hot, srgb("ffd07a"), smooth(heat, 0.7, 1.0) * smooth(glow, 0.6, 1.0))
+    e = c * 0.6 * (1.0 - glow[..., None]) + hot * glow[..., None]
+    e = lerp(e, srgb("4a0c02"), lump * smooth(heat, 0.55, 0.95) * (1.0 - glow) * 0.8)
+    save_rgb("embers_albedo.png", e)
+
+
+def hide():
+    """Hides stretched over the poles of a market stall's roof: tanned, uneven brown, darker where it is oily, with
+    wrinkles drawn out along the hide (u), a few pale scars, and across the tile (at v = 0.5) the seam where two
+    hides are sewn together with thong, the upper one lapping over the lower."""
+    yy, xx = np.mgrid[0:S, 0:S] / S
+    broad = fbm(S, S, 2.6, 221, lo=2)
+    mottle = fbm(S, S, 1.8, 222, lo=10)
+    wrinkle = fbm(S, S, 1.6, 223, lo=6, aniso=(1.0, 0.15))
+    fine = fbm(S, S, 1.0, 224, lo=80)
+    scars = smooth(fbm(S, S, 1.2, 225, lo=24, aniso=(1.0, 0.3)), 0.86, 0.9)
+    oil = smooth(fbm(S, S, 2.4, 226, lo=3), 0.55, 0.8)
+    off = yy - 0.5 - 0.012 * np.sin(xx * 2 * np.pi * 2) - 0.006 * np.sin(xx * 2 * np.pi * 5 + 1.0)
+    seam = np.abs(off)
+    stitch = (np.abs((xx * 48) % 1.0 - 0.5) < 0.16) & (seam < 0.016)
+    lap = smooth(off, 0.0, 0.004) * smooth(-off + 0.02, 0.0, 0.004)     # the upper hide's edge, a little proud
+    c = lerp(srgb("4a3424"), srgb("a3845f"), smooth(broad * 0.5 + mottle * 0.5, 0.2, 0.9))
+    c = lerp(c, srgb("2c1f15"), smooth(wrinkle, 0.58, 0.8) * 0.7)
+    c = lerp(c, srgb("bfa27c"), smooth(wrinkle, 0.0, 0.25) * 0.25)
+    c = lerp(c, srgb("2e2118"), oil * 0.45)
+    c = lerp(c, srgb("b29a7d"), scars * 0.45)
+    c = c * (0.92 + 0.12 * fine[..., None])
+    c = lerp(c, srgb("1c140d"), smooth(-seam + 0.006, 0.0, 0.006) * 0.8)
+    c = np.where(stitch[..., None], np.asarray(srgb("2a1d12"), float), c)
+    h = broad * 0.3 + wrinkle * 0.6 + fine * 0.05 + lap * 0.25 - stitch * 0.1 + scars * 0.05
+    save_rgb("hide_albedo.png", c)
+    save_rgb("hide_normal.png", normal_from_height(gaussian_filter(h, 0.8, mode="wrap"), 9.0))
+
+
+def wicker():
+    """Willow wicker: rows of round weavers along u, each passing in front of one upright stake and behind the
+    next, row by row the other way round (16 stakes and 24 rows across the tile). A weaver swells towards the eye
+    where it crosses in front of a stake and sinks into shadow where it goes behind one, where the stake shows in
+    the gap between the rows. Each row has its own shade of straw-brown, and the rods' grain runs along them."""
+    yy, xx = np.mgrid[0:S, 0:S] / S
+    rows, stakes = 24, 16
+    v = yy * rows
+    row = np.floor(v).astype(int)
+    fv = v % 1.0
+    phase = np.cos(np.pi * (xx * stakes + row % 2))         # +1 in front of a stake, -1 behind one
+    front = 0.5 + 0.5 * phase
+    width = 0.72 + 0.28 * front                              # the rod looks thicker where it comes forward
+    prof = np.sqrt(np.clip(1 - ((2 * fv - 1) / width) ** 2, 0, 1))
+    su = (xx * stakes) % 1.0                                 # a stake's middle at su = 0 and 1 (where phase is +-1)
+    stake = np.sqrt(np.clip(1 - (np.minimum(su, 1 - su) / 0.22) ** 2, 0, 1)) * (1 - smooth(prof, 0.0, 0.2))
+    grain = fbm(S, S, 1.6, 232, lo=20, aniso=(1.0, 0.08))
+    tone = np.random.default_rng(231).uniform(0.78, 1.15, rows)[row % rows]
+    c = lerp(srgb("4a3a26"), srgb("a88f63"), smooth(grain, 0.2, 0.9)) * tone[..., None]
+    c = c * (0.35 + 0.65 * (prof * (0.55 + 0.45 * front)))[..., None]
+    c = lerp(c, srgb("120d08"), (1 - smooth(prof, 0.0, 0.35)) * 0.9)
+    c = lerp(c, srgb("5e4a31"), stake * 0.8)
+    h = prof * (0.35 + 0.65 * front) + stake * 0.4 + grain * 0.05
+    save_rgb("wicker_albedo.png", c)
+    save_rgb("wicker_normal.png", normal_from_height(gaussian_filter(h, 0.7, mode="wrap"), 6.0))
+
+
+def rope():
+    """Hemp rope of three strands laid in a twist: u runs once round the rope, v along it, and the strands run
+    slantwise across the picture, each spun of fibres that slant the other way, dark where one strand meets the
+    next."""
+    yy, xx = np.mgrid[0:S, 0:S] / S
+    s = (xx * 3 + yy * 6) % 1.0
+    prof = np.sqrt(np.clip(1 - (2 * s - 1) ** 2, 0, 1))
+    spun = 0.5 + 0.5 * np.sin(2 * np.pi * (xx * 3 * 9 - yy * 6 * 4))      # the fibres' twist inside a strand
+    fib = fbm(S, S, 1.2, 241, lo=40)
+    c = lerp(srgb("5e4b30"), srgb("b8a276"), smooth(fib * 0.4 + spun * 0.3 + prof * 0.4, 0.25, 0.95))
+    c = c * (0.35 + 0.65 * prof[..., None])
+    h = prof * 0.8 + spun * 0.12 * prof + fib * 0.1
+    save_rgb("rope_albedo.png", c)
+    save_rgb("rope_normal.png", normal_from_height(h, 5.0))
+
+
+def smithyfloor():
+    """The smithy's floor: earth trodden hard and black with soot, charcoal grit and flakes of scale ground into
+    it, grey ash where the forge is raked out, and a few stones showing."""
+    broad = fbm(S, S, 2.6, 251, lo=2)
+    mid = fbm(S, S, 2.0, 252, lo=10)
+    grit = smooth(fbm(S, S, 0.8, 253, lo=150), 0.7, 0.8)
+    ash = smooth(fbm(S, S, 2.4, 254, lo=3), 0.62, 0.78)
+    d1, d2 = cells2(S, S, 120, 255)
+    stones = smooth((d2 - d1) * math.sqrt(120), 0.05, 0.25) * smooth(fbm(S, S, 2.0, 256, lo=4), 0.6, 0.7)
+    c = lerp(srgb("17120e"), srgb("3a2e25"), smooth(broad * 0.6 + mid * 0.4, 0.2, 0.85))
+    c = lerp(c, srgb("080707"), grit * 0.8)
+    c = lerp(c, srgb("57534e"), ash * 0.55)
+    c = lerp(c, srgb("4a4642"), stones * 0.8)
+    h = broad * 0.25 + mid * 0.25 + stones * 0.45 - grit * 0.05
+    save_rgb("smithyfloor_albedo.png", c)
+    save_rgb("smithyfloor_normal.png", normal_from_height(h, 4.0))
+
+
+FEATURE_TEXTURES = (iron, coals, hide, wicker, rope, smithyfloor)
+
+
 if __name__ == "__main__":
     for fn in (snow, logwall, roofslope, bark, endgrain, planks, stone, wool, cloak, fur, ice, ice_clear, foam, water, needles,
                snowbranch, frostbranch, runes, runestone, fordstone, stonefrost, bridgelog, reflection, window, sky, moon,
-               mountain):
+               mountain, trodsnow, trodpatch) + FEATURE_TEXTURES:
         fn()
         print("made", fn.__name__)
     # textures painted by the Astra image model (see astra/README.md) override or add to the code-painted set

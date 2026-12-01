@@ -1,10 +1,11 @@
 // Distance haze over everything solid, for a camera that renders with deferred shading (Hearthfield Ford).
-// Driven by Scripts/OrtheaHaze.cs. It follows the haze volume of the Blender scene: a box in which the haze
-// swallows nothing it does not scatter, is thickest at its foot and thins out evenly up to its top, is broken
-// up by a noise (Blender's own, sampled into a 3D texture) and dims blue a little more than red. Outside the
-// box there is none. The light it scatters is its share of the dusk ambient, the moon's light, which it throws
-// mostly forwards, and the glow of the lamps around it. Like the Blender haze it thins across the hero view, from the
-// pool on the left to the forest behind the village, which stays dark and clear.
+// Driven by Scripts/OrtheaHaze.cs. It follows the haze volume of the Blender scene: one box over the whole
+// valley, in which the haze swallows nothing it does not scatter. It lies on the ground: the haze map says how
+// high what it lies on is there (the ground, or the water over it) and how much of the haze lies there (all of
+// it over the open water, less inland), and it is thickest down on that and thins out evenly to nothing a set
+// height above it. A noise breaks it up (Blender's own, sampled into a 3D texture), and it dims blue a little
+// more than red. Outside the box there is none. The light it scatters is its share of the dusk ambient, the
+// moon's light, which it throws mostly forwards, and the glow of the lamps around it.
 Shader "Hidden/Orthea/Haze"
 {
     Properties { _MainTex ("Source", 2D) = "black" {} }
@@ -29,19 +30,16 @@ Shader "Hidden/Orthea/Haze"
             float4x4 _HazeViewToWorld;
             float2 _HazeTanHalfFov;     // x: half the picture's width at one metre, y: half its height
             float3 _HazeColor;          // the share of the ambient light the haze scatters
-            float3 _HazeScatter;        // per metre at the foot where the noise is 1, for red, green and blue
-            float _HazeFoot;
-            float _HazeTop;
+            float3 _HazeScatter;        // per metre down on the ground where all of it lies and the noise is 1, for red, green and blue
+            float _HazeHeight;          // how far above what it lies on it has thinned out to nothing
+            sampler2D _HazeMap;         // over the box's floor: r the height of what it lies on, g the share of it that lies there
+            float _HazeHasMap;          // 0: no map; then it lies on the box's floor, all of it
             float3 _HazeBoxMin;
             float3 _HazeBoxMax;
             float _HazeSteps;
             float _HazeAnisotropy;
             float3 _HazeMoonLight;      // the moon's irradiance (colour times strength)
             float3 _HazeMoonDirection;  // the way the moonlight travels
-            float3 _HazeThinEye;        // the hero camera's place, and the way it looks and its right
-            float3 _HazeThinForward;
-            float3 _HazeThinRight;
-            float4 _HazeThin;           // where the thinning starts and ends (tangents right of the view), what is left, on
             float _HazeLampCount;
             float4 _HazeLampPositions[MAX_LAMPS];
             float4 _HazeLampColors[MAX_LAMPS];   // power and colour, over 16 pi^2, for the haze's glow
@@ -68,27 +66,17 @@ Shader "Hidden/Orthea/Haze"
                 return o;
             }
 
-            // The share of the haze left at a point, by where it shows in the hero camera's picture: all of it on
-            // the left, over the pool, and less to the right, in front of the forest behind the village. Behind
-            // the hero camera it goes by the side the point lies on.
-            float Thinning (float3 p)
-            {
-                if (_HazeThin.w < 0.5) return 1;
-                float3 rel = p - _HazeThinEye;
-                float ahead = dot(rel, _HazeThinForward);
-                float across = dot(rel, _HazeThinRight);
-                float t = ahead > 1e-4 ? across / ahead : (across > 0 ? 1e4 : -1e4);
-                return lerp(1, _HazeThin.z, smoothstep(_HazeThin.x, _HazeThin.y, t));
-            }
-
-            // How thick the haze is at a point, from 0 to 1: full at its foot and below, thinning out evenly to
-            // nothing at its top, times the noise and the thinning across the hero view. Nothing outside the box.
+            // How thick the haze is at a point, from 0 to 1: the share of it that lies there, full down on what
+            // it lies on (and below) and thinning out evenly to nothing _HazeHeight above that, times the noise.
+            // The map lies over the box's floor, its x along the box's x and its y along the box's depth (z).
+            // Nothing outside the box.
             float Thickness (float3 p)
             {
                 float3 box = (p - _HazeBoxMin) / (_HazeBoxMax - _HazeBoxMin);
                 if (any(box < 0) || any(box > 1)) return 0;
-                float fade = saturate((_HazeTop - p.y) / max(_HazeTop - _HazeFoot, 0.01));
-                return fade * tex3Dlod(_HazeNoise, float4(box, 0)).r * Thinning(p);
+                float2 lies = _HazeHasMap > 0.5 ? tex2Dlod(_HazeMap, float4(box.xz, 0, 0)).rg : float2(_HazeBoxMin.y, 1);
+                float fade = saturate(1 - (p.y - lies.x) / max(_HazeHeight, 0.01));
+                return fade * lies.y * tex3Dlod(_HazeNoise, float4(box, 0)).r;
             }
 
             // Henyey-Greenstein: how much of the light travelling one way the haze sends off at an angle

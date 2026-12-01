@@ -6,8 +6,10 @@ namespace Orthea.Areas
     /// Distance haze for a camera that renders with deferred shading. Unity's own fog leaves everything
     /// solid untouched there, so this lays the haze over the solid things, before the water, the mist and the
     /// snowfall are drawn (those take Unity's fog in their own shaders). The values are the Blender scene's
-    /// haze volume, as the layout file gives them: its box, its fade with height, its noise, the light it
-    /// scatters and the lamps that light it. Add it to an HDR camera that has a depth texture.
+    /// haze volume, as the layout file gives them: its box over the whole valley, the map that lays it on the
+    /// ground (how high what it lies on is, and how much of it lies there), its fade with height above that,
+    /// its noise, the light it scatters and the lamps that light it. Add it to an HDR camera that has a depth
+    /// texture.
     /// </summary>
     [ExecuteAlways, RequireComponent(typeof(Camera))]
     public sealed class OrtheaHaze : MonoBehaviour
@@ -17,17 +19,17 @@ namespace Orthea.Areas
         public Shader shader;
         [Tooltip("The light the haze scatters from the ambient, as a linear value before exposure.")]
         public Vector3 color = new Vector3(0.35f, 0.29f, 0.4f);
-        [Tooltip("How much the haze dims red, green and blue per metre at its foot, where its noise is 1.")]
-        public Vector3 scatter = new Vector3(0.0045f * 0.55f, 0.0045f * 0.55f, 0.0045f * 0.75f);
-        [Tooltip("How much the haze dims per metre on average (Unity's own fog uses it).")]
-        public Vector3 density = new Vector3(0.0012f, 0.0012f, 0.0017f);
-        [Tooltip("The height where the haze is thickest.")]
-        public float foot = -5f;
-        [Tooltip("The height where the haze ends.")]
-        public float top = 55f;
+        [Tooltip("How much the haze dims red, green and blue per metre down on the ground, where all of it lies and its noise is 1.")]
+        public Vector3 scatter = new Vector3(0.0035f * 0.48f, 0.0035f * 0.66f, 0.0035f * 0.82f);
+        [Tooltip("How much the haze dims per metre on average down on the open water (Unity's own fog uses it).")]
+        public Vector3 density = new Vector3(0.0008f, 0.0012f, 0.0014f);
+        [Tooltip("How many metres above what it lies on the haze has thinned out to nothing.")]
+        public float height = 36f;
         [Tooltip("The corners of the box the haze fills: there is none outside it.")]
-        public Vector3 boxMin = new Vector3(-200f, -5f, 10f);
-        public Vector3 boxMax = new Vector3(200f, 55f, 230f);
+        public Vector3 boxMin = new Vector3(-300f, -5f, -300f);
+        public Vector3 boxMax = new Vector3(300f, 140f, 300f);
+        [Tooltip("The haze map over the box's floor: red the height of what the haze lies on (the ground, or the water over it), green the share of the haze that lies there. Without one all of it lies on the box's floor.")]
+        public Texture2D map;
         [Tooltip("The noise that breaks the haze up, over its box (one channel, 0 to 1). Without one it is even, at one half.")]
         public Texture3D noise;
         [Range(4, 64), Tooltip("Steps along each ray through the noise.")]
@@ -42,14 +44,6 @@ namespace Orthea.Areas
         public Vector4[] lampPositions = new Vector4[0];
         [Tooltip("For each lamp, its glow in the haze: power and colour, over 16 pi squared.")]
         public Vector4[] lampColors = new Vector4[0];
-        [Tooltip("Whether the haze thins across the hero view, as in the Blender scene: thick over the pool on the left, thin in front of the forest behind the village.")]
-        public bool thins;
-        [Tooltip("The hero camera's place and the way it looks and its right: the thinning goes by where a point shows in its picture.")]
-        public Vector3 thinEye;
-        public Vector3 thinForward = Vector3.forward;
-        public Vector3 thinRight = Vector3.right;
-        [Tooltip("Where the thinning starts and ends, as the tangent of a point's angle right of the hero view, and the share of the haze left beyond its end.")]
-        public Vector3 thinning = new Vector3(-0.15f, 0.045f, 0.27f);
 
         private Material _material;
         private Camera _camera;
@@ -91,8 +85,9 @@ namespace Orthea.Areas
             _material.SetVector("_HazeTanHalfFov", new Vector4(tan * _camera.aspect, tan, 0, 0));
             _material.SetVector("_HazeColor", color);
             _material.SetVector("_HazeScatter", noise != null ? scatter : density * 2f);
-            _material.SetFloat("_HazeFoot", foot);
-            _material.SetFloat("_HazeTop", top);
+            _material.SetFloat("_HazeHeight", height);
+            _material.SetTexture("_HazeMap", map != null ? map : Texture2D.blackTexture);
+            _material.SetFloat("_HazeHasMap", map != null ? 1f : 0f);
             _material.SetVector("_HazeBoxMin", boxMin);
             _material.SetVector("_HazeBoxMax", boxMax);
             _material.SetTexture("_HazeNoise", noise != null ? noise : EvenNoise());
@@ -106,10 +101,6 @@ namespace Orthea.Areas
                 _positions[i] = i < count ? lampPositions[i] : Vector4.zero;
                 _colors[i] = i < count ? lampColors[i] : Vector4.zero;
             }
-            _material.SetVector("_HazeThinEye", thinEye);
-            _material.SetVector("_HazeThinForward", thinForward.normalized);
-            _material.SetVector("_HazeThinRight", thinRight.normalized);
-            _material.SetVector("_HazeThin", new Vector4(thinning.x, thinning.y, thinning.z, thins ? 1f : 0f));
             _material.SetFloat("_HazeLampCount", count);
             _material.SetVectorArray("_HazeLampPositions", _positions);
             _material.SetVectorArray("_HazeLampColors", _colors);

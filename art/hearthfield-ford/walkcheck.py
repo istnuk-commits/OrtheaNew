@@ -36,6 +36,13 @@ A move goes to one of the 8 neighbours, up by at most the step offset and down b
 water walkable (Unity today) and once with it blocked (intended). Routes R1-R4 run A* through reachable cells,
 each waypoint snapped to the nearest reachable cell within 3 m. A failed segment says why: the barriers a path
 must cross when they are allowed at a cost (void, deep water, slope, a solid, a step...).
+Doors: every house's door (the Door_ markers build_scene.py puts in the Doors collection) has an apron in front
+of it, as wide as the door and reaching DOOR_APRON metres out from where the capsule's side touches it, and every
+cell of the apron must be ground to stand on, reached from the spawn (deep water blocked). The lanes (zone.json
+"paths") are measured too: at every half metre along each, but for its last 2 m at either end, how wide the reached
+ground runs across it, and so about how wide the lane is clear between what stands either side of it (that width
+and the capsule's breadth, as the capsule's middle keeps its radius from both sides; nothing, where its middle line
+is not reached); walk.json lists the narrowest place of each (reported, not a check).
 A leak is ground reached outside zone.json's boundary. The ground reached beyond the gate (zone.json "gate"), out
 of the zone square, is not one: that is the way on into the next zone (Oldroot Edge), and it is reported as the
 exit. A patch counts as that only when all of it lies outside the zone square and it touches the gate.
@@ -65,6 +72,8 @@ BAND = 3.0              # the river may only be crossed within this distance of 
 MAX_LAYERS = 4          # places to stand kept per cell, from the top down
 MAX_HITS = 24           # surfaces met by one ray, at most
 WATER_OBJECTS = ("RiverWater",)
+DOOR_APRON = 1.0        # metres of clear ground to stand on in front of every door
+LANE_REACH = 5.0        # how far either side of a lane its width is measured, at most
 
 # what the map shows for a cell
 VOID, WALK, SHALLOW, DEEPW, SLOPE, SOLID, HEADROOM, STEP, TREE = range(9)
@@ -477,6 +486,76 @@ class Mode:
         return self._bits
 
 
+def door_check(grid, mode, ctl):
+    """Each door's apron (see the docstring): {door: dict(cells, bad, at, heading)}. A cell is in the apron when its
+    middle lies from the capsule's radius to that plus DOOR_APRON out of the door, and within half the door's width
+    (at least the capsule's radius) of the line out of its middle."""
+    doors = bpy.data.collections.get("Doors")
+    out = {}
+    for ob in sorted(doors.objects, key=lambda o: o.name) if doors else []:
+        x, y = ob.matrix_world.translation.xy
+        h = math.radians(float(ob["heading"]))
+        fx, fy = math.sin(h), math.cos(h)
+        half = max(float(ob["width"]) / 2.0, ctl["radius"])
+        a0, a1 = ctl["radius"], ctl["radius"] + DOOR_APRON
+        cells, bad = 0, []
+        j0, i0 = grid.index(x, y)
+        n = int(math.ceil((a1 + half) / grid.cell)) + 1
+        for j in range(j0 - n, j0 + n + 1):
+            for i in range(i0 - n, i0 + n + 1):
+                if not grid.inside(j, i):
+                    continue
+                cx, cy = grid.centre(j, i)
+                a = (cx - x) * fx + (cy - y) * fy
+                c = (cx - x) * fy - (cy - y) * fx
+                if a0 <= a <= a1 and abs(c) <= half:
+                    cells += 1
+                    if not mode.reach[:, j, i].any():
+                        bad.append([round(cx, 2), round(cy, 2)])
+        out[ob.name] = dict(at=[round(x, 2), round(y, 2)], heading=round(float(ob["heading"]), 1), cells=cells,
+                            bad=bad, ok=cells > 0 and not bad)
+    return out
+
+
+def lane_widths(grid, zone, mode, ctl):
+    """How wide the reached ground runs across each lane of zone.json (see the docstring): {lane: dict(narrowest,
+    clear, at, mean)}, clear being about how wide the lane is clear at its narrowest place."""
+    out = {}
+    for name, pts in zone.get("paths", {}).items():
+        length = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts[:-1], pts[1:]))
+        widths = []
+        run = 0.0
+        for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
+            seg = math.hypot(bx - ax, by - ay)
+            if seg < 1e-6:
+                continue
+            tx, ty = (bx - ax) / seg, (by - ay) / seg
+            for t in np.arange(0.0, seg, 0.5).tolist():
+                if run + t < 2.0 or run + t > length - 2.0:
+                    continue
+                x, y = ax + tx * t, ay + ty * t
+                width = 0.0
+                j, i = grid.index(x, y)
+                if grid.inside(j, i) and mode.any[j, i]:
+                    for side in (1.0, -1.0):
+                        d = 0.0
+                        while d < LANE_REACH:
+                            j, i = grid.index(x - ty * side * (d + 0.25), y + tx * side * (d + 0.25))
+                            if not grid.inside(j, i) or not mode.any[j, i]:
+                                break
+                            d += 0.25
+                        width += d
+                widths.append((width, round(x, 2), round(y, 2)))
+            run += seg
+        if widths:
+            w, x, y = min(widths)
+            j, i = grid.index(x, y)
+            clear = w + 2.0 * ctl["radius"] if mode.any[j, i] else 0.0
+            out[name] = dict(narrowest=round(w, 2), clear=round(clear, 2), at=[x, y],
+                             mean=round(sum(v[0] for v in widths) / len(widths), 2))
+    return out
+
+
 def snap(grid, Z, mask, x, y, radius=SNAP):
     """The node of mask nearest to (x, y) within radius: ((k, j, i), distance) or (None, None)."""
     j0, i0 = grid.index(x, y)
@@ -872,6 +951,15 @@ def main():
     missing = [k for k, v in spots.items() if not v["ok"]]
     check("reserved", not missing, "%d of %d reserved spots reachable%s" % (
         len(spots) - len(missing), len(spots), (": not " + ", ".join(missing)) if missing else ""))
+    doors = door_check(grid, modes["intended"], ctl)
+    report["doors"] = doors
+    shut = [k for k, v in doors.items() if not v["ok"]]
+    check("doors", bool(doors) and not shut, "%d of %d doors have a clear apron %g m deep, reached%s" % (
+        len(doors) - len(shut), len(doors), DOOR_APRON, (": not " + ", ".join(
+            "%s (%d of %d cells, e.g. (%g, %g))" % (k, len(doors[k]["bad"]), doors[k]["cells"],
+                                                   *(doors[k]["bad"][0] if doors[k]["bad"] else (0, 0)))
+            for k in shut)) if shut else ""))
+    report["lanes"] = lane_widths(grid, zone, modes["intended"], ctl)
     for name, title in (("intended", "deep water blocked"), ("today", "Unity today")):
         lk = report["modes"][name]["leaks"]
         bg = lk["beyond_gate"]
@@ -908,6 +996,9 @@ def main():
     draw_map(os.path.join(out, "walkmap.png"), grid, zone, modes, shown, in_boundary, report, args)
     for c in checks:
         print(c["verdict"])
+    for name, lane in sorted(report["lanes"].items()):
+        print("lane %-28s reached ground %.2f m wide at its narrowest (about %.2f m clear), at (%g, %g); %.2f m on "
+              "average" % (name, lane["narrowest"], lane["clear"], lane["at"][0], lane["at"][1], lane["mean"]))
     print(report["verdict"])
     print("walk.json, walkmap.png and zone_walkmask.json in %s (%.0f s)" % (out, time.time() - t_start))
     if failed and not args.exit_zero:

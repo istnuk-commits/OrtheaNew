@@ -24,11 +24,12 @@ namespace Orthea.Areas.Editor
         private const string Root = "Assets/Orthea/Areas/HearthfieldFord";
         private const string ScenePath = Root + "/HearthfieldFord.unity";
         internal const string LayoutPath = Root + "/hearthfield_ford.json";
-        // Unnamed user layers for the things that some lamp leaves alone or lights alone (the wanderer, the
-        // lantern's own iron): Unity sorts what a light reaches by layer. Layer 9 is CrestRiver's.
+        // Unnamed user layers for the things that some lamp leaves alone or lights alone (the lantern's own iron
+        // and glass, which its lamp leaves alone): Unity sorts what a light reaches by layer. Layer 9 is
+        // CrestRiver's.
         private static readonly int[] LinkLayers = { 8, 10, 11, 12 };
-        // The sky as the camera sees it, and the dimmer sky and the things that only mirrors see (the
-        // reflection probe's view). Two more unnamed user layers.
+        // The sky as the camera sees it, and the dimmer sky that only mirrors see (the reflection probe's view).
+        // Two more unnamed user layers.
         internal const int SkyLayer = 13;
         internal const int MirrorLayer = 14;
         // The capsules round the trees' trunks: the player walks into them, the follow camera's SphereCast leaves
@@ -45,7 +46,7 @@ namespace Orthea.Areas.Editor
         // the stamp this Unity session has already asked about, so the question comes once
         private const string AskedKey = "Orthea.HearthfieldFord.AskedAbout";
         // raise this when a change to the builder itself should rebuild scenes that were built before it
-        private const string BuilderVersion = "16";
+        private const string BuilderVersion = "17";
         // alpha materials that are blended rather than cut out: their pictures are partly see-through all over
         private static readonly HashSet<string> SoftAlpha = new HashSet<string> { "StoneFrost" };
         private const string TileShaderName = "Orthea/TileVariants";
@@ -339,10 +340,6 @@ namespace Orthea.Areas.Editor
                 Mathf.LinearToGammaSpace(linear.b), linear.a);
         }
 
-        /// <summary>
-        /// The noise that breaks up the haze, as the exporter sampled it from the Blender scene (one byte per
-        /// sample, x running fastest, then height, then depth), as a 3D texture asset. Null if it is missing.
-        /// </summary>
         /// <summary>A black texture: as an occlusion map it lets the strength alone set the occlusion.</summary>
         private static Texture2D NoAmbient()
         {
@@ -356,6 +353,10 @@ namespace Orthea.Areas.Editor
             return texture;
         }
 
+        /// <summary>
+        /// The noise that breaks up the haze, as the exporter sampled it from the Blender scene (one byte per
+        /// sample, x running fastest, then height, then depth), as a 3D texture asset. Null if it is missing.
+        /// </summary>
         private static Texture3D HazeNoise(JToken noise)
         {
             if (noise == null) return null;
@@ -380,6 +381,41 @@ namespace Orthea.Areas.Editor
             texture.SetPixelData(bytes, 0);
             texture.Apply(false, false);
             var path = $"{TexturesDir}/HazeNoise.asset";
+            AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(texture, path);
+            return texture;
+        }
+
+        /// <summary>
+        /// The haze map, as the exporter wrote it from the Blender scene: for each cell over the haze box's floor,
+        /// the height of what the haze lies on there (the ground, or the water over it) and the share of the haze
+        /// that lies there, as two half floats, x running fastest, then depth, from the box's south-west corner.
+        /// As a 2D texture asset; null if it is missing.
+        /// </summary>
+        private static Texture2D HazeMap(JToken map)
+        {
+            if (map == null) return null;
+            var size = (JArray)map["size"];
+            int nx = (int)size[0], nz = (int)size[1];
+            var source = $"{TexturesDir}/{(string)map["file"]}";
+            if (!File.Exists(source))
+            {
+                Debug.LogWarning("Hearthfield Ford: the haze map " + source + " is missing, so the haze lies evenly on the floor of its box.");
+                return null;
+            }
+            var bytes = File.ReadAllBytes(source);
+            if (bytes.Length != nx * nz * 4)
+            {
+                Debug.LogWarning($"Hearthfield Ford: the haze map has {bytes.Length} bytes, not {nx}x{nz} cells of two half floats.");
+                return null;
+            }
+            var texture = new Texture2D(nx, nz, TextureFormat.RGHalf, false, true)
+            {
+                name = "HazeMap", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
+            };
+            texture.SetPixelData(bytes, 0);
+            texture.Apply(false, false);
+            var path = $"{TexturesDir}/HazeMap.asset";
             AssetDatabase.DeleteAsset(path);
             AssetDatabase.CreateAsset(texture, path);
             return texture;
@@ -738,6 +774,41 @@ namespace Orthea.Areas.Editor
             public Material[][] Materials;
         }
 
+        /// What is drawn from a lighter mesh beyond some distance from the camera (export_unity.py's "far": the hero
+        /// tile, whose fine grid carries the prints, which no one sees from there): a LODGroup of the object's own
+        /// renderer and of a child that draws the lighter mesh, switching at that distance as the trees switch (the
+        /// game camera's field of view and the LOD bias from the forest's layout). The collider stays the fine mesh.
+        private static void FarLod(GameObject go, MeshRenderer near, Mesh mesh, JToken far, JToken trees,
+                                   Dictionary<string, Material[]> meshMaterials)
+        {
+            var farName = (string)far["mesh"];
+            var farMesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{MeshesDir}/{farName}.omesh");
+            if (farMesh == null)
+            {
+                Debug.LogWarning($"Hearthfield Ford: mesh {farName} is missing");
+                _missing++;
+                return;
+            }
+            // on its object's layer, so that the same lamps light it
+            var child = new GameObject("Far") { layer = go.layer };
+            child.transform.SetParent(go.transform, false);
+            child.AddComponent<MeshFilter>().sharedMesh = farMesh;
+            var mr = child.AddComponent<MeshRenderer>();
+            mr.sharedMaterials = meshMaterials.TryGetValue(farName, out var mats) ? mats : near.sharedMaterials;
+            GameObjectUtility.SetStaticEditorFlags(child, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic |
+                                                          StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
+            var fov = trees != null && trees["fov"] != null ? (float)trees["fov"] : 60f;
+            var bias = trees != null && trees["bias"] != null ? (float)trees["bias"] : 2f;
+            var bounds = mesh.bounds;
+            var size = Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
+            var height = Mathf.Clamp(bias * size / (2f * (float)far["at"] * Mathf.Tan(Mathf.Deg2Rad * fov * 0.5f)), 0.0001f, 1f);
+            var group = go.AddComponent<LODGroup>();
+            group.localReferencePoint = bounds.center;
+            group.size = size;
+            group.fadeMode = LODFadeMode.None;
+            group.SetLODs(new[] { new LOD(height, new Renderer[] { near }), new LOD(0f, new Renderer[] { mr }) });
+        }
+
         private static Renderer TreePart(GameObject tree, TreeProto proto, int lod, ShadowCastingMode shadows, string name)
         {
             var go = new GameObject(name);
@@ -869,6 +940,9 @@ namespace Orthea.Areas.Editor
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var mr = go.AddComponent<MeshRenderer>();
                 mr.sharedMaterials = meshMaterials.TryGetValue(meshName, out var mats) ? mats : new[] { materials.Values.First() };
+                // what casts no shadow in the Blender scene casts none here: the trodden snow, a skin lying on the
+                // ground (its group, Paths, has no collider either), and the glass round the village's lamps
+                if ((bool?)o["cast"] == false) mr.shadowCastingMode = ShadowCastingMode.Off;
                 if (meshName == "RiverWater")
                 {
                     riverWater = go;
@@ -878,13 +952,7 @@ namespace Orthea.Areas.Editor
                 if (meshName == "Moon") mr.shadowCastingMode = ShadowCastingMode.Off;
                 if ((bool?)o["collider"] == true) go.AddComponent<MeshCollider>().sharedMesh = mesh;
                 if (linkLayer.TryGetValue(go.name, out var linkedLayer)) go.layer = linkedLayer;
-                if (group == "Mirrors")
-                {
-                    // seen only in reflections, as in the Blender scene
-                    go.layer = MirrorLayer;
-                    mr.shadowCastingMode = ShadowCastingMode.Off;
-                    mr.receiveShadows = false;
-                }
+                if (o["far"] != null) FarLod(go, mr, mesh, o["far"], layout["trees"], meshMaterials);
                 if (group == "Character")
                 {
                     wanderer = go;
@@ -901,6 +969,20 @@ namespace Orthea.Areas.Editor
                 }
             }
 
+            // ---- the houses' doors: a marker on the ground at each threshold, facing out of the door, for the
+            // game to find them by (the width, the height under the lintel and the threshold's height are in the
+            // export's "doors")
+            if (layout["doors"] is JArray doors)
+            {
+                foreach (var d in doors)
+                {
+                    var marker = new GameObject((string)d["name"]);
+                    marker.transform.SetParent(Group("Doors"), false);
+                    marker.transform.localPosition = V3(d["pos"]);
+                    marker.transform.localRotation = Quaternion.Euler(0f, (float)d["heading"], 0f);
+                }
+            }
+
             BuildForest(layout, meshMaterials, Group("Forest"));
             showcase.cameraBlockers = Physics.DefaultRaycastLayers & ~(1 << TrunkLayer);
 
@@ -910,13 +992,16 @@ namespace Orthea.Areas.Editor
             player.transform.SetParent(root.transform, false);
             player.transform.position = V3(playerData["pos"]);
             player.transform.rotation = Quaternion.Euler(0, (float)playerData["yaw_deg"], 0);
+            // the game's walker (SpeedTest.cs, MakePlayer): its capsule's height, radius, step, slope limit and
+            // skin, so that what one can walk here is what one can walk in the game (and what walkcheck.py tests).
+            // Its centre stands 3 cm higher than the game's, so the wanderer's soles still rest 1 cm over the snow
             var cc = player.AddComponent<CharacterController>();
             cc.height = 1.8f;
-            cc.radius = 0.3f;
-            cc.center = new Vector3(0, 0.92f, 0);
+            cc.radius = 0.35f;
+            cc.center = new Vector3(0, 0.93f, 0);
             cc.stepOffset = 0.4f;
-            cc.slopeLimit = 50f;
-            cc.skinWidth = 0.03f;
+            cc.slopeLimit = 45f;
+            cc.skinWidth = 0.04f;
             if (wanderer != null) wanderer.transform.SetParent(player.transform, true);
             showcase.player = player.transform;
 
@@ -958,25 +1043,16 @@ namespace Orthea.Areas.Editor
             haze.shader = Shader.Find("Hidden/Orthea/Haze");
             haze.color = V3(fog["color"]);
             haze.density = V3(fog["density"]);
-            haze.foot = (float)fog["foot"];
-            haze.top = (float)fog["top"];
+            haze.height = (float?)fog["height"] ?? haze.height;
             haze.boxMin = V3(fog["box_min"]);
             haze.boxMax = V3(fog["box_max"]);
-            // the haze's own noise, its forward throw of the moonlight and the glow of the lamps in it
+            // the map that lays it on the ground, its own noise, its forward throw of the moonlight and the glow
+            // of the lamps in it
+            haze.map = HazeMap(fog["map"]);
             haze.scatter = fog["scatter"] != null ? V3(fog["scatter"]) : haze.density * 2f;
             haze.noise = HazeNoise(fog["noise"]);
             haze.anisotropy = (float?)fog["anisotropy"] ?? 0f;
             HazeLights(haze, (JArray)layout["lights"], (float?)fog["lamp_glow"] ?? 0f);
-            // it thins across the hero view: thick over the pool, thin in front of the forest behind the village
-            var thin = fog["thin"];
-            haze.thins = thin != null;
-            if (thin != null)
-            {
-                haze.thinEye = V3(thin["eye"]);
-                haze.thinForward = V3(thin["forward"]);
-                haze.thinRight = V3(thin["right"]);
-                haze.thinning = new Vector3((float)thin["start"], (float)thin["end"], (float)thin["rest"]);
-            }
             showcase.viewCamera = cam;
 
             // start the follow camera exactly where the Blender camera was
@@ -1051,9 +1127,9 @@ namespace Orthea.Areas.Editor
                 }
                 else if ((string)l["kind"] == "spot")
                 {
-                    // The lantern's pool of light on the snow, its spill towards the water and its glow on the
-                    // wanderer's shoulder. The cookie is the shape of the beam: the lamp's cone and, for the
-                    // pool and the spill, how far the light reaches, as measured in the Blender scene.
+                    // A lamp that throws its light one way: a lit window's light, out through its pane over the
+                    // snow. The cookie is the shape of the beam: the lamp's cone and how far its light gets in
+                    // each direction before it meets something, as measured in the Blender scene.
                     light.type = LightType.Spot;
                     go.transform.position = V3(l["pos"]);
                     go.transform.rotation = Quaternion.LookRotation(V3(l["dir"]));
@@ -1064,6 +1140,7 @@ namespace Orthea.Areas.Editor
                     light.shadowBias = 0.03f;
                     light.shadowNormalBias = 0.3f;
                     if ((string)l["with"] == "LanternLight") lanternFollowers.Add(light);
+                    else windowLights.Add(light);
                 }
                 else
                 {
@@ -1093,10 +1170,13 @@ namespace Orthea.Areas.Editor
             RenderSettings.sun = GameObject.Find("Moonlight")?.GetComponent<Light>();
             CrestRiver.Build(root.transform, riverWater, cam, RenderSettings.sun, layout);
             // Unity's own fog is for what the haze pass does not reach: the water, the mist and the snowfall.
-            // It has one thickness for all colours and all heights: the haze's near the ground.
+            // It has one thickness for all colours and all heights, so it takes the haze's down on the open
+            // water, where most of those things are, and the light the haze scatters, as an average over all
+            // directions: its share of the ambient and of the moon's light (whose phase averages 1 / 4 pi).
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Exponential;
-            RenderSettings.fogColor = ToGamma(Linear(fog["color"]));
+            var fogLight = haze.color + haze.moonLight / (4f * Mathf.PI);
+            RenderSettings.fogColor = ToGamma(new Color(fogLight.x, fogLight.y, fogLight.z));
             RenderSettings.fogDensity = (haze.density.x + haze.density.y + haze.density.z) / 3f;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
 
