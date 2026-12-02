@@ -259,23 +259,22 @@ def build_materials():
                             rough=0.6, normal_strength=0.6, spec=0.35, tiles="snow")
     M["earth"] = material("FrozenEarth", "stone_albedo.png", "stone_normal.png", tint=(1.0, 0.82, 0.66), rough=0.95,
                           normal_strength=1.6, spec=0.2)
+    # the trodden snow of the lanes and of the green (build_paths): texgen paints it from the terrain's snow, packed
+    # darker and bluer, with boot prints, the runners of sledges and churned edges
+    M["trod"] = material("TrodSnow", "trodsnow_albedo.png", "trodsnow_normal.png", tint=SNOW_WHITE, rough=0.55,
+                         normal_strength=1.0, spec=0.35)
+    M["trodpatch"] = material("TrodSnowPatch", "trodpatch_albedo.png", "trodpatch_normal.png", tint=SNOW_WHITE,
+                              rough=0.55, normal_strength=1.0, spec=0.35)
     M["snowcap"] = material("SnowCap", "astra_snow_albedo.png", "astra_snow_normal.png", tint=SNOW_WHITE, rough=0.55,
                             normal_strength=0.4, spec=0.35, tiles="snow")
     M["logwall"] = material("TarredLog", "astra_log_albedo.png", "astra_log_normal.png", tint=(0.22, 0.14, 0.07), rough=0.8,
                             normal_strength=1.0, tiles="log")
     M["woodend"] = material("FirewoodEnd", "endgrain_albedo.png", None, tint=(0.72, 0.56, 0.4), rough=0.85, tiles="endgrain")
     M["logend"] = material("LogEnd", "endgrain_albedo.png", None, tint=lin("7a6a5c"), rough=0.85, tiles="endgrain")
-    # roofs: thatch dusted with snow. The top of a slope shows one picture of a whole slope (texgen.roofslope);
-    # the snow modelled on the ridge and the barge boards is the painted roof snow. The bare straw of the edges
-    # and the eave is dark even where the lamps below light it
+    # roofs: thatch under one even layer of the painted roof snow, on the slopes, the ridge and the barge boards.
+    # The bare straw of the edges and the eave is dark even where the lamps below light it
     M["roof"] = material("RoofSnow", "astra_roofsnow_albedo.png", "astra_roofsnow_normal.png", tint=(0.85, 0.96, 0.96), rough=0.6,
                          normal_strength=1.0, spec=0.35, tiles="roofsnow")
-    M["thatch"] = material("RoofThatch", "roofslope_albedo.png", "roofslope_normal.png", tint=(0.94, 0.97, 1.0), rough=0.75,
-                           normal_strength=1.4, spec=0.25)
-    # the same picture on the older roofs of the other houses: in the reference their straw is grey-brown and
-    # their snow lilac-grey, where the great hall's snow is blue-white
-    M["thatchold"] = material("RoofThatchOld", "roofslope_albedo.png", "roofslope_normal.png", tint=(1.0, 0.95, 0.82),
-                              rough=0.75, normal_strength=1.4, spec=0.25)
     M["thatchbare"] = material("RoofThatchBare", "thatch_albedo.png", "thatch_normal.png", tint=(0.5, 0.5, 0.5), rough=0.9,
                                normal_strength=1.4, spec=0.2)
     M["oldlog"] = material("WeatheredLog", "astra_bark_albedo.png", "astra_bark_normal.png", tint=(0.55, 0.52, 0.5), rough=0.9,
@@ -300,10 +299,15 @@ def build_materials():
                                   rough=0.95, normal_strength=1.0, spec=0.2)
     # the needles of the two spruces at the left edge of the hero shot, grey-blue under hoar frost (texgen.frostbranch)
     M["needlesfrost"] = material("SpruceNeedlesFrost", "spruce_frost.png", None, tint=(0.6, 0.6, 0.6), rough=0.8, alpha=True)
-    # the bare rock of the steep slopes and the gorge's bluffs, where no snow lies: the granite paler than as painted,
-    # frosted and dusted with snow, so that under the dusk sky it reads as rock and not as a hole in the snow
+    # the bare rock of the mountains round the valley (build_mountains), where no snow lies: the granite paler than as
+    # painted, frosted and dusted with snow, so that under the dusk sky it reads as rock and not as a hole in the snow
     M["cliff"] = material("CliffRock", "astra_granite_albedo.png", "astra_granite_normal.png", tint=(1.6, 1.55, 1.6),
                           rough=0.9, normal_strength=1.5, spec=0.3, tiles="granite")
+    # the bare rock of the valley's own steep slopes and the gorge's bluffs, and the blocks it breaks into there
+    # (build_crags): darker than the mountains' far rock, nearer the granite as painted, so that against the snow on
+    # its ledges it reads as rock in steps and not as a flat grey plate
+    M["crag"] = material("CragRock", "astra_granite_albedo.png", "astra_granite_normal.png", tint=(1.0, 0.96, 0.98),
+                         rough=0.9, normal_strength=1.7, spec=0.3, tiles="granite", tile_seed=5)
     # the boulders and slabs by the ford: the granite as it was painted, which is dark enough under a dusk sky
     M["boulder"] = material("Boulder", "astra_granite_albedo.png", "astra_granite_normal.png", tint=(0.62, 0.58, 0.58), rough=0.9,
                             normal_strength=1.8, spec=0.25, tiles="granite")
@@ -333,6 +337,10 @@ def build_materials():
                         normal_strength=2.0)
     # worn brown leather: plain colour, with the wool's weave as a fine grain (that picture is too dark for it)
     M["leather"] = material("Leather", None, "wool_normal.png", tint=lin("4e3a2c"), rough=0.6, spec=0.2)
+    # the wanderer's leg wraps: undyed wool, a greyish oatmeal, woven tighter than the cloak (texgen.wool's picture,
+    # which is painted dark, lifted)
+    M["wraps"] = material("LegWraps", "wool_albedo.png", "wool_normal.png", tint=(2.4, 2.55, 2.7), rough=0.95, spec=0.1,
+                          normal_strength=1.3)
     # skin and hair are dark: the back of the head is in shadow, and only the lantern's side of it catches light
     M["skin"] = material("Skin", None, None, tint=lin("2e2019"), rough=0.6, spec=0.1)
     M["hair"] = material("Hair", "fur_albedo.png", None, tint=(0.07, 0.032, 0.012), rough=0.8, spec=0.05)
@@ -382,7 +390,6 @@ def build_materials():
     tone.inputs[6].default_value = (0.005, 0.034, 0.042, 1.0)
     tone.inputs[7].default_value = bsdf.inputs["Base Color"].default_value
     nt.links.new(tone.outputs[2], bsdf.inputs["Base Color"])
-    M["shade"] = material("ForestShade", None, None, tint=(0.004, 0.006, 0.009), rough=1.0, spec=0.0)
     # broken water: thin foam over the dark river, which lends it its teal
     M["foam"] = material("RapidsFoam", "rapids_foam.png", None, tint=(0.29, 0.42, 0.46), rough=0.5, alpha=True)
     # amber, not lemon: in Blender the glow is the picture times the tint, and Unity gets the same colour as emission
@@ -392,13 +399,6 @@ def build_materials():
     # glass burns it out to a white blob, where the reference shows warm glass of the windows' amber
     M["houseglass"] = material("HouseLampGlass", None, None, tint=(0.0, 0.0, 0.0), rough=1.0, spec=0.0,
                                emission=(1.0, 0.42, 0.085), emission_strength=6.0)
-    # the lantern pillar by the hall: rough stone that glows orange with the lamp in it, brightest on the side
-    # the lamp faces and dimmer round the sides; its back is plain stone in shadow
-    M["pillar"] = material("LanternPillar", "astra_granite_albedo.png", "astra_granite_normal.png", tint=(1.0, 0.28, 0.06),
-                           rough=0.8, spec=0.2, emission=(1.0, 1.0, 1.0), emission_strength=10.5, tiles="granite")
-    M["pillardim"] = material("LanternPillarDim", "astra_granite_albedo.png", "astra_granite_normal.png",
-                              tint=(1.0, 0.28, 0.06), rough=0.8, spec=0.2, emission=(1.0, 1.0, 1.0), emission_strength=3.0,
-                              tiles="granite")
     # the steps up to the hall: worn planks, paler than the tarred wood, so that the porch light shows on them
     M["stepwood"] = material("StepWood", "planks_albedo.png", "planks_normal.png", tint=(0.7, 0.5, 0.35), rough=0.85)
     # the dragon heads: weathered wood gone silver-grey, the palest wood on the hall, so that they stand out
@@ -411,9 +411,6 @@ def build_materials():
                           emission_strength=5.0)
     M["glass"] = material("LanternGlass", None, None, tint=lin("ffc890"), rough=0.1, transmission=0.9,
                           emission=(1.0, 0.34, 0.08), emission_strength=1.7)
-    # a lamp's reflection lying on the pool: nothing but its own light (see build_reflections)
-    M["reflection"] = material("LampReflection", "lamp_reflection.png", None, tint=(0.0, 0.0, 0.0), rough=1.0, spec=0.0,
-                               emission=(1.0, 0.42, 0.16), emission_strength=3.4, alpha=True)
     M["needles"] = material("SpruceNeedles", "spruce_branch.png", None, tint=(0.014, 0.024, 0.017), rough=0.8, alpha=True)
     M["needlesnear"] = material("SpruceNeedlesNear", "spruce_branch.png", None, tint=(0.05, 0.075, 0.065), rough=0.8,
                                 alpha=True)
@@ -604,7 +601,7 @@ class Builder:
                     loop[self.uv].uv = (ou + 0.5 + 0.48 * math.cos(a), ov + 0.5 + 0.48 * math.sin(a))
         return ring_verts
 
-    def box(self, center, size, mat, rot=(0, 0, 0), tile=1.0, bevel=0.0, uv_off=None):
+    def box(self, center, size, mat, rot=(0, 0, 0), tile=1.0, bevel=0.0, uv_off=None, bevel_segs=2):
         mat_i = self.mi(mat)
         before = set(self.bm.faces)
         res = bmesh.ops.create_cube(self.bm, size=1.0)
@@ -615,7 +612,7 @@ class Builder:
         if bevel > 0:
             self.bevelled = True
             edges = list({e for v in verts for e in v.link_edges})
-            bmesh.ops.bevel(self.bm, geom=verts + edges, offset=bevel, segments=2, affect="EDGES", profile=0.5)
+            bmesh.ops.bevel(self.bm, geom=verts + edges, offset=bevel, segments=bevel_segs, affect="EDGES", profile=0.5)
         faces = [f for f in self.bm.faces if f not in before]
         # in the faces' own order, not a set's: callers that jitter the corners one by one get the same box every run
         verts = list(dict.fromkeys(v for f in faces for v in f.verts))
@@ -1571,8 +1568,11 @@ TILE_Y = (-122.0, -94.0, -66.0, -38.0, -8.0, 26.2, 58.0, 90.0, 124.0, 158.0)
 SKIRT_X = (-306.0, -210.0, -114.0, -21.0, 72.0, 166.0, 262.0, 358.0)
 SKIRT_Y = (-314.0, -218.0, -122.0, -29.0, 65.0, 158.0, 254.0, 350.0)
 HERO_TILE = (-14.0, 18.04, -8.0, 26.2)
-# bare rock instead of snow where the ground is steeper than this many degrees, give or take a few
+# the rock comes up through the snow in crags where the ground is steeper than this many degrees, give or take a
+# few; and the ground between the crags is itself bare rock only where it is BARE_SLOPE degrees steeper still (a
+# slope of forty degrees holds its snow round the crags, and only the cliffs are bare)
 ROCK_SLOPE = 38.0
+BARE_SLOPE = 14.0
 
 
 def hero_grid():
@@ -1677,20 +1677,28 @@ def tile_faces(tile, seam_x, seam_y, vid):
     return faces
 
 
-def rock_field(x, y, z, up):
-    """Above 0 where the terrain is bare rock: too steep for the snow to lie (up: the upward part of the ground's
-    normal there). Only out on the slopes and ridges beyond the boundary: the steep rim along the boundary itself
-    is drifted snow, as are the lowest few metres over the water and everything under it. The limit wanders with the noise, in broad sweeps and in
-    smaller patches, so that the rock shows through the snow in ragged bands; and it steps with the height, so
-    that on the steeper slopes the snow lies along ledges across the rock. A smooth field, so the line between
-    rock and snow (where it is 0) can be drawn through the faces rather than round them."""
+def rock_fields(x, y, z, up):
+    """(crags, bare): above 0 where the rock comes up through the snow in crags (build_crags), and where the
+    ground between them is bare rock, too steep for the snow to lie (up: the upward part of the ground's normal
+    there). Only out on the slopes and ridges beyond the boundary: the steep rim along the boundary itself is
+    drifted snow, as are the lowest few metres over the water and everything under it. The limit wanders with the
+    noise, in broad sweeps and in smaller patches, so that the rock shows through the snow in ragged bands; and it
+    steps with the height, so that on the steeper slopes the snow lies along ledges across the rock. Smooth
+    fields, so the lines between rock and snow (where they are 0) can be drawn through the faces rather than round
+    them; the bare rock lies within the crags."""
     c = Vector((x, y, 31.0))
     ledge = math.sin(z * 0.85 + 2.5 * noise.noise(c * 0.025))
     limit = ROCK_SLOPE + 4.0 * noise.noise(c * 0.06) + 2.5 * noise.noise(c * 0.2) + 4.0 * ledge
-    steep = math.cos(math.radians(limit)) - up
     out = -_RIM_INDEX.query(x, y)[0] - 8.0 - 3.0 * noise.noise(c * 0.05)
     # and the lowest few metres over the water are drifted snow, piled against the foot of the rock
-    return min(steep, 0.02 * out, 0.1 * (z - 2.8 - 1.2 * noise.noise(c * 0.08)))
+    rest = min(0.02 * out, 0.1 * (z - 2.8 - 1.2 * noise.noise(c * 0.08)))
+    return (min(math.cos(math.radians(limit)) - up, rest),
+            min(math.cos(math.radians(limit + BARE_SLOPE)) - up, rest))
+
+
+def rock_field(x, y, z, up):
+    """Above 0 where the rock comes up through the snow in crags (rock_fields)."""
+    return rock_fields(x, y, z, up)[0]
 
 
 def _rock_pieces(face, r, cut):
@@ -1754,44 +1762,63 @@ def build_terrain():
     whole.vertex_normals.foreach_get("vector", normals)
     normals = [tuple(n) for n in normals.reshape(-1, 3).tolist()]
     bpy.data.meshes.remove(whole)
-    # where the rock shows: the field at every point (none on the hero tile, whose snow is as it was), and the
-    # faces cut along its 0 line; the points of the cuts are shared by the faces (and tiles) on either side
+    # where the rock shows: its two fields at every point (none on the hero tile, whose snow is as it was), and
+    # the faces cut along their 0 lines, first the crags' and then the bare rock's within them; the points of the
+    # cuts are shared by the faces (and tiles) on either side
     hx0, hx1, hy0, hy1 = HERO_TILE
-    field = []
+    field, bare = [], []
     for (x, y, z), n in zip(coords, normals):
         if hx0 <= x <= hx1 and hy0 <= y <= hy1:
             field.append(-1.0)
+            bare.append(-1.0)
         else:
-            v = rock_field(x, y, z, n[2])
-            field.append(v if v != 0.0 else -1e-6)
-    cuts = {}
+            for f, v in zip((field, bare), rock_fields(x, y, z, n[2])):
+                f.append(v if v != 0.0 else -1e-6)
 
-    def cut(a, b):
-        key = (a, b) if a < b else (b, a)
-        k = cuts.get(key)
-        if k is None:
-            t = field[key[0]] / (field[key[0]] - field[key[1]])
-            pa, pb = coords[key[0]], coords[key[1]]
-            na, nb = normals[key[0]], normals[key[1]]
-            n = [na[i] + (nb[i] - na[i]) * t for i in range(3)]
-            ln = math.sqrt(sum(c * c for c in n)) or 1.0
-            k = cuts[key] = len(coords)
-            coords.append(tuple(pa[i] + (pb[i] - pa[i]) * t for i in range(3)))
-            normals.append(tuple(c / ln for c in n))
-            field.append(0.0)
-        return k
+    def cutter(along):
+        """The cut along the 0 line of one field (field or bare): the point where it crosses the edge from a to
+        b, the same for both faces along the edge, with both fields carried on to it."""
+        cuts = {}
 
+        def cut(a, b):
+            key = (a, b) if a < b else (b, a)
+            k = cuts.get(key)
+            if k is None:
+                t = along[key[0]] / (along[key[0]] - along[key[1]])
+                pa, pb = coords[key[0]], coords[key[1]]
+                na, nb = normals[key[0]], normals[key[1]]
+                n = [na[i] + (nb[i] - na[i]) * t for i in range(3)]
+                ln = math.sqrt(sum(c * c for c in n)) or 1.0
+                k = cuts[key] = len(coords)
+                coords.append(tuple(pa[i] + (pb[i] - pa[i]) * t for i in range(3)))
+                normals.append(tuple(c / ln for c in n))
+                for f in (field, bare):
+                    v = 0.0 if f is along else f[key[0]] + (f[key[1]] - f[key[0]]) * t
+                    f.append(v if v != 0.0 or f is along else -1e-6)
+            return k
+        return cut
+
+    cut_crags, cut_bare = cutter(field), cutter(bare)
     x0p, y0p, step, w, h = PRINT_MAP
     made = []
     for tile, faces in zip(tiles, tile_faces_all):
         name = tile[0]
-        pieces = [piece for f in faces for piece in _rock_pieces(f, field, cut)]
-        used = sorted({v for f, _ in pieces for v in f})
+        # (points, crags, bare rock) for every piece
+        pieces = []
+        for f in faces:
+            for piece, crags in _rock_pieces(f, field, cut_crags):
+                if crags:
+                    pieces += [(q, True, rock) for q, rock in _rock_pieces(piece, bare, cut_bare)]
+                else:
+                    pieces.append((piece, False, False))
+        used = sorted({v for f, _, _ in pieces for v in f})
         local = {g: k for k, g in enumerate(used)}
         me = bpy.data.meshes.new(name)
-        me.from_pydata([coords[g] for g in used], [], [tuple(local[g] for g in f) for f, _ in pieces])
+        me.from_pydata([coords[g] for g in used], [], [tuple(local[g] for g in f) for f, _, _ in pieces])
+        # which faces the crags stand on (build_crags), and which the forest keeps off (TerrainProbe)
+        me.attributes.new("crag", "BOOLEAN", "FACE").data.foreach_set("value", [crags for _, crags, _ in pieces])
         mats, uvs = [], []
-        for f, rock in pieces:
+        for f, _, rock in pieces:
             mats.append(1 if rock else 0)
             p = [coords[g] for g in f]
             if not rock:
@@ -1807,7 +1834,7 @@ def build_terrain():
                 uvs += (qy / 4.0, qz / 4.0) if abs(nx) >= abs(ny) else (qx / 4.0, qz / 4.0)
         me.materials.append(M["snow"])
         if any(mats):
-            me.materials.append(M["cliff"])
+            me.materials.append(M["crag"])
         me.polygons.foreach_set("material_index", mats)
         me.uv_layers.new(name="UVMap").data.foreach_set("uv", uvs)
         if name == "Terrain_%d_%d" % (TILE_X.index(HERO_TILE[0]), TILE_Y.index(HERO_TILE[2])):
@@ -1828,12 +1855,234 @@ def build_terrain():
         ob = bpy.data.objects.new(name, me)
         coll("Terrain").objects.link(ob)
         made.append(ob)
+    hero = next(t for t in tiles if tuple(t[1:5]) == HERO_TILE)
+    hero_far(bpy.data.objects[hero[0]])
     return made
+
+
+# Unity draws the hero tile from a far lighter mesh where the game camera is more than this many metres from its
+# middle: its fine grid carries the prints and the trodden snow, which no one sees from there
+HERO_FAR_AT = 80.0
+# the share of the hero tile's triangles that the far mesh keeps: enough that it stands nowhere more than a few
+# centimetres off the tile, so that its banks and the river's bed keep their shape (Crest's depth cache of the
+# river bed, which looks down on the whole zone, sees the far mesh too)
+HERO_FAR_SHARE = 0.07
+
+
+def hero_far(tile):
+    """The hero tile as Unity draws it from far off (HERO_FAR_AT; a LODGroup of the tile's own, see
+    export_unity.py; Blender always renders the tile itself): the tile's mesh cut down to HERO_FAR_SHARE of its
+    triangles by collapsing the edges whose loss changes its shape least, so that the prints go first and the
+    banks and the river's bed keep their shape. The points round its edge stay as they are, with their normals,
+    so that it meets its neighbours where the tile does. A mesh of no object, kept on the tile's mesh (far_mesh,
+    far_at), so that nothing but the Unity export and tricount.py sees it."""
+    me = tile.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    edge = {v.index for v in bm.verts if v.is_boundary}
+    bm.free()
+    normal = {loop.vertex_index: tuple(n.vector) for loop, n in zip(me.loops, me.corner_normals)}
+    keep = {tuple(me.vertices[i].co): normal[i] for i in edge}
+    # Blender's Decimate on a stand-in object: it collapses no edge that has a point of weight 0, as the edge's
+    # points have (they are left out of the group)
+    stand = bpy.data.objects.new(me.name + "_Decimate", me.copy())
+    bpy.context.scene.collection.objects.link(stand)
+    inside = stand.vertex_groups.new(name="inside")
+    inside.add([i for i in range(len(me.vertices)) if i not in edge], 1.0, "REPLACE")
+    mod = stand.modifiers.new("Decimate", "DECIMATE")
+    mod.decimate_type = "COLLAPSE"
+    mod.ratio = HERO_FAR_SHARE
+    mod.vertex_group = inside.name
+    mod.use_collapse_triangulate = True
+    far = bpy.data.meshes.new_from_object(stand.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    copy = stand.data
+    bpy.data.objects.remove(stand)
+    bpy.data.meshes.remove(copy)
+    far.name = me.name + "_Far"
+    far.uv_layers.active.data.foreach_set("uv", [c / 3.0 for loop in far.loops
+                                                 for c in far.vertices[loop.vertex_index].co[:2]])
+    kept = sum(tuple(v.co) in keep for v in far.vertices)
+    far.normals_split_custom_set_from_vertices([keep.get(tuple(v.co), tuple(v.normal)) for v in far.vertices])
+    far.use_fake_user = True
+    me["far_mesh"] = far.name
+    me["far_at"] = HERO_FAR_AT
+    print("hero tile: %d triangles, %d from beyond %.0f m (all %d points of its edge kept: %s)" % (
+        sum(len(p.vertices) - 2 for p in me.polygons), sum(len(p.vertices) - 2 for p in far.polygons), HERO_FAR_AT,
+        len(edge), kept == len(edge)))
 
 
 def terrain_objects():
     """The terrain's tiles in the scene as built."""
     return [ob for ob in bpy.data.objects if ob.name.startswith("Terrain") and ob.type == "MESH"]
+
+
+# ============================================================== crags
+# The rock of the steep slopes (rock_fields) broken into blocks, so that it reads as rock and not as a smooth grey
+# plate: ledges that step up the slope, each a block with a face of granite standing nearly upright towards the
+# valley, its two sides, and a top on which the snow lies, rounded over the block's edge so that it shows from
+# below as well as from above. The blocks stand beside and above one another with their faces out of line and
+# leaning back a little, as the rock splits along its joints. On the gentler slopes they stand up out of the snow,
+# fewer and more turned, the snow drifted round their feet; on the cliffs they stand close, the cliff's own bare
+# rock showing in the clefts between them, and where a cliff ends at the top the blocks stand taller and narrower
+# with broken tops, so its skyline is broken. They are small near the boundary, where they are seen close, and
+# larger further out. One object for each terrain tile they stand on (Crags_*), in the Terrain collection, so that
+# they collide and are stood on like the ground, but named apart from the tiles, so that terrain_height does not
+# take their tops for the ground.
+CRAG_SEED = 23
+
+
+def crag_size(d):
+    """How big the blocks are d metres outside the boundary."""
+    return 2.2 if d < 30.0 else (3.0 if d < 70.0 else (4.5 if d < 140.0 else (6.5 if d < 220.0 else 8.5)))
+
+
+def build_crags():
+    # the forest's trees, by the 8 m square they stand in: a block keeps clear of their trunks, and stays under
+    # their crowns
+    trees = {}
+    for ob in coll("Forest").objects:
+        if "trunk" in ob:
+            key = (int(math.floor(ob.location.x / 8.0)), int(math.floor(ob.location.y / 8.0)))
+            trees.setdefault(key, []).append((ob.location.x, ob.location.y, ob.location.z, ob["trunk"],
+                                              0.22 * ob.dimensions.z + 0.5))
+
+    def clear_of_trees(p, out, side, front, back, hw, top):
+        """Whether a block keeps clear of every trunk (its footprint reaching front metres out of the slope from p,
+        back metres into it and hw to either side) and, within the crown of a tree, stays under it (its top, at
+        height top, no more than 1.3 m over the tree's foot)."""
+        kx, ky = int(math.floor(p.x / 8.0)), int(math.floor(p.y / 8.0))
+        span = int(math.ceil((max(front, back, hw) + 6.0) / 8.0))
+        for i in range(kx - span, kx + span + 1):
+            for j in range(ky - span, ky + span + 1):
+                for tx, ty, tz, r, crown in trees.get((i, j), ()):
+                    dx, dy = tx - p.x, ty - p.y
+                    f, s = dx * out.x + dy * out.y, dx * side.x + dy * side.y
+                    gap = math.hypot(max(-back - f, 0.0, f - front), max(abs(s) - hw, 0.0)) - r
+                    if gap < 0.4 or (gap < crown and top > tz + 1.3):
+                        return False
+        return True
+
+    def rock_at(x, y, step):
+        """The crags' field at a point, as build_terrain has it there (the slope from the ground's own heights)."""
+        hx = (ground_height(x + step, y) - ground_height(x - step, y)) / (2.0 * step)
+        hy = (ground_height(x, y + step) - ground_height(x, y - step)) / (2.0 * step)
+        return rock_field(x, y, ground_height(x, y), 1.0 / math.sqrt(1.0 + hx * hx + hy * hy))
+
+    def toward(a, b, d):
+        """The point d metres from a towards b, but no further than a little under half the way."""
+        v = b - a
+        return a + v * min(d / max(v.length, 1e-6), 0.45)
+
+    count = 0
+    tris = 0
+    up = Vector((0.0, 0.0, 1.0))
+    with uv_detour(6):
+        # the blocks stand on the terrain's faces of rock, as many to a face as its area holds (fewer on the
+        # gentler slopes), so a steep wall gets as many as a slope of the same size
+        for t, tile in enumerate(sorted(terrain_objects(), key=lambda o: o.name)):
+            me = tile.data
+            crag = [False] * len(me.polygons)
+            me.attributes["crag"].data.foreach_get("value", crag)
+            if not any(crag):
+                continue
+            x0, x1 = min(v.co.x for v in me.vertices), max(v.co.x for v in me.vertices)
+            y0, y1 = min(v.co.y for v in me.vertices), max(v.co.y for v in me.vertices)
+            c = crag_size(-_RIM_INDEX.query(0.5 * (x0 + x1), 0.5 * (y0 + y1))[0])
+            rng = random.Random(CRAG_SEED * 7919 + t)
+            b = None
+            for poly in me.polygons:
+                if not crag[poly.index]:
+                    continue
+                n = poly.normal
+                flat = math.hypot(n.x, n.y)
+                if flat < 0.3 or n.z < 0.05:
+                    continue
+                grade = min(flat / n.z, 4.0)
+                cliff = smoothstep(0.9, 1.5, grade)         # 0 on a slope of 42 degrees, 1 on a cliff of 56 and over
+                k = int(poly.area / (c * c) * (0.55 + 0.45 * cliff) + rng.random())
+                corners = [me.vertices[i].co for i in poly.vertices]
+                for _ in range(k):
+                    # a point on the face, and the block's own frame: out (down the face, a little turned, more on
+                    # the gentler slopes), along the slope, and up
+                    w0, w1 = rng.random(), rng.random()
+                    if w0 + w1 > 1.0:
+                        w0, w1 = 1.0 - w0, 1.0 - w1
+                    r = rng.randrange(len(corners) - 2)          # one of the face's triangles
+                    q0, q1, q2 = corners[0], corners[1 + r], corners[2 + r]
+                    p = q0 + (q1 - q0) * w0 + (q2 - q0) * w1
+                    turn = rng.uniform(-1.0, 1.0) * (0.45 - 0.2 * cliff)
+                    ox, oy = n.x / flat, n.y / flat
+                    out = Vector((ox * math.cos(turn) - oy * math.sin(turn), ox * math.sin(turn) + oy * math.cos(turn), 0.0))
+                    side = Vector((-out.y, out.x, 0.0))
+                    w = c * rng.uniform(0.6, 1.4)
+                    h = c * rng.uniform(0.35, 0.9) * (0.75 + 0.25 * cliff)     # lower where it stands in the snow
+                    pro = c * rng.uniform(0.0, 0.3)             # how far it stands proud of the slope
+                    skew = c * rng.uniform(-0.12, 0.12)         # one end of its face standing out further than the other
+                    taper = rng.uniform(0.7, 1.0)               # its back narrower than its face
+                    lip = c * rng.uniform(0.1, 0.18)            # the snow rounding its top edge
+                    lean = min(rng.uniform(0.04, 0.18), 0.25 / grade)
+                    tilt_b, tilt_s = rng.uniform(-0.1, 0.1) * h, rng.uniform(-0.2, 0.2) * h     # its top aslant
+                    jitter = [Vector((rng.uniform(-0.09, 0.09) * c, rng.uniform(-0.09, 0.09) * c,
+                                      rng.uniform(-0.07, 0.07) * c)) for _ in range(8)]
+                    # at the top of a cliff, where the slope above is snow again, a taller, narrower block with its
+                    # top broken off aslant
+                    if grade > 1.3 and rock_at(p.x - out.x * 1.1 * c, p.y - out.y * 1.1 * c, 0.5 * c) < 0.0:
+                        h *= rng.uniform(1.4, 2.2)
+                        w *= rng.uniform(0.6, 0.85)
+                        tilt_s = rng.uniform(-0.3, 0.3) * h
+                    back = h / grade + 0.25 * c + 0.4
+                    sink = 0.5 + 0.45 * h + (pro + abs(skew)) * grade + 0.5 * w * abs(math.sin(turn)) * grade + 0.15 * c
+                    hw = 0.5 * w
+                    pl, pr = pro - skew, pro + skew
+                    front = pro + abs(skew) + lean * (h + sink)
+                    # on a cliff, a block whose foot would hang over the snow drifted at the cliff's foot is left out
+                    if grade > 1.3 and rock_at(p.x + out.x * (front + 0.3), p.y + out.y * (front + 0.3), 0.5 * c) < 0.0:
+                        continue
+                    if not clear_of_trees(p, out, side, front, back, 1.05 * hw, p.z + h + abs(tilt_s) + abs(tilt_b)):
+                        continue
+
+                    def corner(f, s, u, j):
+                        """A corner of the block, f out of the slope, s along it and u up from where it stands,
+                        moved a little (jitter[j]), as the rock breaks."""
+                        return p + out * f + side * s + up * u + jitter[j]
+
+                    tfl, tfr = corner(pl, -hw, h - tilt_s, 0), corner(pr, hw, h + tilt_s, 1)
+                    bfl = corner(pl + lean * (h + sink), -hw * 1.05, -sink, 2)
+                    bfr = corner(pr + lean * (h + sink), hw * 1.05, -sink, 3)
+                    tbl = corner(-back, -hw * taper, h - tilt_s + tilt_b, 4)
+                    tbr = corner(-back, hw * taper, h + tilt_s + tilt_b, 5)
+                    bbl, bbr = corner(-back, -hw * 1.05 * taper, -sink, 6), corner(-back, hw * 1.05 * taper, -sink, 7)
+                    # the snow's edge: down the face, and back on the top
+                    lfl, lfr = toward(tfl, bfl, lip), toward(tfr, bfr, lip)
+                    ufl, ufr = toward(tfl, tbl, lip), toward(tfr, tbr, lip)
+                    if b is None:
+                        b = Builder()
+                    faces = [((bfl, bfr, lfr, lfl), out, "crag"), ((lfl, lfr, ufr, ufl), out + up, "snow"),
+                             ((ufl, ufr, tbr, tbl), up, "snow"),
+                             ((bbl, bfl, lfl, ufl, tbl), -side, "crag"), ((bfr, bbr, tbr, ufr, lfr), side, "crag")]
+                    # the back stays in the slope, unless the ground behind falls away (the top of a bluff)
+                    if min(ground_height(q.x, q.y) - q.z for q in (tbl, tbr)) < 0.3:
+                        faces.append(((bbr, bbl, tbl, tbr), -out, "crag"))
+                    for pts, want, mat in faces:
+                        normal = Vector((0.0, 0.0, 0.0))
+                        for q, q2 in zip(pts[1:], pts[2:]):
+                            normal += (q - pts[0]).cross(q2 - pts[0])
+                        if normal.dot(want) < 0.0:
+                            pts = pts[::-1]
+                        f = b.bm.faces.new([b.bm.verts.new(q) for q in pts])
+                        f.material_index = b.mi(M[mat])
+                        for loop, q in zip(f.loops, pts):
+                            if mat == "snow":
+                                loop[b.uv].uv = (q.x / 3.0, q.y / 3.0)
+                            else:
+                                # the rock's picture laid on from the side the face looks to most, as on the
+                                # terrain's rock
+                                loop[b.uv].uv = (q.y / 4.0, q.z / 4.0) if abs(normal.x) >= abs(normal.y) else (q.x / 4.0, q.z / 4.0)
+                        tris += len(pts) - 2
+                    count += 1
+            if b is not None:
+                b.finish("Crags" + tile.name[len("Terrain"):], "Terrain", smooth=False)
+    print("crags: %d blocks, %d triangles" % (count, tris))
 
 
 # the water's sheet is built from cells this many metres square
@@ -1878,7 +2127,8 @@ def build_water():
             for loop in f.loops:
                 co = loop.vert.co
                 # the ripples' picture on a square tile of 4 m: they are as long as they are wide, so nothing
-                # draws out into long streaks (the lamps' columns on the pool are build_reflections)
+                # draws out into streaks that run one way whatever the camera; the columns of light the lamps leave
+                # on the pool are their own reflections, drawn out towards whoever looks
                 loop[b.uv].uv = (co.x / 4.0, co.y / 4.0)
     return b.finish("RiverWater", "Terrain", smooth=False)
 
@@ -1947,65 +2197,6 @@ def build_rapids():
         for loop, (du, dv) in zip(f.loops, ((0, 0), (0.5, 0), (0.5, 0.5), (0, 0.5))):
             loop[b.uv].uv = (u0 + du, v0 + dv)
     return b.finish("RapidsFoam", "Terrain", smooth=False)
-
-
-def build_forest_shade():
-    """The fast water below the ford mirrors the steep, dark forest that stands beyond the right edge of the hero
-    shot. That hillside is not built, so a dark wall stands where it would be: only mirrors see it, neither the
-    camera nor the light does. Its top rises to the right like the hill's skyline."""
-    b = Builder()
-    mi = b.mi(M["shade"])
-    dist = 160.0
-    # (bearing from the placement frame's eye in degrees right of north, how high the skyline stands there in
-    # degrees)
-    line = ((17, 0.5), (19, 14), (21, 30), (24, 45), (28, 58), (40, 66), (80, 66), (88, 1))
-    top, foot = [], []
-    for bearing, rise in line:
-        a = math.radians(bearing)
-        x, y = PLACE_XY[0] + dist * math.sin(a), PLACE_XY[1] + dist * math.cos(a)
-        foot.append(b.bm.verts.new((x, y, -3.0)))
-        top.append(b.bm.verts.new((x, y, 2.8 + dist * math.tan(math.radians(rise)))))
-    for i in range(len(line) - 1):
-        f = b.bm.faces.new((foot[i], foot[i + 1], top[i + 1], top[i]))
-        f.material_index = mi
-        for loop in f.loops:
-            loop[b.uv].uv = (0.0, 0.0)
-    ob = b.finish("ForestShade", "Atmosphere", smooth=False)
-    ob.visible_camera = False
-    ob.visible_diffuse = False
-    ob.visible_shadow = False
-    ob.visible_transmission = False
-    ob.visible_volume_scatter = False
-    return ob
-
-
-def build_reflections():
-    """The village lamps mirrored in the pool: columns of broken light lying on the water below the lamps,
-    where the reference shot shows them. A flat mirror would give them
-    for free; the pool is a rippled one under mist, where a path tracer finds only sparks, so they are laid
-    on the water as pictures. They are part of the hero shot's atmosphere and stay out of the Unity scene,
-    where the water makes its own."""
-    b = Builder()
-    mi = b.mi(M["reflection"])
-    z = -0.035
-    # (place across the picture, far and near end down the picture, width across the picture, which half of the
-    # picture: 0 a lamp's full column on the pool, 1 the faint glints a lamp leaves on the broken river)
-    for fx, y_far, y_near, wide, part in ((0.41, 0.408, 0.465, 0.016, 0), (0.49, 0.412, 0.486, 0.016, 0),
-                                          (0.55, 0.428, 0.522, 0.02, 0), (0.655, 0.392, 0.445, 0.018, 0),
-                                          (0.762, 0.575, 0.72, 0.022, 1), (0.99, 0.6, 0.66, 0.02, 1)):
-        corners = (frame_point(fx - wide / 2, y_near, z), frame_point(fx + wide / 2, y_near, z),
-                   frame_point(fx + wide / 2, y_far, z), frame_point(fx - wide / 2, y_far, z))
-        f = b.bm.faces.new([b.bm.verts.new(q) for q in corners])
-        f.material_index = mi
-        for loop, (u, v) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
-            loop[b.uv].uv = (0.5 * (part + u), v)
-    ob = b.finish("LampReflections", "Atmosphere", smooth=False)
-    ob.visible_diffuse = False
-    ob.visible_glossy = False
-    ob.visible_shadow = False
-    ob.visible_transmission = False
-    ob.visible_volume_scatter = False
-    return ob
 
 
 # ============================================================== props near the camera
@@ -2686,11 +2877,11 @@ def build_stepping_stones(path, later=()):
     return b.finish("SteppingStones", "Props")
 
 
-def snow_on_log(b, p0, p1, radius, seed, cover=0.8):
+def snow_on_log(b, p0, p1, radius, seed, cover=0.8, subdiv=3):
     """A ridge of snow lying along the top of a log."""
     p0, p1 = Vector(p0), Vector(p1)
     dd = p1 - p0
-    vs = b.blob((0, 0, 0), (dd.length * 0.5 * cover, radius * 0.95, radius * 0.62), M["snowcap"], subdiv=3, rough=0.3,
+    vs = b.blob((0, 0, 0), (dd.length * 0.5 * cover, radius * 0.95, radius * 0.62), M["snowcap"], subdiv=subdiv, rough=0.3,
                 seed=seed, flat_bottom=True, uv_off=b.part_off())
     R = Matrix.Translation((p0 + p1) / 2 + Vector((0, 0, radius * 0.72))) @ Matrix.Rotation(math.atan2(dd.y, dd.x), 4, "Z") @ \
         Matrix.Rotation(-math.atan2(dd.z, dd.xy.length), 4, "Y")
@@ -2861,14 +3052,8 @@ def build_bridge():
         for p in shard:
             if p.co.z > q.z + tall * 0.5:     # broken off: the top edge is ragged
                 p.co.z += rng.uniform(-0.12, 0.03)
-    # logs 3 and 12 float side by side in the deep water, and the water has frozen round them: a collar of ice
-    # along each, lying on the water
-    with uv_detour(4):
-        for k, i in enumerate((3, 12)):
-            p0, p1, r, _snow = spans[i]
-            mid = (p0 + p1) / 2
-            along = p1 - p0
-            ice_shelf(b, (mid.x, mid.y, -0.02), (along.length * 0.42, r + 0.14), math.atan2(along.y, along.x), seed=90 + k)
+    # logs 3 and 12 float side by side in the deep water, open water round them: the fast current under the deck
+    # keeps it from freezing (a collar of ice along each read as two flat pale slabs under the log in the hero shot)
     return b.finish("BrokenBridge", "Props")
 
 
@@ -3084,36 +3269,51 @@ def build_ice(shore):
     return ob
 
 
+# The snow on a rock lies deepest on its top and on the side away from the wind, which comes down the valley from
+# the south-west: there the faces turned north and east hold more of it (SNOW_LEE: how much more, for a face turned
+# wholly east, and wholly north)
+SNOW_LEE = (0.3, 0.5)
+
+
+def capped_rock(b, center, radii, mat, seed, depth, subdiv=3, rough=0.2, nscale=1.4, bare=0.1, full=0.5, salt=0):
+    """A rock (a blob of rough) and the snow lying on it, which build_rocks' rocks share. The cap is the rock's own
+    shape (the same blob) lifted off it by the depth of the snow, so it follows every bump of the rock's top: a
+    soft pillow over the top, depth metres deep where the snow lies fully (where a face's lie, its upward part plus
+    its lean to the lee, SNOW_LEE, is full or more), thinning down the sides to nothing where the lie is bare. There
+    its rounded edge tucks 2 cm into the rock, so the snow drapes over the rock instead of sitting on it like a lid,
+    and the steep sides and the windward face stay bare."""
+    center = Vector(center)
+    b.blob(center, radii, mat, subdiv=subdiv, rough=rough, seed=seed, nscale=nscale)
+    for v in b.blob(center, radii, M["snowcap"], subdiv=subdiv, rough=rough, seed=seed, nscale=nscale):
+        n = (v.co - center).normalized()
+        lie = n.z + SNOW_LEE[1] * n.y + SNOW_LEE[0] * n.x + 0.12 * noise.noise(n * 2.0 + Vector((0.0, 0.0, 650.0 + salt)))
+        v.co += n * (depth * smoothstep(bare, full, lie) - 0.02)
+
+
 def build_rocks(spots):
     b = Builder()
     for i, (x, y, z, s) in enumerate(spots):
         wet = z <= 0.0                      # standing in the river
         if not wet and x > 1.0 and -1.5 < y < 1.5:
             # the near bank by the ice, in the bottom right of the hero shot: a few rounded rocks, brown with the
-            # earth, half buried in the drifted snow. Small stones there are snowed under
+            # earth, half buried in the drifted snow, their caps drawn deepest on their north and east sides, in
+            # the lee of the wind off the land; their west ends and a dark band of their south faces stay bare.
+            # Small stones there are snowed under
             if s < 0.15:
                 continue
-            center = Vector((x, y, z))
-            radii = (s * 1.3, s * 0.8, s * 0.75)
-            sub = 4 if s >= 0.3 else 3
-            b.blob(center, radii, M["bankrock"], subdiv=sub, rough=0.2, seed=600 + i, nscale=1.4)
-            # the cap is the rock's own shape (the same blob) lifted off it by the depth of the snow: a soft pillow
-            # over the top, deepest on the side away from the hero camera and on the right, in the lee of the wind
-            # off the land. Its rounded edge tucks into the rock, so it drapes over it instead of sitting on it like
-            # a lid, and leaves the rock's left end and a dark band of its near face bare
-            for v in b.blob(center, radii, M["snowcap"], subdiv=sub, rough=0.2, seed=600 + i, nscale=1.4):
-                n = (v.co - center).normalized()
-                lie = n.z + 0.5 * n.y + 0.3 * n.x + 0.12 * noise.noise(n * 2.0 + Vector((0.0, 0.0, 650.0 + i)))
-                v.co += n * (s * 0.17 * smoothstep(0.1, 0.5, lie) - 0.02)
+            capped_rock(b, (x, y, z), (s * 1.3, s * 0.8, s * 0.75), M["bankrock"], 600 + i, s * 0.17,
+                        subdiv=4 if s >= 0.3 else 3, salt=i)
             continue
-        b.blob((x, y, z), (s, s * 0.8, s * (0.6 if wet else 0.62)), M["wetstone"] if wet else M["boulder"], subdiv=3, rough=0.38,
-               seed=600 + i, nscale=1.6)
         if s < 0.25:
-            continue  # small stones stay bare and dark
-        # the snow lies on the top and down the side away from the hero camera, and leaves the near face bare
-        top = s * (0.44 if wet else 0.52)
-        b.blob((x - s * 0.1, y + s * 0.16, z + top), (s * 0.8, s * 0.66, s * 0.17), M["snowcap"], subdiv=3, rough=0.4,
-               seed=650 + i, flat_bottom=True)
+            # small stones stay bare and dark
+            b.blob((x, y, z), (s, s * 0.8, s * (0.6 if wet else 0.62)), M["wetstone"] if wet else M["boulder"], subdiv=3,
+                   rough=0.38, seed=600 + i, nscale=1.6)
+            continue
+        # the boulders down the bank and the one in the current: their snow drapes over their tops in the same way,
+        # thinner on the boulder in the river, where the spray wets its sides and only its crown holds snow
+        capped_rock(b, (x, y, z), (s, s * 0.8, s * (0.6 if wet else 0.62)), M["wetstone"] if wet else M["boulder"],
+                    600 + i, s * (0.11 if wet else 0.15), rough=0.38, nscale=1.6, bare=0.35 if wet else 0.22,
+                    full=0.8 if wet else 0.7, salt=i)
     return b.finish("BankRocks", "Props")
 
 
@@ -3364,34 +3564,163 @@ def build_character(pos, yaw):
     under_cloak = ((l_elbow, l_wrist, 0.049), (l_wrist, l_wrist + l_hand_fwd * 0.1, 0.034))
 
     # legs and boots. The weight is on the left leg and the right foot is turned out. The legs are in loose wool
-    # trousers (the cloak's picture wrapped round each leg, so that two of its folds run down it), tucked into tall
-    # boots of soft leather whose tops are turned down
+    # trousers (the cloak's picture wrapped round each leg, so that two of its painted folds run down it, and the
+    # cloth's own folds stand where they are painted), bloused at the knee over leg wraps: a band of pale wool wound
+    # up the shin from the boot to under the knee and held by two leather thongs crossed over it, as northmen wore
+    # them. Below, tall boots of soft leather whose tops are turned down, creased where the ankle bends
+    def bell(z, at, width):
+        return math.exp(-((z - at) / width) ** 2)
+
     for i, (x, turn, hip) in enumerate(((-0.15, 0.0, -0.132), (0.04, math.radians(38), 0.042))):
         heel = Vector((x, 0.0, 0.0))
         toe = Vector((math.sin(turn), math.cos(turn), 0.0))
         knee = Vector((x * 0.97 + 0.004 * i, 0.022 + 0.01 * i, 0.5))
-        limb([heel + Vector((0, 0.01, 0.2)), heel + Vector((0, 0.012, 0.32)), knee + Vector((0, -0.004, -0.06)), knee,
-              Vector((x * 0.96, 0.006, 0.66)), Vector((x * 0.94 + hip * 0.06, -0.004, 0.8)),
-              Vector((hip, -0.012, 0.93))],
-             (0.058, 0.064, 0.059, 0.061, 0.07, 0.073, 0.068), M["wool"], segs=10)
-        # the boot: a lathe round the heel's upright, of a profile (radius, height) that runs up the shaft from
-        # the narrow ankle over the calf, out under the turned-down top, up its outside and over its rim into the
-        # boot. Its top is as high and as wide as the old boot's rolled top, so from behind it looks the same
-        prof = ((0.054, 0.03), (0.056, 0.065), (0.053, 0.1), (0.057, 0.13), (0.062, 0.158), (0.065, 0.175),
-                (0.072, 0.177), (0.078, 0.19), (0.0805, 0.212), (0.079, 0.233), (0.0745, 0.244), (0.068, 0.241))
-        boot = []
-        for r, z in prof:
-            c = heel + Vector((0.0, 0.006 * z / 0.25, z))
-            boot.append([b.bm.verts.new(c + Vector((math.cos(2 * math.pi * j / 12) * r,
-                                                     math.sin(2 * math.pi * j / 12) * r, 0.0)))
-                         for j in range(12)])
+        # the leg's middle line, by height: up the shin inside the boot, the knee, the thigh to the hip
+        spine = ((0.2, heel + Vector((0, 0.01, 0.2))), (0.32, heel + Vector((0, 0.012, 0.32))),
+                 (0.44, knee + Vector((0, -0.004, -0.06))), (0.5, knee), (0.66, Vector((x * 0.96, 0.006, 0.66))),
+                 (0.8, Vector((x * 0.94 + hip * 0.06, -0.004, 0.8))), (0.93, Vector((hip, -0.012, 0.93))))
+
+        def middle(z):
+            return Vector((table([(h, p.x) for h, p in spine], z), table([(h, p.y) for h, p in spine], z), z))
+
+        # round the leg: a = 0 where the knee points (half as far turned out as the foot), increasing to the left,
+        # so that the faces of rings and bands made in that order look out
+        ka = 0.5 * turn
+        front, left = Vector((math.sin(ka), math.cos(ka), 0.0)), Vector((-math.cos(ka), math.sin(ka), 0.0))
+
+        def shin(z, a):
+            """The shin under the wraps: the calf rounds out behind, the bone is flatter in front."""
+            r = table(((0.2, 0.046), (0.25, 0.047), (0.31, 0.051), (0.37, 0.051), (0.42, 0.049), (0.46, 0.049)), z)
+            return r * (1.0 + 0.1 * bell(z, 0.33, 0.06) * max(0.0, -math.cos(a)) - 0.05 * max(0.0, math.cos(a)) ** 2)
+
+        def cloth(z, a):
+            """The trousers' distance from the leg's middle line: tight under the wraps, then bloused out over
+            their top in uneven puckers, out over the kneecap and creased across behind the knee, and above the
+            knee loose, with two long folds up the thigh where the picture paints them."""
+            if z <= 0.455:
+                return shin(z, a) - 0.001
+            r = table(((0.455, 0.05), (0.468, 0.062), (0.48, 0.069), (0.495, 0.071), (0.515, 0.068), (0.54, 0.066),
+                       (0.57, 0.067), (0.62, 0.069), (0.66, 0.071), (0.8, 0.073), (0.93, 0.068)), z)
+            r += 0.007 * bell(z, 0.482, 0.016) * math.sin(7 * a + 1.3 + 2.1 * i) * (0.65 + 0.35 * math.sin(3 * a + i))
+            r += 0.01 * bell(z, 0.537, 0.028) * max(0.0, math.cos(a)) ** 2
+            r += 0.005 * bell(z, 0.53, 0.04) * max(0.0, -math.cos(a)) ** 1.5 * math.sin((z - 0.474) / 0.021 * math.pi)
+            r += 0.008 * smoothstep(0.53, 0.62, z) * fold(2 * a + twist(z))
+            return r
+
+        def twist(z):
+            """The folds of the thigh wind a little round the leg as they run down to the knee; the picture's
+            painted folds are turned with them (the trousers' U below)."""
+            return 0.5 + 1.7 * i + (5.0 - 10.0 * i) * (z - 0.55)
+
+        segs = 14
+        heights = (0.2, 0.3, 0.4, 0.445, 0.455, 0.462, 0.47, 0.478, 0.486, 0.495, 0.506, 0.517, 0.528, 0.539, 0.55,
+                   0.562, 0.575, 0.595, 0.62, 0.66, 0.7, 0.75, 0.8, 0.865, 0.93)
+        rings = []
+        for z in heights:
+            c = middle(z)
+            rings.append([b.bm.verts.new(c + (front * math.cos(a) + left * math.sin(a)) * cloth(z, a))
+                          for a in (2 * math.pi * j / segs for j in range(segs))])
+        wm = b.mi(M["wool"])
+        for k in range(len(heights) - 1):
+            for j in range(segs):
+                jj = (j + 1) % segs
+                f = b.bm.faces.new((rings[k][j], rings[k][jj], rings[k + 1][jj], rings[k + 1][j]))
+                f.material_index = wm
+                for loop, (u, kk) in zip(f.loops, ((j, k), (j + 1, k), (j + 1, k + 1), (j, k + 1))):
+                    loop[b.uv].uv = (u / segs / 3.0 + (twist(heights[kk]) - 0.5) / (12 * math.pi), 0.3 + heights[kk] - 0.2)
+
+        # the wraps: a band 6 cm wide wound upwards from inside the boot, each turn laid over the top of the one
+        # below, so that the lower edge of every turn stands out a little, rolled; they end tucked in under the
+        # bloused cloth. Rows across the band: (how far across it from its lower edge, how far it stands out)
+        z0, z1, pitch, steps = 0.15, 0.452, 0.041, 16
+        band = 0.058
+        across = ((0.0, 0.0042), (0.08, 0.0078), (0.25, 0.0072), (0.6, 0.0022), (1.0, 0.0))
+        n = int(math.ceil((z1 - z0) / pitch * steps))
+        mr = b.mi(M["wraps"])
+        grid = []
+        for k in range(n + 1):
+            a = 2 * math.pi * k / steps
+            edge = z0 + pitch * k / steps + 0.004 * math.sin(1.3 * a + 2.0 * i)    # wound by hand, not quite even
+            row = []
+            for v, out in across:
+                z = min(edge + v * band, z1 + 0.004)
+                lift = out if edge + v * band <= z1 + 0.004 else 0.0008
+                c = middle(z)
+                row.append(b.bm.verts.new(c + (front * math.cos(a) + left * math.sin(a)) * (shin(z, a) + 0.0012 + lift)))
+            grid.append(row)
+        for k in range(n):
+            for m in range(len(across) - 1):
+                f = b.bm.faces.new((grid[k][m], grid[k + 1][m], grid[k + 1][m + 1], grid[k][m + 1]))
+                f.material_index = mr
+                for loop, (kk, mm) in zip(f.loops, ((k, m), (k + 1, m), (k + 1, m + 1), (k, m + 1))):
+                    loop[b.uv].uv = (kk * 2 * math.pi * 0.052 / steps / 0.25, across[mm][0] * band / 0.25 + 0.37 * i)
+
+        # the two thongs, crossed over the wraps from the boot's top to under the knee and tied there
         lm = b.mi(M["leather"])
+        for s, a0 in ((1.0, 0.4 + i), (-1.0, 0.4 + i + math.pi)):
+            pts = []
+            for k in range(25):
+                t = k / 24.0
+                z = 0.235 + 0.205 * t
+                pts.append((z, a0 + s * 2 * math.pi * 1.45 * t))
+            strip = []
+            for z, a in pts:
+                dirn = front * math.cos(a) + left * math.sin(a)
+                c = middle(z)
+                r = shin(z, a) + 0.0012 + 0.0062
+                strip.append([b.bm.verts.new(c + dirn * (r + dr) + Vector((0, 0, dz)))
+                              for dz, dr in ((-0.0045, 0.0008), (0.0, 0.0024), (0.0045, 0.0008))])
+            for k in range(len(strip) - 1):
+                for m in range(2):
+                    corners = ((k, m), (k + 1, m), (k + 1, m + 1), (k, m + 1))
+                    if s < 0:           # the thong that winds the other way: its faces still look out
+                        corners = corners[::-1]
+                    f = b.bm.faces.new([strip[kk][mm] for kk, mm in corners])
+                    f.material_index = lm
+                    for loop, (kk, mm) in zip(f.loops, corners):
+                        loop[b.uv].uv = (kk * 0.04, mm * 0.01)
+        at = 0.444
+        knot = middle(at) + (front * math.cos(0.4 + i) + left * math.sin(0.4 + i)) * (shin(at, 0.4 + i) + 0.01)
+        b.blob(knot, (0.011, 0.011, 0.008), M["leather"], subdiv=1, rough=0.2, seed=790 + i)
+        dirn = front * math.cos(0.4 + i) + left * math.sin(0.4 + i)
+        for k, (da, length) in enumerate(((-0.25, 0.05), (0.2, 0.04))):
+            d2 = front * math.cos(0.4 + i + da) + left * math.sin(0.4 + i + da)
+            tube([knot + dirn * 0.004, knot + d2 * 0.012 + Vector((0, 0, -0.5 * length)),
+                  knot + d2 * 0.011 + Vector((0, 0, -length))], (0.0032, 0.003, 0.0026), M["leather"], segs=4,
+                 flat=0.5, off=tuple(d2), gen=random.Random(791 + i))
+
+        # the boot: a lathe round the heel's upright, of a profile (radius, height, crease) that runs up the shaft
+        # from the narrow ankle over the calf, out under the turned-down top, up its outside and over its rim into the
+        # boot. Its top is as high and as wide as the old boot's rolled top, so from behind it looks the same. The
+        # soft leather creases across where the ankle bends (crease: out or in), most over the instep, little
+        # behind; the shaft slouches in a few long folds, and the turned-down top is uneven
+        prof = ((0.054, 0.03, 0), (0.056, 0.055, 0), (0.0565, 0.066, 1), (0.0545, 0.077, -1), (0.0555, 0.088, 1),
+                (0.0525, 0.1, -1), (0.0545, 0.111, 1), (0.0545, 0.121, -0.5), (0.057, 0.13, 0), (0.062, 0.158, 0),
+                (0.065, 0.175, 0), (0.072, 0.177, 0), (0.078, 0.19, 0), (0.0805, 0.212, 0), (0.079, 0.233, 0),
+                (0.0745, 0.244, 0), (0.068, 0.241, 0))
+        bsegs = 16
+        toe_a = math.atan2(toe.y, toe.x)
+        boot = []
+        for r, z, crease in prof:
+            c = heel + Vector((0.0, 0.006 * z / 0.25, z))
+            row = []
+            for j in range(bsegs):
+                a = 2 * math.pi * j / bsegs
+                facing = math.cos(a - toe_a)                    # 1 over the instep, -1 behind the heel
+                rr = r + crease * 0.0045 * (0.3 + 0.7 * max(0.0, facing)) * (0.8 + 0.4 * math.sin(4 * a + z * 90.0)) + \
+                    0.003 * bell(z, 0.148, 0.022) * math.sin(5 * a + 1.0 + 2.0 * i)
+                zz = z + (0.006 * facing if crease else 0.0)    # the creases run down towards the heel
+                if z >= 0.177:
+                    rr *= 1.0 + 0.035 * math.sin(3 * a + 1.0 + 2.0 * i)
+                    zz += 0.004 * math.sin(2 * a + 2.0 * i) * (z - 0.17) / 0.07
+                row.append(b.bm.verts.new(c + Vector((math.cos(a) * rr, math.sin(a) * rr, zz - z))))
+            boot.append(row)
         for k in range(len(prof) - 1):
-            for j in range(12):
-                f = b.bm.faces.new((boot[k][j], boot[k][(j + 1) % 12], boot[k + 1][(j + 1) % 12], boot[k + 1][j]))
+            for j in range(bsegs):
+                f = b.bm.faces.new((boot[k][j], boot[k][(j + 1) % bsegs], boot[k + 1][(j + 1) % bsegs], boot[k + 1][j]))
                 f.material_index = lm
                 for loop, (u, kk) in zip(f.loops, ((j, k), (j + 1, k), (j + 1, k + 1), (j, k + 1))):
-                    loop[b.uv].uv = (u / 12, prof[kk][1])
+                    loop[b.uv].uv = (u / bsegs, prof[kk][1])
         foot = heel + toe * 0.075
         spin = Matrix.Rotation(-turn, 3, "Z")
         for v in b.blob(foot + Vector((0, 0, 0.055)), (0.066, 0.155, 0.06), M["leather"], subdiv=2, rough=0.06, seed=770 + i):
@@ -3911,7 +4240,7 @@ def build_head(b, mid):
 
 
 # ============================================================== houses
-ROOF_PICTURE = 6.4    # metres of slope, from the ridge down, covered by the picture of a roof slope: the hall's slope
+ROOF_SNOW_TILE = 1.5  # metres of roof slope covered by one tile of the roof snow
 LOG_PICTURE = 1.8     # metres of log covered by one picture of a log course (the paintings show 0.3 m thick logs)
 
 
@@ -3964,9 +4293,9 @@ def hall_finial(b, end, ext, head, front, seed):
 def build_hall_front(b, W, D, top, ridge_h, cross_z, rng):
     """The hall's front gable as the reference shows it, in the hall's own frame: dark upright boards with a
     king post hanging from the crossing of the barge boards (at height cross_z), a pair of tall lit windows
-    over a railed balcony on two posts, and under it a double door of upright planks. The windows, the
-    balcony and the door stand right of the gable's middle, where the reference has them. Returns where the
-    windows glow."""
+    over a railed balcony on two posts; under it is the double door (build_door, from build_house). The windows,
+    the balcony and the door stand right of the gable's middle, where the reference has them. Returns the windows'
+    lights (window_light): where each stands, just outside its pane, and the way it faces."""
     tanp = (ridge_h - top) / (W / 2)
     wall = -D / 2 - 0.15            # the face of the log wall below
     # the gable: upright boards, their tops cut along the roof
@@ -3990,7 +4319,7 @@ def build_hall_front(b, W, D, top, ridge_h, cross_z, rng):
         c = Vector((wx, wall - 0.01, 3.48))
         b.box(c + Vector((0, 0.03, 0)), (0.56, 0.05, 1.02), M["darkwood"])
         b.box(c, (0.42, 0.03, 0.88), M["window"], tile=0.44, uv_off=(0.025 - (wx - 0.21) / 0.44, -(c.z - 0.44) / 0.44))
-        lights.append(c + Vector((0, -0.8, 0)))
+        lights.append((c + Vector((0, -WINDOW_OUT, 0)), Vector((0, -1, 0))))
     # the balcony: a plank floor at the top of the wall below, the round ends of its joists under its edge,
     # snow along the edge, a railing of balusters with snow on its handrail, and a post at each front corner.
     # The railing is weathered grey wood: only the sky lights it, and dark planks would vanish against the gable
@@ -4016,33 +4345,108 @@ def build_hall_front(b, W, D, top, ridge_h, cross_z, rng):
         b.cylinder((x, yr, -0.5), (x, yr, zr), 0.09, segs=8, side=M["planks"], cap=M["logend"])
     b.blob((mx, yr, zr + 0.02), ((x1 - x0) / 2, 0.09, 0.07), M["snowcap"], subdiv=3, rough=0.25, seed=rng.randint(0, 99),
            flat_bottom=True)
-    # the double door of upright planks, a dark slit between its leaves, under a heavy lintel. Its lantern is
-    # one of the house's lanterns
-    d0, d1, dh = -0.52, 1.42, 1.6
-    yd, w = wall - 0.05, (d1 - d0) / 8
-    for i in range(8):
-        vs = b.box((d0 + (i + 0.5) * w, yd - 0.008 * (i % 2), dh / 2 - 0.05), (w - (0.035 if i == 3 else 0.008), 0.06, dh + 0.1),
-                   M["planks"])
-        upright_uv(b, vs, 0.9)
-    for x in (d0 - 0.08, d1 + 0.08):
-        b.box((x, yd - 0.02, dh / 2 + 0.02), (0.16, 0.12, dh + 0.24), M["darkwood"])
-    b.box(((d0 + d1) / 2, yd - 0.03, dh + 0.12), (d1 - d0 + 0.5, 0.16, 0.22), M["darkwood"])
     return lights
 
 
+# doors (build_door): the opening between the jambs, the hall's double door, the jambs' width, the top of the
+# threshold above the house's ground, the clear height from the threshold up to the lintel, and the lintel's height
+DOOR_WIDTH = 1.0
+DOOR_WIDE = 1.94
+DOOR_JAMB = 0.12
+DOOR_SILL = 0.14
+DOOR_CLEAR = 1.98
+DOOR_LINTEL = 0.12
+
+
+def build_door(b, x, y, out, width, rng, double=False):
+    """A door in a log wall, in the house's frame: an opening width wide between two squared jambs, centred at x in
+    the gable wall whose middle line is at y; out (+1 or -1) is the side of the wall that is outside. A heavy lintel
+    lies over it with a little snow on it, a threshold under it, and a flat step stone in front, swept clear. The
+    leaf (two for a double door) is of upright planks a hand in from the wall's face, with two battens across it,
+    iron strap hinges and a ring. Returns the middle of the threshold's outer edge, on the ground."""
+    t = 0.3                                  # the wall's thickness: a log's diameter
+    zs, zc = DOOR_SILL, DOOR_SILL + DOOR_CLEAR
+    face = y + out * t / 2
+    for sx in (-1, 1):                       # the jambs, from the footing up to the lintel
+        b.box((x + sx * (width + DOOR_JAMB) / 2, y, zc / 2), (DOOR_JAMB, t + 0.03, zc), M["darkwood"], bevel=0.012)
+    b.box((x, y, zc + DOOR_LINTEL / 2), (width + 2 * DOOR_JAMB + 0.36, t - 0.02, DOOR_LINTEL), M["darkwood"], bevel=0.015)
+    b.blob((x, face, zc + DOOR_LINTEL), (width / 2 + 0.2, 0.08, 0.045), M["snowcap"], subdiv=2, rough=0.25,
+           seed=rng.randint(0, 999), flat_bottom=True)
+    b.box((x, y + out * 0.02, zs / 2), (width + 2 * DOOR_JAMB, t + 0.06, zs), M["darkwood"], bevel=0.02)
+    b.box((x, face + out * 0.33, -0.04), (width + 0.5, 0.56, 0.2), M["stone"], tile=0.8, bevel=0.04)
+    for sx in (-1, 1):                       # what the broom left at the step's ends
+        b.blob((x + sx * (width / 2 + 0.3), face + out * 0.33, 0.04), (0.16, 0.3, 0.06), M["snowcap"], subdiv=2,
+               rough=0.3, seed=rng.randint(0, 999), flat_bottom=True)
+    yl = y - out * 0.04                      # the leaf's middle line
+    yo = yl + out * 0.025                    # its outer face
+    leaves = ((x - width / 2, x), (x, x + width / 2)) if double else ((x - width / 2, x + width / 2),)
+    for k, (x0, x1) in enumerate(leaves):
+        planks = max(3, round((x1 - x0) / 0.19))
+        w = (x1 - x0) / planks
+        for i in range(planks):
+            vs = b.box((x0 + (i + 0.5) * w, yl + out * rng.uniform(-0.006, 0.006), (zs + zc) / 2),
+                       (w - 0.012, 0.05, zc - zs - 0.01), M["planks"])
+            upright_uv(b, vs, 0.9)
+        hinge, sx = (x0, 1) if k == 0 else (x1, -1)          # each leaf hangs from its outer edge
+        for zb in (zs + 0.38, zc - 0.38):
+            b.box(((x0 + x1) / 2, yo + out * 0.012, zb), (x1 - x0 - 0.05, 0.025, 0.11), M["planks"])
+            L = (x1 - x0) * 0.72
+            b.box((hinge + sx * L / 2, yo + out * 0.03, zb), (L, 0.012, 0.045), M["iron"])
+        # the ring, on the edge away from the hinges, hanging from a little plate
+        rx, rz = hinge + sx * ((x1 - x0) - 0.14), zs + 1.0
+        b.box((rx, yo + out * 0.03, rz + 0.05), (0.07, 0.012, 0.09), M["iron"])
+        ring = [Vector((rx + 0.05 * math.sin(a), yo + out * 0.045, rz - 0.035 + 0.05 * math.cos(a)))
+                for a in (2 * math.pi * i / 10 for i in range(11))]
+        for p, q in zip(ring[:-1], ring[1:]):
+            b.cylinder(p, q, 0.008, segs=5, side=M["iron"])
+    return Vector((x, face + out * 0.02, 0.0))
+
+
+def roof_underside(x, W, wall_top, pitch, eave=0.65, th=0.34):
+    """The height of a roof's underside over the point x across the house (its frame), as build_house lays the
+    slabs: the eaves come down low over the long walls."""
+    tanp = math.tan(math.radians(pitch))
+    ridge_h = wall_top + (W / 2) * tanp
+    cx = (W / 2 + eave) / 2
+    return ridge_h - tanp * (abs(x) + 0.02 * cx) + th / 2 - th / (2 * math.cos(math.radians(pitch)))
+
+
 def build_house(name, W=6.0, D=8.0, wall_h=2.6, pitch=40, dragon=False, grand=False, chimney=True,
-                windows=((0, 1.3),), door=True, seed=0, side_windows=None, lanterns=(), porch=False, barge="darkwood"):
+                windows=((0, 1.3),), door=None, seed=0, side_windows=None, lanterns=(), porch=False, barge="darkwood",
+                banks=True, bank_gaps=()):
     """Norwegian log house. Ridge runs along local Y; the front gable faces local -Y.
     windows: (x, z) on the front gable. side_windows: (side, y, z) on the long walls, or None for a
-    random few. lanterns: local (x, y, z) of hanging lanterns. grand: the hall's front (build_hall_front)
-    and one carved dragon head on each gable (hall_finial). Returns the object, where its windows
-    glow, where its lanterns hang, and the top of its chimney."""
+    random few. door: (gable, x) as in HOUSES, or None. lanterns: local (x, y, z) of hanging lanterns, with the
+    height of a beam to hang from as a fourth number. grand: the hall's front (build_hall_front) and one carved
+    dragon head on each gable (hall_finial). banks: snow along the drip lines of the eaves, but not in bank_gaps
+    ((side, y0, y1): where another wing comes through). Returns the object, where its windows glow, where its
+    lanterns' glass hangs (build_village gives the glass to VillageLampGlass), the top of its chimney and its door
+    (the middle of the threshold's outer edge and the way out, in its frame), or None."""
     b = Builder()
     rng = random.Random(seed)
     r = 0.15
     step = 2 * r * 0.9
     over = 0.32
     n = int(wall_h / step)
+    # the door's gable wall (door_sy) and the stretch of it that the opening and its jambs take, where the logs
+    # stop short; the logs above the lintel run on over it
+    door_sy, cut = None, None
+    if door:
+        door_sy = -1 if door[0] == "front" else 1
+        door_x = door[1] if door_sy < 0 else -door[1]          # seen from outside, right is +x at the front
+        door_w = DOOR_WIDE if grand else DOOR_WIDTH
+        cut = (door_x - door_w / 2 - DOOR_JAMB, door_x + door_w / 2 + DOOR_JAMB, DOOR_SILL + DOOR_CLEAR + DOOR_LINTEL)
+
+    def gable_log(sy, x0, x1, z, radius, seed):
+        """One log of a gable wall from x0 to x1 at the height z, in two where the door's opening is."""
+        spans = [(x0, x1)]
+        if sy == door_sy and z - radius < cut[2] and x0 < cut[1] and x1 > cut[0]:
+            spans = [(x0, cut[0]), (cut[1], x1)]
+        for a, c in spans:
+            if c - a > 0.1:
+                b.cylinder((a, sy * D / 2, z), (c, sy * D / 2, z), radius, segs=10, side=M["logwall"], cap=M["logend"],
+                           tile=1.2, jitter=0.05, seed=seed, face=LOG_PICTURE)
+
     # eave walls (along Y at x=+-W/2) and gable walls (along X at y=+-D/2). The courses of the gable walls sit
     # half a log higher than those of the eave walls, so the logs cross at the corners like a notched log house
     for k in range(n):
@@ -4052,9 +4456,8 @@ def build_house(name, W=6.0, D=8.0, wall_h=2.6, pitch=40, dragon=False, grand=Fa
                        segs=10, side=M["logwall"], cap=M["logend"], tile=1.2, jitter=0.05, seed=rng.randint(0, 9999),
                        face=LOG_PICTURE)
         for sy in (-1, 1):
-            b.cylinder((-W / 2 - over, sy * D / 2, z + step / 2), (W / 2 + over, sy * D / 2, z + step / 2),
-                       r * rng.uniform(0.92, 1.05), segs=10, side=M["logwall"], cap=M["logend"], tile=1.2, jitter=0.05,
-                       seed=rng.randint(0, 9999), face=LOG_PICTURE)
+            radius = r * rng.uniform(0.92, 1.05)
+            gable_log(sy, -W / 2 - over, W / 2 + over, z + step / 2, radius, rng.randint(0, 9999))
     for sy in (-1, 1):      # sill logs under the gable walls, half sunk into the footing
         b.cylinder((-W / 2 - over, sy * D / 2, r - step / 2), (W / 2 + over, sy * D / 2, r - step / 2), r,
                    segs=10, side=M["logwall"], cap=M["logend"], tile=1.2, seed=rng.randint(0, 9999), face=LOG_PICTURE)
@@ -4066,17 +4469,15 @@ def build_house(name, W=6.0, D=8.0, wall_h=2.6, pitch=40, dragon=False, grand=Fa
     while z < ridge_h - 0.2:
         half = (ridge_h - z) / tanp
         for sy in ((1,) if grand else (-1, 1)):        # the hall's front gable is boarded instead
-            b.cylinder((-half, sy * D / 2, z), (half, sy * D / 2, z), r * 0.95, segs=10, side=M["logwall"],
-                       cap=M["logend"], tile=1.2, seed=rng.randint(0, 9999), face=LOG_PICTURE)
+            gable_log(sy, -half, half, z, r * 0.95, rng.randint(0, 9999))
         z += step
-    # roof slabs: thatch a foot thick. The top of each shows the picture of a whole snow-dusted slope, from the
-    # ridge down; the sides and the underside are bare straw
+    # roof slabs, a foot thick: bare straw on their edges and underside, and on their tops one even layer of snow,
+    # thickest at the eave, where it ends in a rounded edge over the dark butt ends of the thatch
     eave = 0.65
     gable_over = 0.55
     slope_len = (W / 2 + eave) / math.cos(math.radians(pitch))
     th = 0.34
     half_y = (D + 2 * gable_over) * 0.5
-    picture = max(ROOF_PICTURE, slope_len)
 
     def slope_frame(origin, x, z):
         """The matrix that lays a part modelled lying flat at the origin onto a slope: its x axis to x, z to z."""
@@ -4085,7 +4486,7 @@ def build_house(name, W=6.0, D=8.0, wall_h=2.6, pitch=40, dragon=False, grand=Fa
     def heap(center, radii, reach, onto, srng, off, mat=None, uv=None, flat=True):
         """A low heap modelled lying flat within reach of the origin along x, then laid on a slope by the matrix
         onto: roof snow unless mat says otherwise, and uv(co) gives its UVs where it carries the slope's
-        picture. It has few faces: Unity gets every one of them."""
+        texture. It has few faces: Unity gets every one of them."""
         verts = b.blob(center, radii, mat or M["roof"], subdiv=2, rough=0.3, seed=srng.randint(0, 999), flat_bottom=flat,
                        uv_off=(off[0] + srng.randrange(64), off[1] + srng.randrange(64)))
         for v in verts:
@@ -4096,8 +4497,6 @@ def build_house(name, W=6.0, D=8.0, wall_h=2.6, pitch=40, dragon=False, grand=Fa
                     loop[b.uv].uv = uv(loop.vert.co)
         bmesh.ops.transform(b.bm, matrix=onto, verts=verts)
 
-    # the houses with dragon heads are the great hall, under the newer thatch
-    slope_mat = M["thatch"] if dragon else M["thatchold"]
     slope_snow = {}
     for sx in (-1, 1):
         cx = sx * (W / 2 + eave) / 2 - sx * 0.0
@@ -4111,34 +4510,37 @@ def build_house(name, W=6.0, D=8.0, wall_h=2.6, pitch=40, dragon=False, grand=Fa
         srng = random.Random(1000 * seed + rng.randint(0, 999))
         off = b.part_off()
         slope_snow[sx] = (srng, off)
-        # the picture goes on by hand, the ridge at its top: box mapping would turn it at 45 degrees of pitch.
-        # It keeps its proportions, starts at a different place along every ridge, and v stays clear of its
-        # first and last rows, which would bleed into each other
-        u0 = srng.random()
+        u0, v0 = srng.random() * 8.0, srng.random() * 8.0
 
-        def picture_uv(c, u0=u0):
-            return u0 + c.x / picture, max(0.002, 0.998 - 0.996 * (slope_len / 2 - c.y) / picture)
+        def snow_uv(c, u0=u0, v0=v0, off=off):
+            """The roof snow's tiles laid square on the slope, wherever it lies on it."""
+            return off[0] + u0 + c.x / ROOF_SNOW_TILE, off[1] + v0 + c.y / ROOF_SNOW_TILE
 
-        top = b.mi(slope_mat)
+        top_i = b.mi(M["roof"])
         for f in {f for v in vs for f in v.link_faces}:
             f.normal_update()
             if f.normal.z > 0.7:
-                f.material_index = top
+                f.material_index = top_i
                 for loop in f.loops:
-                    loop[b.uv].uv = picture_uv(loop.vert.co)
+                    loop[b.uv].uv = snow_uv(loop.vert.co)
         bmesh.ops.transform(b.bm, matrix=onto, verts=vs)
-        # the eave: the butt ends of the thatch make a thick, uneven dark edge
+        # the eave: the butt ends of the thatch make a thick, uneven dark edge, and over it the snow on the slope
+        # ends in a thick rounded edge that hangs a little over it
         rolls = max(2, round(2 * half_y / 3.2))
         for k in range(rolls):
             x = (k + 0.5 + srng.uniform(-0.15, 0.15)) * 2 * half_y / rolls - half_y
             heap((x, -slope_len / 2 + 0.03, 0.0), (srng.uniform(0.6, 0.75) * 2 * half_y / rolls, 0.11, th / 2 + 0.03),
                  half_y, onto, srng, off, M["thatchbare"], flat=False)
-        # relief: a few low swells on the lower half, which carry the slope's own picture
+        edges = max(3, round(2 * half_y / 1.6))
+        for k in range(edges):
+            x = (k + 0.5 + srng.uniform(-0.1, 0.1)) * 2 * half_y / edges - half_y
+            heap((x, -slope_len / 2 + 0.16, th / 2 - 0.02), (0.75 * 2 * half_y / edges, 0.2, srng.uniform(0.11, 0.14)),
+                 half_y, onto, srng, off, uv=snow_uv, flat=False)
+        # relief: a few low swells of snow on the lower half
         for k in range(2):
             ry = slope_len * srng.uniform(0.07, 0.11)
             heap((srng.uniform(-0.6, 0.6) * half_y, slope_len * srng.uniform(-0.32, 0.0), th / 2),
-                 (ry * srng.uniform(1.4, 2.2), ry, srng.uniform(0.05, 0.08)), half_y, onto, srng, off, slope_mat,
-                 picture_uv)
+                 (ry * srng.uniform(1.4, 2.2), ry, srng.uniform(0.05, 0.08)), half_y, onto, srng, off, uv=snow_uv)
     # a thin roll of snow along the ridge: it lies over it like a saddle, its edges down on the slopes
     for v in b.blob((0, 0, ridge_h + th + 0.02), (0.17, half_y, 0.08), M["roof"], subdiv=3, rough=0.3,
                     seed=rng.randint(0, 999), nscale=3.0):
@@ -4192,7 +4594,7 @@ def build_house(name, W=6.0, D=8.0, wall_h=2.6, pitch=40, dragon=False, grand=Fa
             b.box(c + Vector((0, -0.08, -0.32)), (0.75, 0.16, 0.06), M["darkwood"], tile=1.0)
             b.blob(c + Vector((0, -0.08, -0.27)), (0.38, 0.09, 0.04), M["snowcap"], subdiv=2, rough=0.2,
                    seed=rng.randint(0, 99), flat_bottom=True)
-            lights.append(c + Vector((0, -0.9, 0)))
+            lights.append((c + Vector((0, -WINDOW_OUT, 0)), Vector((0, -1, 0))))
     # side windows
     if side_windows is None:
         side_windows = [(sx, wy, 1.35) for sx in (-1, 1) for wy in (-D / 4, D / 4) if rng.random() < 0.6]
@@ -4200,31 +4602,57 @@ def build_house(name, W=6.0, D=8.0, wall_h=2.6, pitch=40, dragon=False, grand=Fa
         c = Vector((sx * (W / 2 + r + 0.02), wy, wz))
         b.box(c, (0.06, 0.62, 0.6), M["darkwood"], tile=1.0)
         b.box(c + Vector((sx * 0.02, 0, 0)), (0.03, 0.5, 0.48), M["window"], tile=0.5)
-        lights.append(c + Vector((sx * 0.9, 0, 0)))
+        lights.append((c + Vector((sx * (0.02 + WINDOW_OUT), 0, 0)), Vector((sx, 0, 0))))
+    threshold = None
     if door:
-        dx = -W / 4 if windows and windows[0][0] >= 0 else W / 4
-        c = Vector((dx, front_y - 0.02, 1.0))
-        b.box(c, (0.95, 0.08, 2.0), M["darkwood"], tile=1.0)
-        b.box(c + Vector((0, -0.05, 1.05)), (1.2, 0.18, 0.14), M["darkwood"], tile=1.0)
-        # steps
-        for i in range(2):
-            b.box(c + Vector((0, -0.35 - i * 0.3, -0.95 - i * 0.12)), (1.3, 0.35, 0.16), M["darkwood"], tile=1.0)
+        x = (cut[0] + cut[1]) / 2
+        threshold = (build_door(b, x, door_sy * D / 2, door_sy, door_w, rng, double=grand), Vector((0, door_sy, 0)))
         if porch:
-            # a small roof over the door, heavy with snow
-            pz = 2.25
-            for px in (-0.75, 0.75):
-                b.cylinder((dx + px, front_y - 0.95, 0), (dx + px, front_y - 0.95, pz), 0.06, segs=8, side=M["darkwood"],
-                           cap=M["darkwood"])
-            b.box((dx, front_y - 0.5, pz + 0.12), (1.9, 1.25, 0.1), M["thatchbare"], rot=(math.radians(-18), 0, 0), tile=1.6)
-            b.blob((dx, front_y - 0.52, pz + 0.24), (0.98, 0.66, 0.12), M["snowcap"], subdiv=3, rough=0.15,
-                   seed=rng.randint(0, 99), flat_bottom=True)
-    # hanging lanterns: an iron cap over a glowing glass body
+            # a small roof over the door, heavy with snow and shedding it forwards, on two braces out of the wall.
+            # No posts stand in front of the door, so the ground there stays clear to walk (walkcheck.py's apron)
+            fy = door_sy * (D / 2 + r + 0.02)
+            pz = 2.25 if not cut else max(2.25, cut[2] + 0.06)
+            tilt, fall = -door_sy * math.radians(18), math.tan(math.radians(18))
+            pivot, turn = Vector((x, fy + door_sy * 0.5, pz + 0.12)), Matrix.Rotation(tilt, 3, "X")
+            b.box(pivot, (2.1, 1.25, 0.1), M["thatchbare"], rot=(tilt, 0, 0), tile=1.6)
+            for px in (-0.95, 0.95):
+                b.cylinder((x + px, fy, pz - 0.75), (x + px, fy + door_sy * 0.85, pz + 0.06 - 0.35 * fall), 0.05,
+                           segs=8, side=M["darkwood"], cap=M["darkwood"])
+            # its snow, as on the roofs: a slab over the boards, rounded over at the edge it drips from
+            b.box(pivot + turn @ Vector((0, 0, 0.085)), (2.04, 1.2, 0.07), M["roof"], rot=(tilt, 0, 0), tile=1.6)
+            b.cylinder(pivot + turn @ Vector((-1.02, door_sy * 0.6, 0.085)), pivot + turn @ Vector((1.02, door_sy * 0.6, 0.085)),
+                       0.05, segs=8, side=M["snowcap"], cap=M["snowcap"])
+            rng.randint(0, 99)      # the seed its snow once took: the house's later parts keep their shapes
+    # hanging lanterns: an iron cap and a frame of iron round the glass (VillageLampGlass, see build_village), the
+    # lamp inside it. Each hangs on a rod from a hook: on an iron bracket out of the nearest wall, from the
+    # eave over it, or from a beam (a fourth number gives its height)
     lamps = []
-    for lx, ly, lz in lanterns:
-        c = Vector((lx, ly, lz))
-        b.box(c, (0.17, 0.17, 0.24), M["houseglass"], tile=1.0)
+    for lantern in lanterns:
+        c = Vector(lantern[:3])
         b.box(c + Vector((0, 0, 0.15)), (0.23, 0.23, 0.05), M["iron"], tile=1.0)
-        b.cylinder(c + Vector((0, 0, 0.17)), c + Vector((0, 0, 0.42)), 0.012, segs=5, side=M["iron"])
+        for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            b.box(c + Vector((sx * 0.088, sy * 0.088, 0.0)), (0.018, 0.018, 0.27), M["iron"])
+        for s in (-1, 1):
+            b.box(c + Vector((0, s * 0.088, -0.125)), (0.194, 0.018, 0.02), M["iron"])
+            b.box(c + Vector((s * 0.088, 0, -0.125)), (0.018, 0.194, 0.02), M["iron"])
+        hook = c.z + 0.42
+        under = (roof_underside(c.x, W, top, pitch, eave, th) if abs(c.x) <= W / 2 + eave and abs(c.y) <= D / 2 + gable_over
+                 else float("inf"))
+        if hook >= under - 0.1:
+            hook = under + 0.04                      # under the eave: it hangs from the eave itself
+        elif len(lantern) > 3:
+            hook = lantern[3]
+        else:
+            # an arm out of the nearest wall face to over the lantern, with a brace under the arm
+            tip = Vector((c.x, c.y, hook))
+            at = min((Vector((math.copysign(W / 2 + r, c.x), max(-D / 2, min(D / 2, c.y)), hook)),
+                      Vector((max(-W / 2, min(W / 2, c.x)), math.copysign(D / 2 + r, c.y), hook))),
+                     key=lambda p: (p - tip).length)
+            b.cylinder(at - (tip - at).normalized() * 0.04, tip + (tip - at).normalized() * 0.03, 0.014, segs=6,
+                       side=M["iron"])
+            b.cylinder(at - Vector((0, 0, 0.26)), at.lerp(tip, 0.7), 0.01, segs=5, side=M["iron"])
+            b.box(at - Vector((0, 0, 0.12)) + (at - tip).normalized() * 0.005, (0.06, 0.06, 0.32), M["iron"])
+        b.cylinder(c + Vector((0, 0, 0.17)), Vector((c.x, c.y, hook + 0.01)), 0.012, segs=5, side=M["iron"])
         lamps.append(c)
     if grand:
         lights.extend(build_hall_front(b, W, D, top, ridge_h, ridge_h + th + 0.05, rng))
@@ -4237,20 +4665,42 @@ def build_house(name, W=6.0, D=8.0, wall_h=2.6, pitch=40, dragon=False, grand=Fa
         b.blob((cx, cy, zt + 0.12), (0.42, 0.42, 0.06), M["snowcap"], subdiv=2, rough=0.2, seed=rng.randint(0, 99),
                flat_bottom=True)
         chimney_top = Vector((cx, cy, zt + 0.2))
-    # snow banked against the walls
-    for sx in (-1, 1):
-        b.blob((sx * (W / 2 + 0.2), 0, 0.0), (0.5, D / 2 + 0.6, 0.35), M["snowcap"], subdiv=3, rough=0.25,
-               seed=rng.randint(0, 99), flat_bottom=True)
-    b.blob((0, D / 2 + 0.2, 0.0), (W / 2 + 0.5, 0.5, 0.3), M["snowcap"], subdiv=3, rough=0.25, seed=rng.randint(0, 99),
-           flat_bottom=True)
+    # the snow that slides off the roof piles up in a ridge along the drip line under each eave, with a trough
+    # between it and the wall where the eave keeps the snow off; a low drift lies against the back gable. Doors are
+    # in the gables, so the snow in front of them is the trodden snow of their paths (build_paths)
+    if banks:
+        for sx in (-1, 1):
+            spans = [(-D / 2 - gable_over + 0.25, D / 2 + gable_over - 0.25)]
+            for side, g0, g1 in bank_gaps:
+                if side == sx:
+                    spans = [s for a, c in spans for s in ((a, min(c, g0)), (max(a, g1), c))]
+            for a, c in spans:
+                if c - a < 0.6:
+                    continue
+                count = max(1, round((c - a) / 2.0))
+                for k in range(count):
+                    yc = a + (k + 0.5) * (c - a) / count
+                    b.blob((sx * (W / 2 + eave + 0.05 + rng.uniform(-0.06, 0.06)), yc, -0.06),
+                           (rng.uniform(0.42, 0.55), (c - a) / count * 0.64, rng.uniform(0.26, 0.38)), M["snowcap"],
+                           subdiv=2, rough=0.3, seed=rng.randint(0, 999), flat_bottom=True)
+                b.blob((sx * (W / 2 + 0.36), (a + c) / 2, -0.04), (0.28, (c - a) / 2 - 0.2, 0.13), M["snowcap"], subdiv=2,
+                       rough=0.3, seed=rng.randint(0, 999), flat_bottom=True)
+        if door_sy != 1:
+            b.blob((0, D / 2 + 0.25, 0.0), (W / 2 + 0.5, 0.5, 0.3), M["snowcap"], subdiv=3, rough=0.25,
+                   seed=rng.randint(0, 99), flat_bottom=True)
     # stone footing
     b.box((0, 0, -0.15), (W + 0.5, D + 0.5, 0.5), M["stone"], tile=0.8, bevel=0.05)
     ob = b.finish(name, "Village")
-    return ob, lights, lamps, chimney_top
+    return ob, lights, lamps, chimney_top, threshold
 
 
 # ============================================================== spruce trees
-def build_spruce(name, height=14.0, seed=0, lod=1.0, narrow=1.0, start=1.6, skirt=0.0, needles="needles", trunk=1.0):
+def build_spruce(name, height=14.0, seed=0, lod=1.0, narrow=1.0, start=1.6, skirt=0.0, needles="needles", trunk=1.0,
+                 tiers=1.0, segs=4):
+    """A spruce of the near forest: a trunk, and whorls of boughs up it, each bough a card of needles that droops
+    towards its tip, about half of them with snow along their top. narrow scales the boughs' reach, lod how many
+    boughs a whorl has; tiers above 1 sets the whorls further apart, so the crown shows in layers; segs is how many
+    quads a bough's card bends in."""
     b = Builder()
     rng = random.Random(seed)
     b.cylinder((0, 0, -0.5), (0, 0, height), 0.22 * height / 14 * trunk, 0.02, segs=10, side=M["bark"], cap=None, tile=1.0,
@@ -4272,7 +4722,7 @@ def build_spruce(name, height=14.0, seed=0, lod=1.0, narrow=1.0, start=1.6, skir
             pts = []
             widths = []
             sides = []
-            nseg = 4
+            nseg = segs
             for k in range(nseg + 1):
                 u = k / nseg
                 p = Vector((0, 0, z)) + d * (u * length) + Vector((0, 0, -droop * length * (u ** 1.6) + 0.15 * u * length))
@@ -4284,7 +4734,7 @@ def build_spruce(name, height=14.0, seed=0, lod=1.0, narrow=1.0, start=1.6, skir
             if rng.random() < 0.45:
                 spts = [p + Vector((0, 0, 0.05 + 0.02 * k)) for k, p in enumerate(pts)]
                 b.quad_strip(spts, widths, sides, M["needlesnow"])
-        z += rng.uniform(0.3, 0.45) * (height / 14) ** 0.5
+        z += rng.uniform(0.3, 0.45) * (height / 14) ** 0.5 * tiers
         whorl += 1
     # tip
     b.cylinder((0, 0, height - 0.3), (0, 0, height + 0.6), 0.03, 0.005, segs=6, side=M["bark"])
@@ -4674,9 +5124,8 @@ def instance(proto, loc, rot_z=0.0, scale=1.0, coll_name="Forest"):
 
 
 def point_light(name, loc, energy, color, radius=0.1, coll_name="Lights", mirrored=True):
-    """mirrored=False: the water does not mirror the bare lamp. On broken water a path tracer turns such a lamp
-    into sparks and a grey sheen; the village lamps' columns of light on the pool are laid there instead
-    (build_reflections)."""
+    """mirrored=False: mirrors (the water, the ice) do not see the bare lamp, only the glass or the window it burns
+    in, which shows its glow itself: seeing both would count its light twice in the reflection."""
     ld = bpy.data.lights.new(name, "POINT")
     ld.energy = energy
     ld.color = color
@@ -4687,6 +5136,42 @@ def point_light(name, loc, energy, color, radius=0.1, coll_name="Lights", mirror
     ob.visible_camera = False    # the lantern glass and the window panes show the glow, not the lamp itself
     coll(coll_name).objects.link(ob)
     LAYOUT["lights"].append(dict(name=name, pos=list(loc), energy=energy, color=list(color), kind="point"))
+    return ob
+
+
+# A lit window's light. The panes glow with the fire inside (the "window" material), and each throws its light out
+# through the glass: a spot lamp just outside the pane, facing straight out, its cone so wide and so soft that its
+# light runs out towards the wall itself. So it lights the snow under and in front of the window, the sill and the
+# eaves above it, and leaves the logs round the window dark, as the light from a pane does, the same from every
+# side. Its light fades out between WINDOW_FADE metres, as the Unity light ends at its range.
+WINDOW_POWER = 400.0        # watts, counted as for a lamp that shines all round: about a quarter of it gets out
+WINDOW_COLOR = (1.0, 0.36, 0.06)
+WINDOW_CONE = 150.0         # degrees across
+WINDOW_RADIUS = 0.2         # about as wide as a pane, so its shadows are soft
+WINDOW_OUT = 0.06           # metres in front of the middle of its pane
+WINDOW_FADE = (5.0, 8.0)
+
+
+def window_light(name, loc, outward):
+    """A window's light (see WINDOW_POWER): a spot lamp at loc, facing outward."""
+    ld = bpy.data.lights.new(name, "SPOT")
+    ld.energy = WINDOW_POWER
+    ld.color = WINDOW_COLOR
+    ld.shadow_soft_size = WINDOW_RADIUS
+    ld.spot_size = math.radians(WINDOW_CONE)
+    ld.spot_blend = 1.0
+    ob = bpy.data.objects.new(name, ld)
+    ob.location = loc
+    ob.rotation_euler = outward.to_track_quat("-Z", "Y").to_euler()
+    ob.visible_camera = False       # the pane shows the glow, not the lamp
+    ob.visible_glossy = False       # mirrors see the glowing pane, which counts its light once
+    coll("Lights").objects.link(ob)
+    limit_range(ob, *WINDOW_FADE)
+    # In Unity it casts no shadows: its cookie holds how far its light gets in each direction before it meets
+    # something (export_unity.spot_light), which keeps the pool where the Blender one lies
+    ob["shadows"] = False
+    LAYOUT["lights"].append(dict(name=name, pos=list(loc), energy=WINDOW_POWER, color=list(WINDOW_COLOR), kind="spot",
+                                 dir=list(outward)))
     return ob
 
 
@@ -4852,7 +5337,7 @@ class OpenGround:
 
 class TerrainProbe:
     """Straight down onto the terrain as built (its tiles' faces): (height, upward part of the face's normal,
-    whether the face is bare rock) at a point, or None off the terrain."""
+    whether the face is rock, bare or with crags on it) at a point, or None off the terrain."""
 
     def __init__(self):
         import numpy as np
@@ -4868,14 +5353,13 @@ class TerrainProbe:
             me.polygons.foreach_get("loop_start", start)
             total = np.empty(len(me.polygons), np.int64)
             me.polygons.foreach_get("loop_total", total)
-            mats = np.empty(len(me.polygons), np.int64)
-            me.polygons.foreach_get("material_index", mats)
-            names = [m.name if m else "" for m in me.materials]
+            crag = np.zeros(len(me.polygons), bool)
+            me.attributes["crag"].data.foreach_get("value", crag)
             base = len(verts)
             verts.extend(map(tuple, co.reshape(-1, 3).tolist()))        # the tiles stand at the origin, unturned
             lv = (lv + base).tolist()
             polys.extend(lv[s:s + t] for s, t in zip(start.tolist(), total.tolist()))
-            rock.extend(names[m] == "CliffRock" for m in mats.tolist())
+            rock.extend(crag.tolist())
         self.bvh = BVHTree.FromPolygons(verts, polys)
         self.rock = rock
         self.down = Vector((0.0, 0.0, -1.0))
@@ -5497,43 +5981,217 @@ def build_tree_lods():
     _UV_SEQ[0] = seq
 
 
-# The village, fitted to the reference shot: the hall with its gable to the ford and a wing at its side,
-# a store house beyond it, the long house, the house behind, and two small ones on the pool.
+# The village: the hall with its gable to the ford and a cross wing through it, a store house beyond it, the
+# long house, the house behind, and two small ones on the pool. They stand at least 3 m apart wall to wall and
+# 2 m apart eave to eave (village_spacing checks it), and every one has a door onto a lane of the zone
+# (zone.json "paths") with room in front of it; the trodden snow (build_paths) runs from each door to its lane.
 # x, y = centre; z = the level ground it stands on; rot = turn about Z (the front gable faces local -Y).
+# door: which wall the door is in ("front" or "back", the gable ends: the eaves come down too low over the
+# long walls) and how far right of the wall's middle it stands, seen from outside. lanterns: (x, y, z) in the
+# house's frame, a fourth number the height of a beam it hangs from; the others hang from an iron bracket on the
+# nearest wall, or from the eave over them. join: the house it is built through, as one building with it.
 HOUSES = [
-    # the hall's second lantern hangs behind its balcony's left post: the reference shows no lamp there, but
-    # the forecourt's snow needs its light
+    # the hall's lanterns hang under its balcony, from the joists either side of the door
     dict(name="Hall", x=24.3, y=37.0, z=1.35, rot=-1.08, W=7.4, D=8.0, wall_h=2.2, pitch=47.5, dragon=True, grand=True,
-         windows=(), door=False, side_windows=((1, -1.5, 1.3), (1, 1.8, 1.3)), barge="planks",
-         lanterns=((0.45, -4.42, 1.3), (-1.76, -4.93, 1.85)), chimney=(0.0, 1.6)),
-    dict(name="HallWing", x=26.9, y=38.0, z=1.35, rot=0.62, W=4.6, D=7.5, wall_h=2.2, pitch=54, dragon=True,
-         windows=((0.0, 2.6),), side_windows=(), door=False, chimney=None),
-    dict(name="StoreHouse", x=32.8, y=32.8, z=1.35, rot=0.95, W=5.0, D=5.0, wall_h=2.0, pitch=42,
-         windows=((1.0, 1.2),), side_windows=((-1, 0.6, 1.25),), door=False, chimney=None),
+         windows=(), door=("front", 0.45), side_windows=((1, -2.9, 1.3), (-1, -2.9, 1.3)), barge="planks",
+         lanterns=((1.87, -4.62, 1.72, 2.19), (-1.2, -4.93, 1.75, 2.19)), chimney=(0.0, 1.6),
+         bank_gaps=((-1, -2.2, 3.8), (1, -2.2, 3.8))),
+    # the wing crosses the hall at right angles, under one roof with it: its gables stand out of the hall's long
+    # walls, and its door is in the one towards the green
+    dict(name="HallWing", x=25.10, y=37.20, z=1.35, rot=0.4908, W=4.6, D=8.8, wall_h=2.2, pitch=54, dragon=True,
+         windows=((0.0, 2.6),), side_windows=(), door=("front", -1.15), chimney=None, join="Hall", banks=False),
+    dict(name="StoreHouse", x=35.3, y=31.3, z=1.35, rot=-0.5208, W=5.0, D=5.0, wall_h=2.0, pitch=42,
+         windows=((-1.0, 1.25),), side_windows=((1, 1.0, 1.2),), door=("front", 0.9), chimney=None),
     dict(name="LongHouse", x=14.5, y=49.6, z=0.7, rot=0.268, W=3.9, D=10.5, wall_h=2.3, pitch=54,
-         windows=((0.0, 2.9),), side_windows=((-1, 2.6, 1.3),), porch=True, door=True,
+         windows=((0.0, 2.9),), side_windows=((-1, 2.6, 1.3),), porch=True, door=("front", -0.975),
          lanterns=((1.35, -5.75, 1.75), (-2.2, 3.9, 1.5)), chimney=(0.0, -1.2)),
-    dict(name="BackHouse", x=20.9, y=49.3, z=1.0, rot=-0.3, W=3.6, D=6.0, wall_h=2.2, pitch=54,
-         windows=((-0.9, 1.3), (0.9, 1.3)), side_windows=(), door=False, chimney=None),
-    dict(name="PoolHouse", x=7.5, y=56.6, z=0.5, rot=0.45, W=3.4, D=9.0, wall_h=2.0, pitch=52,
-         windows=((0.0, 2.45),), side_windows=((-1, -1.2, 1.2),), door=False,
-         lanterns=((-1.95, 0.6, 1.3), (-1.95, 2.2, 1.3)), chimney=(0.0, 0.5)),
-    dict(name="PoolHut", x=0.5, y=61.2, z=0.4, rot=-0.2, W=2.6, D=5.0, wall_h=1.3, pitch=45,
-         windows=((0.1, 1.25),), side_windows=(), door=False, lanterns=((-1.6, -2.3, 0.95), (1.6, -2.3, 0.95)),
-         chimney=(0.0, 0.0), smoke=False),
+    dict(name="BackHouse", x=22.4, y=51.3, z=1.0, rot=0.25, W=3.6, D=6.0, wall_h=2.2, pitch=54,
+         windows=((-1.1, 1.3), (1.1, 1.3)), side_windows=(), door=("front", 0.0), chimney=None),
+    dict(name="PoolHouse", x=3.75, y=59.1, z=0.45, rot=0.8, W=3.4, D=9.0, wall_h=2.0, pitch=52,
+         windows=((0.55, 2.45),), side_windows=((-1, -1.2, 1.2),), door=("front", -0.75),
+         lanterns=((-1.95, 0.6, 1.25), (-1.95, 2.2, 1.25)), chimney=(0.0, 0.5)),
+    # the hut's walls are as high as a man's reach (2 m): lower, its steep roof came down over its window, and the
+    # window's light fell on the underside of the thatch
+    dict(name="PoolHut", x=-5.0, y=64.45, z=0.8, rot=-0.6, W=2.6, D=5.0, wall_h=2.0, pitch=52,
+         windows=(), side_windows=((1, 0.8, 1.1),), door=("front", 0.0),
+         lanterns=((-0.85, -2.85, 1.55), (0.85, -2.85, 1.55)), chimney=(0.0, 0.0), smoke=False),
 ]
 # level ground under every house, and the hall's forecourt behind its low wall
 PADS.extend((h["x"], h["y"], max(h["W"], h["D"]) / 2 + 1.0, h["z"], 4.0) for h in HOUSES)
 PADS.append((20.4, 30.6, 4.6, 1.3, 1.6))
-LAMP_COLOR = (1.0, 0.45, 0.27)    # the village's light on its bank: the reference's lit snow there is a pinkish white
 HOUSE_LAMP_COLOR = (1.0, 0.22, 0.015) # the lamps on the houses: deep orange, they light tarred wood
 PILLAR_LAMP_COLOR = (1.0, 0.3, 0.06)  # the lantern pillar's and the steps' lamps: the reference's pools there are amber
+
+
+# ---- the zone's lanes: every path of zone.json is a lane LANE_WIDTH metres wide, and nothing stands in it
+LANE_WIDTH = ZONE["clearance"]["lane_width"]
+LANES = [[tuple(p) for p in pts] for pts in ZONE["paths"].values()]
+
+
+def lane_distance(x, y, lanes=None):
+    """How far (x, y) lies from the middle line of the nearest of the zone's lanes (or of the given polylines)."""
+    best = float("inf")
+    for pts in LANES if lanes is None else lanes:
+        for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
+            dx, dy = bx - ax, by - ay
+            t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / max(dx * dx + dy * dy, 1e-12)))
+            best = min(best, math.hypot(x - ax - dx * t, y - ay - dy * t))
+    return best
+
+
+def off_lanes(x, y, r=0.0):
+    """Whether a thing reaching r metres round (x, y) stands clear of the zone's lanes."""
+    return lane_distance(x, y) >= LANE_WIDTH / 2 + r + 0.1
+
+
+def ghost_builder():
+    """A builder whose parts are thrown away: a part left out of the scene is built into it instead, so that the
+    parts after it draw the same random numbers (places, sizes and texture offsets) as when it was there."""
+    b = Builder.__new__(Builder)
+    b.bm = bmesh.new()
+    b.uv = b.bm.loops.layers.uv.new("UVMap")
+    b.mats, b.uv_off, b.bevelled = [], (0, 0), False
+    return b
+
+
+# The village's lamps. Each lamp is a point light inside the glass of a lantern, and that glass glows. The glass of
+# them all is one object, VillageLampGlass (build_lamp_glass), which casts no shadow (in Unity either), so that the
+# lamp inside lights what is round it; the lantern's iron frame and cap do cast theirs. The lamps on the posts, the
+# step lamp and the lantern pillar's lamp cast shadows in Unity as well (eight at most); the lanterns on the houses
+# light no more than a few metres round them, without shadows there.
+LAMP_GLASS = []
+HOUSE_LAMP_REACH = 7.0
+POST_LAMP_COLOR = (1.0, 0.33, 0.07)
+# the lamp posts: where they stand, iron crooks (their lantern hanging over the lane beside them) or squared posts of
+# tarred wood with the lantern on top, and the lamp's strength and reach. They stand at the joints of the lanes, a
+# little off them, and one on the bank below the white stones, where the village's light lies on the snow
+LAMP_POSTS = [("PostLamp_Landing", (17.36, 18.85), "post", 700.0, 8.0),
+              ("PostLamp_Green", (21.47, 13.68), "post", 700.0, 8.0),
+              ("PostLamp_Lanes", (14.02, 38.62), "crook", 700.0, 8.0),
+              ("PostLamp_Backyard", (22.14, 47.04), "post", 650.0, 7.5),
+              ("PostLamp_Bank", (10.65, 25.85), "crook", 800.0, 8.5)]
+
+
+def lamp_glass(center, size, turn=0.0):
+    """Hands a lantern's glass to VillageLampGlass."""
+    LAMP_GLASS.append((Vector(center), tuple(size), turn))
+
+
+def village_lamp(name, at, watts, color, reach, shadows=False):
+    """The lamp inside the glass of a lantern at `at`. It lights no further than reach metres (limit_range, which
+    Unity's range follows); shadows marks one of the few that cast shadows in Unity too."""
+    ob = point_light(name, Vector(at), watts, color, 0.05, mirrored=False)
+    limit_range(ob, reach * 0.55, reach)
+    if shadows:
+        ob["shadows"] = True
+    return ob
+
+
+def build_lamp_glass():
+    """The glass of all the village's lanterns in one object, which casts no shadow."""
+    b = Builder()
+    for c, size, turn in LAMP_GLASS:
+        b.box(c, size, M["houseglass"], rot=(0, 0, turn), tile=1.0)
+    ob = b.finish("VillageLampGlass", "Village")
+    ob.visible_shadow = False
+    ob["cast_shadows"] = False
+    return ob
+
+
+def lantern_head(b, c, turn, seed):
+    """An iron lantern with its glass at c (lamp_glass): a base, four corner posts, a low pyramid roof with a ring
+    on its point, and snow on the roof. Returns the top of its ring."""
+    gw, gh = 0.2, 0.3
+    R = Matrix.Rotation(turn, 3, "Z")
+    lamp_glass(c, (gw, gw, gh), turn)
+    b.box(c - Vector((0, 0, gh / 2 + 0.02)), (gw + 0.07, gw + 0.07, 0.04), M["iron"], rot=(0, 0, turn))
+    for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        b.box(c + R @ Vector((sx * gw / 2, sy * gw / 2, 0)), (0.024, 0.024, gh + 0.02), M["iron"], rot=(0, 0, turn))
+    top = c + Vector((0, 0, gh / 2))
+    b.box(top + Vector((0, 0, 0.015)), (gw + 0.09, gw + 0.09, 0.03), M["iron"], rot=(0, 0, turn))
+    b.cylinder(top + Vector((0, 0, 0.03)), top + Vector((0, 0, 0.2)), 0.2, 0.02, segs=4, side=M["iron"], cap=M["iron"],
+               roll=turn + math.pi / 4)
+    b.blob(top + Vector((0, 0, 0.085)), (0.12, 0.12, 0.05), M["snowcap"], subdiv=2, rough=0.25, seed=seed, flat_bottom=True)
+    ring = top + Vector((0, 0, 0.25))
+    for k in range(8):
+        a0, a1 = 2 * math.pi * k / 8, 2 * math.pi * (k + 1) / 8
+        p = ring + R @ Vector((0.035 * math.sin(a0), 0, 0.035 * math.cos(a0)))
+        q = ring + R @ Vector((0.035 * math.sin(a1), 0, 0.035 * math.cos(a1)))
+        b.cylinder(p, q, 0.008, segs=5, side=M["iron"])
+    return ring + Vector((0, 0, 0.035))
+
+
+def build_lamp_posts():
+    """The village's lamp posts (LAMP_POSTS), each with its lamp in its lantern's glass."""
+    b = Builder()
+    for k, (name, (x, y), kind, watts, reach) in enumerate(LAMP_POSTS):
+        g = terrain_ground(x, y)
+        # the lane beside it: the crook's arm reaches out over its edge, and the post's lantern faces it
+        best, to = float("inf"), Vector((1, 0, 0))
+        for pts in LANES:
+            for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
+                dx, dy = bx - ax, by - ay
+                t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / max(dx * dx + dy * dy, 1e-12)))
+                d = math.hypot(ax + dx * t - x, ay + dy * t - y)
+                if d < best:
+                    best, to = d, Vector((ax + dx * t - x, ay + dy * t - y, 0)).normalized()
+        turn = math.atan2(to.y, to.x)
+        if kind == "post":
+            b.box((x, y, g + 0.85), (0.17, 0.17, 2.3), M["darkwood"], rot=(0, 0, turn), bevel=0.02)
+            b.box((x, y, g + 1.96), (0.25, 0.25, 0.1), M["darkwood"], rot=(0, 0, turn), bevel=0.02)
+            b.box((x, y, g + 1.84), (0.21, 0.21, 0.05), M["darkwood"], rot=(0, 0, turn), bevel=0.01)
+            for sx in (-1, 1):          # snow on the collar either side of the lantern
+                b.blob(Vector((x, y, g + 2.02)) + Matrix.Rotation(turn, 3, "Z") @ Vector((sx * 0.1, 0, 0)), (0.05, 0.12, 0.03),
+                       M["snowcap"], subdiv=2, rough=0.2, seed=300 + 2 * k + (sx > 0), flat_bottom=True)
+            c = Vector((x, y, g + 2.2))
+            lantern_head(b, c, turn, 320 + k)
+        else:
+            top = Vector((x, y, g + 3.25))      # its lantern hangs over the lane's edge, higher than a head
+            b.cylinder((x, y, g - 0.4), top, 0.05, 0.035, segs=8, side=M["iron"], cap=M["iron"])
+            b.cylinder((x, y, g - 0.05), (x, y, g + 0.25), 0.08, 0.06, segs=8, side=M["iron"], cap=M["iron"])
+            tip = top + to * 0.62 - Vector((0, 0, 0.08))
+            b.cylinder(top - Vector((0, 0, 0.08)) - to * 0.03, tip + to * 0.03, 0.022, segs=6, side=M["iron"], cap=M["iron"])
+            # the scroll under the arm: a quarter circle from the pole out to the arm
+            prev = None
+            for i in range(7):
+                a = (math.pi / 2) * i / 6
+                p = Vector((x, y, top.z - 0.4)) + to * (0.32 * math.sin(a)) + Vector((0, 0, 0.32 * (1 - math.cos(a))))
+                if prev is not None:
+                    b.cylinder(prev, p, 0.012, segs=5, side=M["iron"])
+                prev = p
+            snow_on_log(b, top - Vector((0, 0, 0.08)), tip, 0.03, 300 + k)
+            c = tip - Vector((0, 0, 0.62))
+            hook = lantern_head(b, c, turn, 320 + k)
+            b.cylinder(hook, tip, 0.01, segs=5, side=M["iron"])
+        village_lamp(name, c, watts, POST_LAMP_COLOR, reach, shadows=True)
+    b.finish("LampPosts", "Village")
+
+
+_TERRAIN = []
+
+
+def terrain_tree():
+    """terrain_bvh, built once (after build_terrain)."""
+    if not _TERRAIN:
+        _TERRAIN.append(terrain_bvh())
+    return _TERRAIN[0]
+
+
+def terrain_ground(x, y):
+    """The height of the terrain's mesh at (x, y), where a ray cast meets it (ground_height where it meets none).
+    The mesh runs straight between its points where ground_height curves, so what must sit on the snow as it is
+    drawn (the firewood, the lamp posts, the paths) is seated on this."""
+    hit = terrain_tree().ray_cast(Vector((x, y, 500.0)), Vector((0, 0, -1)))[0]
+    return hit.z if hit is not None else ground_height(x, y)
 
 
 def firewood_stack(b, w0, w1, top, rng, seed):
     """Firewood stacked along the line w0-w1 on the slope, the cut ends of the logs towards the ford and snow heaped
     along its top at the height top. The bottom logs lie half in the snow, so that from the ford the stack is cut
-    wood from its top down to the slope, as in the reference."""
+    wood from its top down to the slope, as in the reference. Every log follows the ground under it: each of its
+    ends lies as high over the ground there as its course, and the whole log is raised where the ground between
+    them bulges up, so that none floats over a dip or sinks into a hump. The courses lie a little closer than round
+    logs would, as the logs are drawn with few sides: so every log bears on the two under it."""
     along = (w1 - w0)
     along.z = 0.0
     ang = math.atan2(along.y, along.x)
@@ -5541,29 +6199,35 @@ def firewood_stack(b, w0, w1, top, rng, seed):
     r = 0.09
     cols = int(along.length / (2 * r))
     for k in range(-1, 6):
+        lift = 0.13 + r + k * 2 * r * 0.76
         for i in range(cols - k % 2):
             c = w0.lerp(w1, (i + 0.5 + 0.5 * (k % 2)) / cols)
-            z = ground_height(c.x, c.y) + 0.13 + r + k * 2 * r * 0.86
-            if z > top - r * 0.5:
+            if terrain_ground(c.x, c.y) + lift > top - r * 0.5:
                 continue
-            p = Vector((c.x, c.y, z + rng.uniform(-0.01, 0.01)))
-            b.cylinder(p + out * rng.uniform(0.24, 0.32), p - out * 0.25, r * rng.uniform(0.85, 1.12), segs=rng.choice((5, 6)),
-                       side=M["firewood"], cap=M["woodend"], tile=0.8, jitter=0.15, seed=seed + (k + 2) * 97 + i)
+            jit = rng.uniform(-0.01, 0.01)
+            front, back = c + out * rng.uniform(0.24, 0.32), c - out * 0.25
+            za, zb = terrain_ground(front.x, front.y) + lift + jit, terrain_ground(back.x, back.y) + lift + jit
+            rise = max([0.0] + [terrain_ground(*front.lerp(back, t).xy) + lift + jit - (za + (zb - za) * t)
+                                for t in (0.25, 0.5, 0.75)])
+            b.cylinder((front.x, front.y, za + rise), (back.x, back.y, zb + rise), r * rng.uniform(0.85, 1.12),
+                       segs=rng.choice((5, 6)) + 2, side=M["firewood"], cap=M["woodend"], tile=0.8, jitter=0.15,
+                       seed=seed + (k + 2) * 97 + i)
     heaps = max(1, cols // 3)
     for i in range(heaps):
         c = w0.lerp(w1, (i + 0.5 + rng.uniform(-0.2, 0.2)) / heaps)
         vs = b.blob((0, 0, 0), (along.length / heaps * rng.uniform(0.6, 0.85), 0.33, rng.uniform(0.07, 0.13)), M["snowcap"],
                     subdiv=2, rough=0.45, seed=seed + 200 + i, flat_bottom=True, uv_off=b.part_off())
-        bmesh.ops.transform(b.bm, matrix=Matrix.Translation((c.x, c.y, top - 0.04)) @ Matrix.Rotation(ang, 4, "Z"), verts=vs)
+        bmesh.ops.transform(b.bm, matrix=Matrix.Translation((c.x, c.y, top - 0.08)) @ Matrix.Rotation(ang, 4, "Z"), verts=vs)
 
 
 def build_village_shore():
     """The village side of the ford, as the reference shows it: the hall's forecourt behind a low wall of stacked
     firewood, wooden steps up to it with a lamp on a post beside them, a railed boardwalk along the pool that
-    climbs to the long house, two white conical stones, a glowing lantern pillar, dark rocks down the slope and
-    old posts in the water. Lamps that cannot be seen lay the village's light on the snow of the bank, where the
-    reference shows it."""
+    climbs to the long house, two standing stones deep in snow, a lantern on a stone pillar, dark rocks down the slope
+    and old posts in the water. Nothing stands in the zone's lanes (off_lanes): what would is built into a ghost
+    builder and thrown away, so that the rest keeps its places. Every lamp burns inside its lantern's glass."""
     b = Builder()
+    ghost = ghost_builder()
     rng = random.Random(123)
 
     def on_ground(fx, fy):
@@ -5584,10 +6248,10 @@ def build_village_shore():
     n = int(along.length / 0.62)
     for i in range(n):
         c = w0.lerp(w1, (i + 0.5) / n)
-        b.box((c.x, c.y, ground_height(c.x, c.y) - 0.12), (along.length / n * rng.uniform(1.0, 1.15), 0.62, 0.34),
+        b.box((c.x, c.y, terrain_ground(c.x, c.y) - 0.12), (along.length / n * rng.uniform(1.0, 1.15), 0.62, 0.34),
               M["wallstone"], rot=(rng.uniform(-0.04, 0.04), 0, ang + rng.uniform(-0.06, 0.06)), tile=0.9, bevel=0.05)
     firewood_stack(b, w0, w1, 1.45, rng, 0)
-    firewood_stack(b, on_ground(0.700, 0.379), on_ground(0.734, 0.381), 1.4, rng, 1000)
+    firewood_stack(ghost, on_ground(0.700, 0.379), on_ground(0.734, 0.381), 1.4, rng, 1000)    # it stood in a lane
     # ---- wooden steps up to the forecourt at the left end of the wall. Each is a solid block that stands a little
     # higher than the slope at its back, with snow over its tread, so that from the ford every step shows as a
     # white edge over a riser of worn wood
@@ -5607,23 +6271,15 @@ def build_village_shore():
         b.box((c.x, c.y, z - 0.35), (depth * 1.04, 1.3, 0.7), M["stepwood"], rot=(0, 0, tang), tile=0.9, bevel=0.03)
         vs = b.blob((0, 0, 0), (depth * 0.5, 0.62, 0.06), M["snowcap"], subdiv=2, rough=0.25, seed=100 + k, flat_bottom=True)
         bmesh.ops.transform(b.bm, matrix=Matrix.Translation((c.x, c.y, z)) @ Matrix.Rotation(tang, 4, "Z"), verts=vs)
-    # ---- a lamp on a post beside the steps, where the reference has one; its glass glows. The warm light on the
-    # steps comes from a lamp nobody sees in front of them: from the ford the treads are seen edge on, and what
-    # shows is the risers and the snow at their foot. It spares what is close to it, so that the snow under it
-    # does not burn out, and it reaches no further than the steps and the stack beside them
-    q = frame_point(0.712, 0.336, 1.8)
+    # ---- a lamp on a post beside the top of the steps, on the side of the lane up the bank (P8), its lamp in its
+    # glass: it lights the steps, the lane and the snow round it
+    side = Vector((-run.y, run.x, 0)).normalized()
+    q = s1 + run.normalized() * 0.25 + side * 1.05
     gz = ground_height(q.x, q.y)
-    lamp = Vector((q.x, q.y, max(1.8, gz + 0.95)))
-    b.cylinder((q.x, q.y, gz - 0.3), lamp - Vector((0, 0, 0.14)), 0.07, 0.06, segs=8, side=M["darkwood"], cap=M["logend"])
-    b.box(lamp, (0.16, 0.16, 0.22), M["houseglass"], tile=1.0)
-    b.box(lamp + Vector((0, 0, 0.135)), (0.24, 0.24, 0.05), M["iron"], tile=1.0)
-    b.box(lamp - Vector((0, 0, 0.125)), (0.2, 0.2, 0.03), M["iron"], tile=1.0)
-    b.blob(lamp + Vector((0, 0, 0.17)), (0.13, 0.13, 0.05), M["snowcap"], subdiv=2, rough=0.2, seed=900, flat_bottom=True)
-    low = s0.lerp(s1, 0.3)
-    # towards the ford: the placement frame's eye, where the hero camera stood
-    to_cam = Vector((PLACE_XY[0] - low.x, PLACE_XY[1] - low.y, 0.0)).normalized()
-    limit_range(point_light("StepLamp", Vector((low.x, low.y, ground_height(low.x, low.y) + 1.4)) + to_cam * 1.5, 450.0,
-                            PILLAR_LAMP_COLOR, 0.1, mirrored=False), 2.4, 3.6, near=(1.2, 1.8))
+    lamp = Vector((q.x, q.y, gz + 1.75))
+    b.cylinder((q.x, q.y, gz - 0.3), lamp - Vector((0, 0, 0.17)), 0.07, 0.06, segs=8, side=M["darkwood"], cap=M["logend"])
+    lantern_head(b, lamp, tang, 900)
+    village_lamp("StepLamp", lamp, 520.0, PILLAR_LAMP_COLOR, 6.5, shadows=True)
     # ---- a railed boardwalk on the top of the bank along the pool, in front of the small houses, and its ramp up
     # to the long house's porch. Posts every half metre carry two rails on the water side, the upper one with a
     # ridge of snow
@@ -5635,7 +6291,13 @@ def build_village_shore():
     porch = Matrix.Translation((lh["x"], lh["y"], 0.0)) @ Matrix.Rotation(lh["rot"], 4, "Z") @ \
         Vector((-lh["W"] / 4 - 1.0, -lh["D"] / 2 - 1.1, 0.0))
     porch.z = ground_height(porch.x, porch.y) + 0.2
-    walk += [walk[-1].lerp(porch, t / 5) for t in range(1, 6)]
+    ramp = [walk[-1].lerp(porch, t / 5) for t in range(1, 6)]
+    # the ramp keeps its deck clear of the bank under it, across the deck's whole breadth
+    for k, q in enumerate(ramp):
+        d = (ramp[k + 1] if k + 1 < len(ramp) else q) - (ramp[k - 1] if k else walk[-1])
+        across = Vector((d.y, -d.x, 0.0)).normalized() * 0.7
+        q.z = max(q.z, max(ground_height(*(q + across * f).xy) for f in (-1.0, 0.0, 1.0)) + 0.2)
+    walk += ramp
     rail_h = 0.85
     for i, (a, c) in enumerate(zip(walk[:-1], walk[1:])):
         d = c - a
@@ -5645,9 +6307,13 @@ def build_village_shore():
         mid = (a + c) / 2
         b.box(mid - Vector((0, 0, 0.05)), (d.length + 0.06, 1.4, 0.1), M["planks"], rot=(0, pitch, heading), tile=1.0)
         # the deck's edge board on the water side: from the ford the deck itself is seen edge on, and this board
-        # draws the boardwalk as a dark band under its rail, as in the reference
-        b.box(mid + water * 0.7 - Vector((0, 0, 0.2)), (d.length + 0.06, 0.06, 0.32), M["darkwood"], rot=(0, pitch, heading),
-              tile=1.0)
+        # draws the boardwalk as a dark band under its rail, as in the reference. Over the bank it reaches down
+        # no further than the ground
+        edge = mid + water * 0.7
+        low = max(mid.z - 0.36, max(ground_height(*(edge + d * f).xy) for f in (-0.5, 0.0, 0.5)) + 0.02)
+        if mid.z - 0.04 - low > 0.06:
+            b.box(Vector((edge.x, edge.y, (mid.z - 0.04 + low) / 2)), (d.length + 0.06, 0.06, mid.z - 0.04 - low), M["darkwood"],
+                  rot=(0, pitch, heading), tile=1.0)
         vs = b.blob((0, 0, 0), (d.length * 0.52, 0.6, 0.05), M["snowcap"], subdiv=2, rough=0.3, seed=rng.randint(0, 999),
                     flat_bottom=True, uv_off=b.part_off())
         bmesh.ops.transform(b.bm, matrix=Matrix.Translation(mid) @ Matrix.Rotation(heading, 4, "Z") @ Matrix.Rotation(pitch, 4, "Y"),
@@ -5672,23 +6338,44 @@ def build_village_shore():
                       (0.586, 0.372, 0.5), (0.596, 0.386, 0.45), (0.556, 0.390, 0.4), (0.579, 0.393, 0.45)):
         q = on_ground(fx, fy)
         z = ground_height(q.x, q.y)
-        b.blob((q.x, q.y, z + r * 0.1), (r, r * 0.85, r * 0.7), M["bankrock"], subdiv=2, rough=0.3, seed=rng.randint(0, 999))
+        bb = b if off_lanes(q.x, q.y, r) else ghost
+        bb.blob((q.x, q.y, z + r * 0.1), (r, r * 0.85, r * 0.7), M["bankrock"], subdiv=2, rough=0.3, seed=rng.randint(0, 999))
         if r > 0.45:
-            b.blob((q.x, q.y, z + r * 0.72), (r * 0.5, r * 0.4, r * 0.1), M["snowcap"], subdiv=2, rough=0.3,
-                   seed=rng.randint(0, 999))
-    # ---- two white conical stones on the slope below the long house, deep in snow: the dark rock shows through in
-    # flecks, as on the white cones of the reference
-    for (fx, fy, h, rx) in ((0.6265, 0.377, 1.45, 0.31), (0.6575, 0.377, 1.7, 0.5)):
+            bb.blob((q.x, q.y, z + r * 0.72), (r * 0.5, r * 0.4, r * 0.1), M["snowcap"], subdiv=2, rough=0.3,
+                    seed=rng.randint(0, 999))
+    # ---- two standing stones on the slope below the long house, deep in snow: rough slabs of granite, broader one way
+    # than the other and leaning a little, with snow lying only where their faces look up: on their crowns and their
+    # shoulders. The second stood in the lane up the bank (P8) and stands back from it, on the slope above the pool
+    for n, (fx, fy, h, rx) in enumerate(((0.6265, 0.377, 1.45, 0.31), (0.6575, 0.377, 1.7, 0.5))):
         q = frame_point(fx, fy, 0.6)
+        if n == 1:
+            q = Vector((9.6, 30.7, 0.0))
         z = ground_height(q.x, q.y)
         seed = rng.randint(0, 99)
-        for mat, grow, rough, scale in ((M["stone"], 1.0, 0.06, 1.6), (M["snowfar"], 0.985, 0.12, 3.0)):
-            vs = b.blob((q.x, q.y, z + h * 0.3), (rx * grow, rx * grow, h * 0.75), mat, subdiv=3, rough=rough, seed=seed,
-                        nscale=scale)
-            for v in vs:        # a cone with a rounded top
-                k = max(0.0, (v.co.z - z) / h)
-                v.co.x = q.x + (v.co.x - q.x) * (1 - 0.62 * k)
-                v.co.y = q.y + (v.co.y - q.y) * (1 - 0.62 * k)
+        srng = random.Random(seed)
+        face = srng.uniform(0, math.pi)                 # the way its broad faces look
+        lean = Vector((srng.uniform(-0.12, 0.12), srng.uniform(-0.12, 0.12), 0.0))
+        place = Matrix.Translation((q.x, q.y, z)) @ Matrix.Rotation(face, 4, "Z")
+
+        def stone_shape(vs, grow):
+            for v in vs:        # a slab that narrows towards a blunt crown, its foot deep in the snow
+                k = max(0.0, v.co.z / h)
+                v.co.x *= (1.0 - 0.32 * k) * grow
+                v.co.y *= (1.0 - 0.45 * k) * grow
+                v.co.x += lean.x * v.co.z
+                v.co.y += lean.y * v.co.z
+                v.co.z *= grow
+            bmesh.ops.transform(b.bm, matrix=place, verts=vs)
+
+        stone_shape(b.blob((0, 0, h * 0.32), (rx * 1.25, rx * 0.62, h * 0.72), M["stone"], subdiv=4, rough=0.2, seed=seed,
+                           nscale=3.0), 1.0)
+        snow = b.blob((0, 0, h * 0.32), (rx * 1.25, rx * 0.62, h * 0.72), M["snowcap"], subdiv=4, rough=0.2, seed=seed, nscale=3.0)
+        stone_shape(snow, 1.035)
+        faces = {f for v in snow for f in v.link_faces}
+        for f in faces:
+            f.normal_update()
+        bmesh.ops.delete(b.bm, geom=[f for f in faces if f.normal.z < 0.5 + 0.25 * noise.noise(f.calc_center_median() * 3.0)],
+                         context="FACES")
         b.blob((q.x, q.y, z + 0.02), (rx * 1.6, rx * 1.3, 0.1), M["snowfar"], subdiv=2, rough=0.3, seed=rng.randint(0, 99),
                flat_bottom=True)
     # ---- rocks on the slope and along the water's edge: dark faces under caps of snow, a ledge of big blocks below
@@ -5704,10 +6391,11 @@ def build_village_shore():
     for i, (fx, fy, r) in enumerate(spots + under_wall + boulders):
         q = on_ground(fx, fy)
         z = ground_height(q.x, q.y)
-        b.blob((q.x, q.y, z + r * 0.05), (r, r * 0.85, r * 0.7), M["bankrock"] if i < len(spots) else M["stone"], subdiv=3,
-               rough=0.35, seed=rng.randint(0, 999))
-        b.blob((q.x, q.y + 0.05, z + r * 0.62), (r * 0.72, r * 0.58, r * 0.16), M["snowcap"], subdiv=2, rough=0.35,
-               seed=rng.randint(0, 999))
+        bb = b if off_lanes(q.x, q.y, r) else ghost
+        bb.blob((q.x, q.y, z + r * 0.05), (r, r * 0.85, r * 0.7), M["bankrock"] if i < len(spots) else M["stone"], subdiv=3,
+                rough=0.35, seed=rng.randint(0, 999))
+        bb.blob((q.x, q.y + 0.05, z + r * 0.62), (r * 0.72, r * 0.58, r * 0.16), M["snowcap"], subdiv=2, rough=0.35,
+                seed=rng.randint(0, 999))
     # ---- more stones, large and small, scattered down the slope: dark heads showing through the snow, and
     # patches where the snow has slid off the frozen earth
     waterline = ((0.55, 0.412), (0.61, 0.43), (0.682, 0.428), (0.82, 0.455), (0.895, 0.505), (1.0, 0.54))
@@ -5730,24 +6418,39 @@ def build_village_shore():
             b.blob((q.x, q.y, z + 0.01), (r * 2.6, r * 1.9, 0.05), M["earth"], subdiv=2, rough=0.5, seed=rng.randint(0, 999),
                    flat_bottom=True, nscale=3.0)
             continue
-        b.blob((q.x, q.y, z + r * 0.15), (r, r * rng.uniform(0.7, 0.95), r * rng.uniform(0.55, 0.8)), M["stone"], subdiv=2,
-               rough=0.4, seed=rng.randint(0, 999))
+        bb = b if off_lanes(q.x, q.y, r) else ghost
+        bb.blob((q.x, q.y, z + r * 0.15), (r, r * rng.uniform(0.7, 0.95), r * rng.uniform(0.55, 0.8)), M["stone"], subdiv=2,
+                rough=0.4, seed=rng.randint(0, 999))
         if rng.random() < 0.6:
-            b.blob((q.x, q.y + r * 0.1, z + r * 0.62), (r * 0.7, r * 0.6, r * 0.2), M["snowcap"], subdiv=2, rough=0.3,
-                   seed=rng.randint(0, 999))
-    # ---- the rail fence along the path in front of the long house, as far as the steps
+            bb.blob((q.x, q.y + r * 0.1, z + r * 0.62), (r * 0.7, r * 0.6, r * 0.2), M["snowcap"], subdiv=2, rough=0.3,
+                    seed=rng.randint(0, 999))
+    # ---- the rail fence along the path in front of the long house, as far as the steps; the lane up the bank (P8)
+    # runs through where its western posts stood, and it ends at the lane. What is left of it on either side of the
+    # lane stands only where three posts or more still stand in a row: a post or two alone would read as a stray
+    # frame beside the lane
     rail = [frame_point(fx, fy, 0.75) for fx, fy in ((0.598, 0.362), (0.625, 0.363), (0.652, 0.364), (0.680, 0.365), (0.708, 0.366),
                                                        (0.735, 0.367))]
-    for q in rail:
+    keep = [off_lanes(q.x, q.y, 0.3) for q in rail]
+    k = 0
+    while k < len(keep):
+        n = 0
+        while k + n < len(keep) and keep[k + n]:
+            n += 1
+        if 0 < n < 3:
+            keep[k:k + n] = [False] * n
+        k += max(n, 1)
+    for q, kept in zip(rail, keep):
         z = ground_height(q.x, q.y)
-        b.cylinder((q.x, q.y, z - 0.3), (q.x, q.y, z + 1.05), 0.06, segs=7, side=M["darkwood"], cap=M["logend"], tile=0.6)
-        b.blob((q.x, q.y, z + 1.08), (0.08, 0.08, 0.05), M["snowcap"], subdiv=2, rough=0.2, seed=rng.randint(0, 99))
-    for a, c in zip(rail[:-1], rail[1:]):
+        bb = b if kept else ghost
+        bb.cylinder((q.x, q.y, z - 0.3), (q.x, q.y, z + 1.05), 0.06, segs=7, side=M["darkwood"], cap=M["logend"], tile=0.6)
+        bb.blob((q.x, q.y, z + 1.08), (0.08, 0.08, 0.05), M["snowcap"], subdiv=2, rough=0.2, seed=rng.randint(0, 99))
+    for (a, c), kept in zip(zip(rail[:-1], rail[1:]), (ka and kc for ka, kc in zip(keep[:-1], keep[1:]))):
+        bb = b if kept else ghost
         for h in (0.5, 0.9):
             za = ground_height(a.x, a.y) + h
             zc = ground_height(c.x, c.y) + h
-            b.cylinder((a.x, a.y, za), (c.x, c.y, zc), 0.045, segs=6, side=M["planks"], cap=M["logend"], tile=0.8)
-            snow_on_log(b, (a.x, a.y, za), (c.x, c.y, zc), 0.055, rng.randint(0, 999))
+            bb.cylinder((a.x, a.y, za), (c.x, c.y, zc), 0.045, segs=6, side=M["planks"], cap=M["logend"], tile=0.8)
+            snow_on_log(bb, (a.x, a.y, za), (c.x, c.y, zc), 0.055, rng.randint(0, 999))
     # ---- old posts in the pool, dark, driven into its bed, with a little ice where they meet the water
     for i, (fx, fy, h, lean) in enumerate(((0.421, 0.457, 0.55, 0.1), (0.4645, 0.460, 0.8, -0.25), (0.5065, 0.494, 0.22, 0.0),
                                            (0.552, 0.452, 0.5, 0.15))):
@@ -5772,47 +6475,31 @@ def build_village_shore():
         placed += 1
         z = ground_height(q.x, q.y)
         r = rng.uniform(0.7, 1.9)
-        b.blob((q.x, q.y, z - 0.05), (r, r * rng.uniform(0.5, 0.8), rng.uniform(0.16, 0.42)), M["snowfar"], subdiv=3,
-               rough=0.35, seed=rng.randint(0, 999), flat_bottom=True)
-    # ---- the lantern pillar right of the wall: a tall rough stone with a lamp set in its face near the top. The
-    # stone glows with the lamp's light on the side the lamp faces, dimmer round its flanks, and its back is
-    # plain stone in shadow, as in the reference. A lamp nobody sees, low in front of it, lays its warm pool on the
-    # snow; it reaches no further than the pool, so that the snow under the wall beside it stays in shadow
+        bb = b if off_lanes(q.x, q.y, 0.7 * r) else ghost
+        bb.blob((q.x, q.y, z - 0.05), (r, r * rng.uniform(0.5, 0.8), rng.uniform(0.16, 0.42)), M["snowfar"], subdiv=3,
+                rough=0.35, seed=rng.randint(0, 999), flat_bottom=True)
+    # ---- the lantern pillar right of the wall: a tall rough stone with a lantern on its crown, set in a collar of
+    # iron. The lamp in the lantern's glass lights the stone's top and lays its warm pool on the snow round it
     q = frame_point(0.919, 0.377, 0.93)
     z = ground_height(q.x, q.y)
     to_cam = Vector((PLACE_XY[0] - q.x, PLACE_XY[1] - q.y, 0.0)).normalized()     # towards the placement frame's eye
-    side = Vector((-to_cam.y, to_cam.x, 0.0))      # to the right, seen from the ford
-    lit = (to_cam - side * 0.7).normalized()        # the reference lights the stone's front and left side
-    vs = b.blob((q.x, q.y, z + 0.62), (0.36, 0.3, 0.84), M["pillar"], subdiv=3, rough=0.12, seed=rng.randint(0, 99), nscale=2.5)
+    vs = b.blob((q.x, q.y, z + 0.62), (0.36, 0.3, 0.84), M["stone"], subdiv=3, rough=0.12, seed=rng.randint(0, 99), nscale=2.5)
     for v in vs:
         k = max(0.0, (v.co.z - z) / 1.46)
         v.co.x = q.x + (v.co.x - q.x) * (1 - 0.55 * k)
         v.co.y = q.y + (v.co.y - q.y) * (1 - 0.55 * k)
-    for f in {f for v in vs for f in v.link_faces}:
-        f.normal_update()
-        nh = Vector((f.normal.x, f.normal.y, 0.0))
-        # the glow is strongest round the lamp and fades down the stone
-        s = (nh.normalized().dot(lit) if nh.length > 0.3 else 0.0) + 0.5 * ((f.calc_center_median().z - z) / 1.46 - 0.6)
-        if s < -0.2:
-            f.material_index = b.mi(M["stone"])
-        elif s < 0.4:
-            f.material_index = b.mi(M["pillardim"])
-    b.box(Vector((q.x, q.y, z + 1.0)) + lit * 0.17, (0.09, 0.13, 0.19), M["houseglass"], rot=(0, 0, math.atan2(lit.y, lit.x)),
-          tile=1.0)
+    crown = max(v.co.z for v in vs)
+    b.cylinder((q.x, q.y, crown - 0.16), (q.x, q.y, crown + 0.03), 0.12, 0.11, segs=10, side=M["iron"], cap=M["iron"])
+    lamp = Vector((q.x, q.y, crown + 0.03 + 0.02 + 0.15))
+    lantern_head(b, lamp, math.atan2(to_cam.y, to_cam.x), 910)
     b.blob((q.x, q.y, z - 0.02), (0.75, 0.6, 0.14), M["snowfar"], subdiv=3, rough=0.3, seed=rng.randint(0, 99), flat_bottom=True)
-    limit_range(point_light("PillarLamp", Vector((q.x, q.y, z + 1.2)) + to_cam * 2.2 + side * 0.5, 900.0, PILLAR_LAMP_COLOR, 0.1,
-                            mirrored=False), 2.2, 3.4)
+    village_lamp("PillarLamp", lamp, 900.0, PILLAR_LAMP_COLOR, 7.0, shadows=True)
     # a dark post right of the pillar's pool, as in the reference
     q = on_ground(0.952, 0.407)
     z = ground_height(q.x, q.y)
-    b.cylinder((q.x, q.y, z - 0.3), (q.x, q.y, z + 0.95), 0.1, 0.09, segs=8, side=M["darkwood"], cap=M["logend"], tile=0.6)
-    b.blob((q.x, q.y, z + 0.98), (0.12, 0.12, 0.05), M["snowcap"], subdiv=2, rough=0.2, seed=rng.randint(0, 99))
-    # ---- the village's light on the bank: the reference lays warm pools on the snow below the white stones and
-    # right of them, where no lamp stands. These lamps cannot be seen, and they stand above head height, so their
-    # pools are soft
-    for i, (fx, fy, h, watts) in enumerate(((0.678, 0.393, 2.0, 1000.0), (0.645, 0.405, 2.0, 450.0))):
-        q = on_ground(fx, fy)
-        point_light("BankGlow_%d" % i, (q.x, q.y, ground_height(q.x, q.y) + h), watts, LAMP_COLOR, 0.3, mirrored=False)
+    bb = b if off_lanes(q.x, q.y, 0.1) else ghost
+    bb.cylinder((q.x, q.y, z - 0.3), (q.x, q.y, z + 0.95), 0.1, 0.09, segs=8, side=M["darkwood"], cap=M["logend"], tile=0.6)
+    bb.blob((q.x, q.y, z + 0.98), (0.12, 0.12, 0.05), M["snowcap"], subdiv=2, rough=0.2, seed=rng.randint(0, 99))
     # ---- a low rail fence along the top of the forecourt wall, whose first post stands at the right of the top
     # of the steps, and a hand rail with snow on it down their left side. They come last, so that the parts
     # above keep their places and texture offsets
@@ -5832,7 +6519,35 @@ def build_village_shore():
     for k, (a, c) in enumerate(zip(posts[:-1], posts[1:])):
         b.cylinder((a.x, a.y, 1.76), (c.x, c.y, 1.76), 0.05, segs=6, side=M["planks"], cap=M["darkwood"])
         snow_on_log(b, (a.x, a.y, 1.76), (c.x, c.y, 1.76), 0.06, 170 + k)
+    ghost.bm.free()
     return b.finish("VillageShore", "Village")
+
+
+# the doors of the houses, as build_village records them: (house, the middle of the threshold's outer edge on the
+# ground, the way out, the door's width). build_paths runs a path from each to its lane
+DOORS = []
+
+
+def door_marker(house, at, out, width, paths=True):
+    """An empty, Door_<house>, in the Doors collection: where the house's door is (the middle of its threshold's
+    outer edge, on the ground) and which way it opens, its arrow (local +Z) lying level and pointing out of the
+    door; heading (degrees clockwise from north), clear (the height under its lintel), width and sill (the
+    threshold's height) ride along on it. Unity gets them as markers (export_unity.py "doors"). paths: a path
+    runs from it to the village's lanes (build_paths); the croft's runs to the road instead (ROAD_SPURS)."""
+    heading = math.degrees(math.atan2(out.x, out.y)) % 360.0
+    ob = bpy.data.objects.new("Door_" + house, None)
+    ob.empty_display_type = "SINGLE_ARROW"
+    ob.empty_display_size = 0.8
+    ob.location = at
+    ob.rotation_euler = (-math.pi / 2, 0.0, -math.radians(heading))     # the arrow (+Z) lies along the way out
+    ob["heading"] = round(heading, 2)
+    ob["clear"] = DOOR_CLEAR
+    ob["width"] = width
+    ob["sill"] = DOOR_SILL
+    coll("Doors").objects.link(ob)
+    if paths:
+        DOORS.append((house, Vector(at), Vector(out).normalized(), width))
+    return ob
 
 
 def build_village():
@@ -5840,28 +6555,2187 @@ def build_village():
     for i, h in enumerate(HOUSES):
         x, y, z, rz = h["x"], h["y"], h["z"], h["rot"]
         chim = h.get("chimney", (0.0, 0.0))
-        ob, glows, lamps, top = build_house(
+        ob, glows, lamps, top, door = build_house(
             h["name"], h["W"], h["D"], h["wall_h"], h["pitch"], h.get("dragon", False), h.get("grand", False),
-            chim, h.get("windows", ()), h.get("door", True), seed=i * 17, side_windows=h.get("side_windows"),
-            lanterns=h.get("lanterns", ()), porch=h.get("porch", False), barge=h.get("barge", "darkwood"))
+            chim, h.get("windows", ()), h.get("door"), seed=i * 17, side_windows=h.get("side_windows"),
+            lanterns=h.get("lanterns", ()), porch=h.get("porch", False), barge=h.get("barge", "darkwood"),
+            banks=h.get("banks", True), bank_gaps=h.get("bank_gaps", ()))
         ob.location = (x, y, z)
         ob.rotation_euler = (0, 0, rz)
         # the object's own matrix_world is not up to date until Blender next updates the scene
         mw = Matrix.Translation((x, y, z)) @ Matrix.Rotation(rz, 4, "Z")
         LAYOUT["instances"].append(dict(proto=ob.name, pos=[x, y, z], rot_z=rz, scale=1.0, unique=True))
-        for j, lp in enumerate(glows):
-            point_light("HouseLight_%d_%d" % (i, j), mw @ lp, 110.0, (1.0, 0.36, 0.06), 0.3, mirrored=False)
+        for j, (lp, out) in enumerate(glows):
+            window_light("HouseLight_%d_%d" % (i, j), mw @ lp, mw.to_3x3() @ out)
+        # the lanterns' lamps burn inside their glass, and light only a few metres round them
         for j, lp in enumerate(lamps):
-            point_light("HouseLamp_%d_%d" % (i, j), mw @ (lp + Vector((0, -0.2, -0.2))), 1500.0, HOUSE_LAMP_COLOR, 0.08, mirrored=False)
+            lamp_glass(mw @ lp, (0.17, 0.17, 0.24), rz)
+            village_lamp("HouseLamp_%d_%d" % (i, j), mw @ lp, 1500.0, HOUSE_LAMP_COLOR, HOUSE_LAMP_REACH)
+        if door is not None:
+            door_marker(h["name"], mw @ door[0], mw.to_3x3() @ door[1],
+                        DOOR_WIDE if h.get("grand") else DOOR_WIDTH)
         if top is not None and h.get("smoke", True):
             smoke.append(mw @ top)
     return smoke
 
 
+# ============================================================== the zone's features
+# What stands on the reserved spots of zone.json besides the houses: the smithy by the green, the three market stalls
+# and the well on the green, the watch tower over the ford with a brazier on the landing below it, the outer post at
+# the forest mouth (a brazier and the guards' lean-to beside the road), the barracks yard at the end of the back lane
+# and the ford-warden's croft on the near bank. Each is built in its spot's own frame (Frame), every part seated on
+# the ground under it, of the houses' tarred logs, dark planks, iron and snow-laden roofs. They are in the Village
+# collection, the croft a house like the others, and but for the croft they have no colliders of their own
+# (export_unity.py NO_COLLIDER): Unity gets plain boxes for what one would walk into instead (feature_box, in the
+# Blockers collection), and none round what one could only snag on. Their fires burn in FeatureFire, which casts no
+# shadow, so that the lamp in each fire lights what is round it; of their lamps only the forge's casts shadows in
+# Unity (the village's eighth: the lamp posts, the step lamp and the pillar lamp have the other seven). All of it is
+# built inside its own sequence of UV offsets (uv_detour), so the rest of the scene keeps its tile versions.
+SPOT = {s["name"]: s for s in ZONE["reserved"]}
+FEATURE_SPOTS = {}      # each feature object: the reserved spots it stands in on purpose (zone_clearance)
+FEATURE_WHOLE = []      # what the ground-fit report takes as one piece, as it takes a house
+FEATURE_HANGING = []    # and what burns in the air on purpose
+ROAD_SPURS = []         # paths of trodden snow from a door to the road, laid with the road (build_paths)
+ROAD_PATCHES = []       # ground trodden every way beside the road: (centre, radius)
+ROAD_EARTH = []         # frozen earth on those: (centre, radius, count)
+FIRES = []              # what burns: (place, size, seed) for FeatureFire, see build_fire
+FIRE_COLOR = (1.0, 0.34, 0.07)
+
+
+def feature_materials():
+    """The materials only the features use. Their pictures are painted by texgen.py (FEATURE_TEXTURES)."""
+    # hammered iron, dark, with rust in its pits: the smith's work, the braziers, the bands of the barrels
+    M["forgediron"] = material("ForgedIron", "iron_albedo.png", "iron_normal.png", tint=(1.4, 1.4, 1.4), rough=0.6,
+                               metal=0.6, normal_strength=1.2)
+    M["charcoal"] = material("Charcoal", "charcoal_albedo.png", "charcoal_normal.png", rough=0.85, spec=0.3,
+                             normal_strength=1.5)
+    # glowing coals: their own light where the picture glows, dark charcoal between
+    M["embers"] = material("Embers", "embers_albedo.png", "charcoal_normal.png", rough=0.9, emission=(1.0, 1.0, 1.0),
+                           emission_strength=7.0)
+    M["fireflame"] = material("FireFlame", None, None, tint=lin("ffb860"), emission=(1.0, 0.44, 0.11),
+                              emission_strength=7.0, rough=1.0, spec=0.0)
+    M["firecore"] = material("FireCore", None, None, tint=lin("ffe0a0"), emission=(1.0, 0.7, 0.34),
+                             emission_strength=10.0, rough=1.0, spec=0.0)
+    M["hide"] = material("StallHide", "hide_albedo.png", "hide_normal.png", tint=(0.6, 0.54, 0.48), rough=0.75, spec=0.3)
+    M["wicker"] = material("Wicker", "wicker_albedo.png", "wicker_normal.png", tint=(0.85, 0.8, 0.75), rough=0.85,
+                           spec=0.25, normal_strength=1.2)
+    M["rope"] = material("Rope", "rope_albedo.png", "rope_normal.png", tint=(0.66, 0.62, 0.56), rough=0.9, spec=0.2)
+    M["smithyfloor"] = material("SmithyFloor", "smithyfloor_albedo.png", "smithyfloor_normal.png", rough=0.95, spec=0.25,
+                                normal_strength=1.2)
+    # the forge's stones where the fire blackens them: the hearth's top and the chimney inside the smithy
+    M["sootstone"] = material("SootStone", "astra_granite_albedo.png", "astra_granite_normal.png", tint=(0.17, 0.16, 0.155),
+                              rough=0.9, spec=0.3, normal_strength=1.4, tiles="granite")
+    M["quench"] = material("QuenchWater", None, None, tint=(0.004, 0.005, 0.005), rough=0.08, spec=0.7)
+    M["fish"] = material("DriedFish", "hide_albedo.png", "hide_normal.png", tint=(0.8, 0.78, 0.72), rough=0.5, spec=0.45)
+    M["peltred"] = material("PeltFox", "fur_albedo.png", "fur_normal.png", tint=(1.05, 0.5, 0.24), rough=1.0, spec=0.05,
+                            normal_strength=2.0)
+    M["peltdark"] = material("PeltBear", "fur_albedo.png", "fur_normal.png", tint=(0.34, 0.25, 0.18), rough=1.0, spec=0.05,
+                             normal_strength=2.0)
+    M["sack"] = material("Sackcloth", "rope_albedo.png", "wool_normal.png", tint=(0.62, 0.58, 0.52), rough=0.95, spec=0.1)
+    M["shield"] = material("ShieldPaint", "planks_albedo.png", "planks_normal.png", tint=(0.5, 0.08, 0.045), rough=0.7)
+
+
+class Frame:
+    """A feature's own frame: x to its right, y the way it faces (facing: degrees clockwise from north), z up from
+    the height z0. Calling it turns a local point into the world's; m is the matrix that does it."""
+
+    def __init__(self, x, y, facing=0.0, z0=0.0):
+        f = math.radians(facing)
+        self.right = Vector((math.cos(f), -math.sin(f), 0.0))
+        self.fwd = Vector((math.sin(f), math.cos(f), 0.0))
+        self.turn = -f
+        self.o = Vector((x, y, z0))
+        self.rot = Matrix.Rotation(self.turn, 4, "Z")
+        self.m = Matrix.Translation(self.o) @ self.rot
+
+    def __call__(self, lx, ly, lz=0.0):
+        return self.o + self.right * lx + self.fwd * ly + Vector((0.0, 0.0, lz))
+
+    def local(self, p):
+        """A world point in the frame."""
+        d = Vector(p) - self.o
+        return Vector((d.dot(self.right), d.dot(self.fwd), d.z))
+
+    def ground(self, lx, ly):
+        """The height of the ground under a local point, in the frame's z."""
+        p = self(lx, ly)
+        return terrain_ground(p.x, p.y) - self.o.z
+
+    def lowest(self, lx, ly, rx, ry=None):
+        """The lowest ground under the rectangle rx by ry (half sizes, along x and y) round a local point."""
+        ry = rx if ry is None else ry
+        return min(self.ground(lx + sx * rx, ly + sy * ry) for sx in (-1, 0, 1) for sy in (-1, 0, 1))
+
+    def highest(self, lx, ly, rx, ry=None):
+        ry = rx if ry is None else ry
+        return max(self.ground(lx + sx * rx, ly + sy * ry) for sx in (-1, 0, 1) for sy in (-1, 0, 1))
+
+
+def spot_frame(name, z0=None):
+    """The frame of a reserved spot, its z0 the ground at its middle unless given."""
+    s = SPOT[name]
+    return Frame(s["pos"][0], s["pos"][1], s.get("facing", 0.0),
+                 terrain_ground(*s["pos"]) if z0 is None else z0)
+
+
+def fbox(b, F, c, size, mat, tilt=(0.0, 0.0, 0.0), tile=1.0, bevel=0.0, upright=False, uv_off=None, shape=None,
+         bevel_segs=2):
+    """A box in the frame F: c its middle, size along the frame's axes, tilted by tilt (radians about the frame's
+    x, y and z). Its UVs are laid in the frame, so the planks' grain runs along the box however the frame turns;
+    upright lays the planks picture up the box instead (upright_uv). shape(co), when given, moves each of its points
+    (in the frame) before the box is set in the world. bevel_segs=1 cuts the bevel as a single chamfer: for the many
+    small stones of a course, at less than half the triangles."""
+    vs = b.box(c, size, mat, rot=tilt, tile=tile, bevel=bevel, uv_off=uv_off, bevel_segs=bevel_segs)
+    if upright:
+        upright_uv(b, vs, tile)
+    if shape is not None:
+        for v in vs:
+            shape(v.co)
+    bmesh.ops.transform(b.bm, matrix=F.m, verts=vs)
+    return vs
+
+
+def fcyl(b, F, p0, p1, r0, r1=None, **kw):
+    """A cylinder between two points of the frame F (Builder.cylinder's arguments otherwise)."""
+    return b.cylinder(F(*p0), F(*p1), r0, r1, **kw)
+
+
+def fblob(b, F, c, radii, mat, subdiv=2, rough=0.25, seed=0, flat=True, turn=0.0, tilt=0.0, nscale=1.6, shape=None):
+    """A blob (Builder.blob) at the point c of the frame F, turned by turn about z and tipped by tilt about x;
+    shape(co) may move its points first, about its middle."""
+    vs = b.blob((0, 0, 0), radii, mat, subdiv=subdiv, rough=rough, seed=seed, flat_bottom=flat, nscale=nscale,
+                uv_off=b.part_off())
+    if shape is not None:
+        for v in vs:
+            shape(v.co)
+    bmesh.ops.transform(b.bm, matrix=F.m @ Matrix.Translation(Vector(c)) @ Matrix.Rotation(turn, 4, "Z") @
+                        Matrix.Rotation(tilt, 4, "X"), verts=vs)
+    return vs
+
+
+def worn(vs, rng, amount=0.02, scale=3.0):
+    """Knocks the points of a part about a little, so that squared timber and cut stone show wear."""
+    off = Vector((rng.uniform(0, 99), rng.uniform(0, 99), rng.uniform(0, 99)))
+    for v in vs:
+        p = v.co * scale + off
+        v.co += Vector((noise.noise(p), noise.noise(p + Vector((7.1, 0, 0))), noise.noise(p + Vector((0, 7.1, 0))))) * amount
+
+
+def drift(b, F, lx, ly, radii, rng, turn=0.0):
+    """A drift of snow on the ground at a local point of F: its foot under the snow round it, so it rises out of it,
+    its top swelling gently out of the snow round it rather than standing on it like a cushion."""
+    g = F.lowest(lx, ly, radii[0] * 0.7, radii[1] * 0.7)
+
+    def settle(co):
+        if co.z > 0.0:
+            co.z *= min(1.0, co.z / radii[2]) ** 2
+
+    return fblob(b, F, (lx, ly, g - 0.03), radii, M["snowcap"], subdiv=2, rough=0.35, seed=rng.randint(0, 999), turn=turn,
+                 shape=settle)
+
+
+def ground_patch(b, F, lx, ly, r, mat, seed, lift=0.012, rings=4, segs=18, rough=0.25):
+    """A round patch lying on the ground round a local point of F, its edge wandering (rough of r): rings of points
+    seated on the terrain lift metres over it, the outermost dipping under the snow."""
+    off = random.Random(seed).uniform(0, 99)
+    c = F(lx, ly)
+    mid = b.bm.verts.new((c.x, c.y, terrain_ground(c.x, c.y) + lift))
+    rings_v = []
+    for k in range(1, rings + 1):
+        ring = []
+        for i in range(segs):
+            a = 2 * math.pi * i / segs
+            rr = r * k / rings * (1.0 + rough * noise.noise(Vector((math.cos(a) * 1.3 + off, math.sin(a) * 1.3, 0.37))))
+            p = c + Vector((math.cos(a) * rr, math.sin(a) * rr, 0.0))
+            ring.append(b.bm.verts.new((p.x, p.y, terrain_ground(p.x, p.y) + (lift if k < rings else -0.03))))
+        rings_v.append(ring)
+    faces = [b.bm.faces.new((mid, rings_v[0][i], rings_v[0][(i + 1) % segs])) for i in range(segs)]
+    for k in range(rings - 1):
+        for i in range(segs):
+            j = (i + 1) % segs
+            faces.append(b.bm.faces.new((rings_v[k][i], rings_v[k + 1][i], rings_v[k + 1][j], rings_v[k][j])))
+    mi = b.mi(mat)
+    uo = b.part_off()
+    for f in faces:
+        f.material_index = mi
+        for loop in f.loops:
+            loop[b.uv].uv = (loop.vert.co.x / 1.6 + uo[0], loop.vert.co.y / 1.6 + uo[1])
+
+
+def feature_box(name, F, c, size, turn=0.0, tilt=(0.0, 0.0)):
+    """A box collider for Unity standing in for part of a feature: c its middle in the frame F, size along the
+    frame's axes, turned by turn about z and tilted by tilt about x and y. It is an object of the Blockers collection
+    on the unit box mesh (ColliderBox, build_blockers), which export_unity.py sends as a BoxCollider."""
+    ob = bpy.data.objects.new(name, bpy.data.meshes["ColliderBox"])
+    ob.location = F(*c)
+    ob.rotation_mode = "QUATERNION"
+    ob.rotation_quaternion = (F.rot.to_3x3() @ Euler((tilt[0], tilt[1], turn)).to_matrix()).to_quaternion()
+    ob.scale = size
+    ob.hide_render = True
+    ob["unity_layer"] = 0
+    coll("Blockers").objects.link(ob)
+    return ob
+
+
+def feature_finish(b, name, spots, whole=True):
+    """Ends a feature's object: in the Village collection, standing on the spots it is built for."""
+    ob = b.finish(name, "Village")
+    FEATURE_SPOTS[name] = tuple(spots)
+    if whole:
+        FEATURE_WHOLE.append(name)
+    return ob
+
+
+def slope_matrix(F, e0, e1, r0):
+    """The matrix that lays a part modelled flat at the origin onto a roof slope of the frame F: e0 and e1 the two
+    ends of its eave and r0 the ridge above e0 (local points). The part's x runs along the eave, its y up the slope
+    and its z out of the roof. Returns the matrix, the eave's length and the slope's."""
+    e0, e1, r0 = Vector(e0), Vector(e1), Vector(r0)
+    x = (e1 - e0).normalized()
+    up = r0 - e0
+    y = (up - x * up.dot(x)).normalized()
+    z = x.cross(y)
+    if z.z < 0:
+        x, z = -x, -z           # z out of the roof, y still up the slope
+    rise = up.dot(y)
+    mid = (e0 + e1) / 2 + y * rise / 2
+    return F.m @ Matrix.Translation(mid) @ Matrix((x, y, z)).transposed().to_4x4(), (e1 - e0).length, rise
+
+
+def roof_slope(b, F, e0, e1, r0, rng, under="planks", th=0.07, snow=0.16, eave_over=0.06, roll=True, lumps=2,
+               boards=True, rafters=0, rafter=(0.1, 0.13), crest=False):
+    """One slope of a small roof in the frame F, from its eave (e0 to e1) up to its ridge (r0 above e0): rafters
+    (as many as rafters) under boards laid down the slope (or under one hide), and over them one even layer of the
+    roof snow, rounded over at the eave, where it hangs a little over the edge, with a few low swells in it; crest
+    rounds it over at the top edge too, for a roof of one slope. Returns the slope's matrix (slope_matrix)."""
+    m, length, rise = slope_matrix(F, e0, e1, r0)
+    quarter = Matrix.Rotation(math.pi / 2, 4, "Z")
+    if boards:
+        n = max(2, round(length / 0.24))
+        w = length / n
+        for k in range(n):
+            x = -length / 2 + (k + 0.5) * w
+            # built lying along x, so that the planks picture's grain runs down the slope once it is turned
+            vs = b.box((rng.uniform(-0.02, 0.02), -x, -th / 2 - rng.uniform(0.0, 0.012)), (rise + 0.04, w - 0.008, th),
+                       M[under], uv_off=b.part_off())
+            bmesh.ops.transform(b.bm, matrix=m @ quarter, verts=vs)
+    else:
+        vs = b.box((0, 0, -th / 2), (length, rise, th), M[under], tile=1.6, uv_off=b.part_off())
+        bmesh.ops.transform(b.bm, matrix=m, verts=vs)
+    for k in range(rafters):
+        x = -length / 2 + 0.12 + k * (length - 0.24) / max(1, rafters - 1)
+        vs = b.box((0.0, -x, -th - rafter[1] / 2), (rise + 0.1, rafter[0], rafter[1]), M["darkwood"],
+                   uv_off=b.part_off())
+        bmesh.ops.transform(b.bm, matrix=m @ quarter, verts=vs)
+    # the snow: tiles laid square on the slope
+    off = b.part_off()
+    vs = b.box((0, -eave_over / 2, snow / 2), (length + 0.05, rise + eave_over, snow), M["roof"], tile=ROOF_SNOW_TILE,
+               uv_off=off)
+    bmesh.ops.transform(b.bm, matrix=m, verts=vs)
+    edges = ([(-rise / 2 - eave_over, 0.62)] if roll else []) + ([(rise / 2, 0.5)] if crest else [])
+    for y0, size in edges:
+        ring = b.cylinder(Vector((-length / 2 - 0.03, y0, snow * 0.45)), Vector((length / 2 + 0.03, y0, snow * 0.45)),
+                          snow * size, segs=8, side=M["roof"], cap=M["roof"], tile=0.6, jitter=0.25,
+                          seed=rng.randint(0, 999), rings=max(2, round(length / 0.5)))
+        bmesh.ops.transform(b.bm, matrix=m, verts=[v for r in ring for v in r])
+    for k in range(lumps):
+        ry = rise * rng.uniform(0.12, 0.2)
+        vs = b.blob((rng.uniform(-0.3, 0.3) * length, rng.uniform(-0.3, 0.15) * rise, snow - 0.02),
+                    (ry * rng.uniform(1.4, 2.2), ry, rng.uniform(0.04, 0.07)), M["roof"], subdiv=2, rough=0.3,
+                    seed=rng.randint(0, 999), flat_bottom=True, uv_off=off)
+        bmesh.ops.transform(b.bm, matrix=m, verts=vs)
+    return m
+
+
+def wall_log(b, F, p0, p1, r, rng):
+    """A course of a tarred log wall, as the houses have them."""
+    b.cylinder(F(*p0), F(*p1), r, segs=10, side=M["logwall"], cap=M["logend"], tile=1.2, jitter=0.05,
+               seed=rng.randint(0, 9999), face=LOG_PICTURE)
+
+
+def pole(b, F, p0, p1, r0, r1=None, mat="oldlog", rng=None, segs=8):
+    """A round pole of barked or weathered wood with sawn ends."""
+    return b.cylinder(F(*p0), F(*p1), r0, r1, segs=segs, side=M[mat], cap=M["logend"], tile=0.7, jitter=0.08,
+                      seed=rng.randint(0, 9999) if rng else 0)
+
+
+def ring_points(F, c, r, z, n=14, close=True):
+    """Points round a circle of the frame F (its middle c, radius r, height z)."""
+    return [F(c[0] + r * math.cos(2 * math.pi * i / n), c[1] + r * math.sin(2 * math.pi * i / n), z)
+            for i in range(n + 1 if close else n)]
+
+
+def build_fire(at, size, seed):
+    """Hands a fire to FeatureFire: a bed of embers and tongues of flame at the point at (world), size the bed's
+    radius. Returns where its lamp burns: inside the flames, low over the embers."""
+    FIRES.append((Vector(at), size, seed))
+    return Vector(at) + Vector((0, 0, size * 0.6))
+
+
+def build_feature_fires():
+    """All the features' fires in one object, FeatureFire, which casts no shadow (in Unity neither), so that the lamp
+    inside each fire lights what is round it: a glowing bed of embers, tongues of flame over it, the tallest in the
+    middle, each drawn to a wavering point, and a hot core low among them."""
+    if not FIRES:
+        return None
+    b = Builder()
+    for at, size, seed in FIRES:
+        rng = random.Random(seed)
+        b.blob(at + Vector((0, 0, 0.01)), (size * 0.85, size * 0.8, size * 0.28), M["embers"], subdiv=2, rough=0.35,
+               seed=seed, flat_bottom=True, uv_off=b.part_off())
+        n = rng.choice((4, 5))
+        for k in range(n):
+            a = 2 * math.pi * k / n + rng.uniform(-0.4, 0.4)
+            d = size * (0.0 if k == 0 else rng.uniform(0.25, 0.55))
+            h = size * (2.1 if k == 0 else rng.uniform(1.0, 1.6))
+            w = size * rng.uniform(0.28, 0.38)
+            lean = rng.uniform(-0.3, 0.3)
+            vs = b.blob((0, 0, 0), (w, w * 0.8, h / 2), M["fireflame"], subdiv=2, rough=0.25, seed=rng.randint(0, 999),
+                        uv_off=b.part_off())
+            for v in vs:
+                t = max(0.0, (v.co.z + h / 2) / h)        # 0 at its foot, 1 at its tip
+                s = 1.0 - 0.85 * t ** 1.3
+                v.co.x = v.co.x * s + lean * size * t * t
+                v.co.y *= s
+            c = at + Vector((d * math.cos(a), d * math.sin(a), h / 2 + size * 0.05))
+            bmesh.ops.transform(b.bm, matrix=Matrix.Translation(c) @ Matrix.Rotation(a, 4, "Z"), verts=vs)
+        b.blob(at + Vector((0, 0, size * 0.25)), (size * 0.45, size * 0.45, size * 0.3), M["firecore"], subdiv=2,
+               rough=0.2, seed=seed + 1, uv_off=b.part_off())
+    ob = b.finish("FeatureFire", "Village")
+    ob.visible_shadow = False
+    ob["cast_shadows"] = False
+    FEATURE_HANGING.append(ob.name)
+    FEATURE_SPOTS[ob.name] = tuple(SPOT)
+    return ob
+
+
+def fire_lamp(name, at, watts, reach, shadows=False):
+    """The lamp of a fire, burning inside its flames (build_fire), and reaching reach metres."""
+    ob = point_light(name, Vector(at), watts, FIRE_COLOR, 0.15, mirrored=False)
+    limit_range(ob, reach * 0.55, reach)
+    if shadows:
+        ob["shadows"] = True
+    return ob
+
+
+# ---- goods and gear
+def barrel(b, F, lx, ly, g, r, h, rng, lid=True, snow=False):
+    """A barrel standing on the ground (g, in the frame's z) at a local point: bulging staves of planks bound by
+    four iron hoops, and a lid of boards (snow on it, out in the open)."""
+    rings = b.cylinder(F(lx, ly, g - 0.02), F(lx, ly, g + h), r * 0.86, r * 0.86, segs=14, side=M["planks"],
+                       cap=M["planks"] if lid else None, tile=0.6, rings=4, seed=rng.randint(0, 999))
+    for k, ring in enumerate(rings):
+        t = k / 4
+        bulge = 1.0 + 0.16 * math.sin(math.pi * t)
+        c = F(lx, ly, (g - 0.02) + (h + 0.02) * t)
+        for v in ring:
+            d = v.co - c
+            d.z = 0.0
+            v.co = c + d * bulge + Vector((0, 0, v.co.z - c.z))
+    for t in (0.1, 0.3, 0.7, 0.9):
+        rr = r * 0.86 * (1.0 + 0.16 * math.sin(math.pi * t)) + 0.006
+        z = g - 0.02 + (h + 0.02) * t
+        b.cylinder(F(lx, ly, z - 0.018), F(lx, ly, z + 0.018), rr, segs=14, side=M["forgediron"], tile=0.4)
+    if snow:
+        fblob(b, F, (lx, ly, g + h - 0.005), (r * 0.8, r * 0.78, 0.05), M["snowcap"], subdiv=2, rough=0.3,
+              seed=rng.randint(0, 999))
+
+
+def basket(b, F, c, r, h, rng, fill, snow=False):
+    """A wicker basket standing at the local point c (its foot): sides of woven withies widening to a rim bound round
+    its mouth, and what it holds heaped in it (fill: a material); snow on that, out in the open."""
+    p0 = F(c[0], c[1], c[2])
+    b.cylinder(p0, F(c[0], c[1], c[2] + h), r * 0.8, r, segs=14, side=M["wicker"], tile=0.45)
+    b.cylinder(p0, p0 + Vector((0, 0, 0.02)), r * 0.8, segs=14, side=M["wicker"], cap=M["wicker"], tile=0.45)
+    wire(b, ring_points(F, c, r * 1.02, c[2] + h), 0.016, segs=5, mat=M["wicker"])
+    fblob(b, F, (c[0], c[1], c[2] + h * 0.72), (r * 0.92, r * 0.92, h * 0.34), fill, subdiv=2, rough=0.45,
+          seed=rng.randint(0, 999), nscale=4.0)
+    if snow:
+        fblob(b, F, (c[0], c[1], c[2] + h * 0.98), (r * 0.7, r * 0.68, 0.04), M["snowcap"], subdiv=2, rough=0.3,
+              seed=rng.randint(0, 999))
+
+
+def rope_coil(b, F, c, R, turns, r, rng):
+    """A coil of rope lying on the ground or a counter at the local point c: turns laid one on another."""
+    n = 10
+    a0 = rng.uniform(0, 2 * math.pi)
+    pts = []
+    for i in range(int(turns * n) + 1):
+        a = a0 + 2 * math.pi * i / n
+        rr = R * (1.0 + 0.05 * math.sin(3.0 * a))
+        pts.append(F(c[0] + rr * math.cos(a), c[1] + rr * math.sin(a), c[2] + r + (i / n) * 1.7 * r))
+    wire(b, pts, r, segs=5, mat=M["rope"])
+
+
+def sack(b, F, c, rng, size=1.0, lean=0.0):
+    """A full sack standing at the local point c: a body heavy at its foot, narrowing to a neck tied with cord."""
+    h = 0.55 * size
+    fblob(b, F, (c[0], c[1], c[2] + h * 0.42), (0.21 * size, 0.17 * size, h * 0.48), M["sack"], subdiv=2, rough=0.2,
+          seed=rng.randint(0, 999), tilt=lean)
+    top = F(c[0], c[1] - math.sin(lean) * h * 0.85, c[2] + h * 0.85)
+    b.cylinder(top, top + Vector((0, 0, 0.1 * size)), 0.06 * size, 0.08 * size, segs=8, side=M["sack"], cap=M["sack"])
+    b.cylinder(top + Vector((0, 0, 0.02)), top + Vector((0, 0, 0.045)), 0.066 * size, segs=8, side=M["rope"])
+
+
+# a stretched hide's outline: (t, half breadth over the pelt's half breadth), t from the top of its head (0) down
+# its back to the rump (1) and on down the tail; the forelegs and the hind legs splay out to the sides as flaps
+PELT_OUTLINE = ((0.0, 0.1), (0.05, 0.24), (0.1, 0.2), (0.14, 0.16), (0.19, 0.5), (0.24, 0.92), (0.29, 0.98),
+                (0.33, 0.55), (0.42, 0.5), (0.6, 0.54), (0.7, 0.62), (0.77, 0.96), (0.83, 1.0), (0.88, 0.56),
+                (0.95, 0.3), (1.0, 0.09))
+
+
+def pelt(b, F, top, w, h, mat, rng, turn=0.0, tail=0.28):
+    """A pelt hung by its head from a pole at the local point top: a stretched hide, its fur out both ways, the head
+    and neck at the top, the forelegs and hind legs splayed out from the body (PELT_OUTLINE) and the tail hanging
+    below (tail: its length over h); the hide sags a little away from what it hangs on. w is its breadth across the
+    legs, h its length from the head to the rump."""
+    seed = rng.randint(0, 999)
+    off = Vector((seed * 0.37, seed * 0.11, 0.0))
+    outline = list(PELT_OUTLINE) + [(1.0 + tail * 0.8, 0.07), (1.0 + tail, 0.0)]
+
+    def half(t):
+        for (t0, a0), (t1, a1) in zip(outline[:-1], outline[1:]):
+            if t <= t1:
+                return a0 + (a1 - a0) * (t - t0) / max(1e-6, t1 - t0)
+        return 0.0
+
+    ts = sorted({round(k * 0.08, 4) for k in range(int((1.0 + tail) / 0.08) + 1)} | {t for t, _ in outline})
+    across = 4
+    R = Matrix.Rotation(turn, 4, "Z")
+    mi = b.mi(mat)
+    uo = b.part_off()
+    sheets = []
+    for side in (1, -1):
+        rows = []
+        for t in ts:
+            hw = max(0.004, half(t) * w / 2)
+            row = []
+            for k in range(across + 1):
+                u = -1.0 + 2.0 * k / across
+                x = u * hw
+                z = -t * h
+                sag = 0.025 * math.sin(math.pi * min(1.0, t)) * (1.0 - 0.5 * u * u)
+                y = sag + 0.012 * noise.noise(Vector((x * 6.0, z * 6.0, 0.5)) + off) + (0.006 if side > 0 else -0.006)
+                p = Vector(top) + (R @ Vector((x, y, z)))
+                row.append(b.bm.verts.new(F(p.x, p.y, p.z)))
+            rows.append(row)
+        for r0, r1 in zip(rows[:-1], rows[1:]):
+            for k in range(across):
+                quad = (r0[k], r0[k + 1], r1[k + 1], r1[k]) if side > 0 else (r0[k], r1[k], r1[k + 1], r0[k + 1])
+                f = b.bm.faces.new(quad)
+                f.material_index = mi
+                for loop in f.loops:
+                    lp = F.local(loop.vert.co) - Vector(top)
+                    loop[b.uv].uv = ((lp.x + lp.y) / 0.45 + uo[0], lp.z / 0.45 + uo[1])
+        sheets.append(rows)
+    # the edges joined, so that the hide has a thickness seen edge on
+    front, back_ = sheets
+    for r in range(len(ts) - 1):
+        for k in (0, across):
+            quad = (front[r][k], front[r + 1][k], back_[r + 1][k], back_[r][k]) if k == 0 else \
+                (front[r][k], back_[r][k], back_[r + 1][k], front[r + 1][k])
+            f = b.bm.faces.new(quad)
+            f.material_index = mi
+
+
+def stockfish(b, F, top, rng, turn=0.0):
+    """A dried cod hung by its tail at the local point top: flat, broadening from the tail to the open head."""
+    L = rng.uniform(0.26, 0.34)
+
+    def shape(co):
+        t = (L / 2 - co.z) / L                  # 0 at the tail, 1 at the head
+        co.x *= 0.3 + 0.7 * max(0.0, t) ** 0.6
+
+    fblob(b, F, (top[0], top[1], top[2] - L / 2), (0.055, 0.012, L / 2), M["fish"], subdiv=1, rough=0.1,
+          seed=rng.randint(0, 999), flat=False, turn=turn + rng.uniform(-0.3, 0.3), shape=shape)
+
+
+# ---- the smithy
+def build_smithy():
+    """The smithy on the green's east side (zone.json Smithy): an open-fronted shed of tarred logs whose gable stands
+    open to the green, its roof heavy with snow. At the back the stone forge, its coals aglow under an iron hood and a
+    stone chimney that smokes; the bellows beside it, the quench trough, the smith's tools on a rack on the south
+    wall and his wares on a shelf on the north one; the anvil on its stump just inside the open front (zone.json
+    Anvil) and a bin of charcoal in the corner. The floor is trodden earth, black with soot. The forge's lamp is the
+    one of the features that casts shadows in Unity: inside the shed its light stays between the walls and falls out
+    through the open front onto the snow. Returns where its smoke rises."""
+    s = SPOT["Smithy"]
+    F0 = Frame(s["pos"][0], s["pos"][1], s["facing"])
+    rng = random.Random(9101)
+    hw, back, front = 2.4, -2.2, 2.42        # the walls' half breadth, the back wall's line and the open front's
+    r = 0.15
+    step = 2 * r * 0.9
+    over = 0.3
+    # the walls stand on a footing of stones, level a little over the highest ground along them
+    lines = [(sx * hw, y) for sx in (-1, 1) for y in (back, 0.0, front)] + [(x, back) for x in (-1.2, 0.0, 1.2)]
+    z0 = max(terrain_ground(*F0(x, y).xy) for x, y in lines) + 0.06
+    F = Frame(s["pos"][0], s["pos"][1], s["facing"], z0)
+    b = Builder()
+    n = 8
+    top = r + n * step                          # the top of the side walls (the eaves' walls)
+    pitch = math.radians(40)
+    tanp = math.tan(pitch)
+    eave = 0.5
+    ridge = top + hw * tanp
+    lift = 0.3                                  # the roof's boards over the line from the plates to the ridge (rafters)
+
+    def footing(x0, y0, x1, y1):
+        """Squared stones under a wall from (x0, y0) to (x1, y1): their tops level just over z0, their feet in the
+        ground under them."""
+        d = Vector((x1 - x0, y1 - y0, 0.0))
+        total = d.length
+        d.normalize()
+        t = 0.0
+        while t < total - 0.05:
+            L = min(rng.uniform(0.55, 0.85), total - t)
+            mx, my = x0 + d.x * (t + L / 2), y0 + d.y * (t + L / 2)
+            g = F.lowest(mx, my, max(abs(d.x) * L / 2, 0.15), max(abs(d.y) * L / 2, 0.15))
+            h = 0.02 - (g - 0.15)
+            size = (L - 0.03, 0.36, h) if abs(d.x) > 0.5 else (0.36, L - 0.03, h)
+            worn(fbox(b, F, (mx, my, 0.02 - h / 2), size, M["wallstone"], tile=0.8), rng, 0.018)
+            t += L
+
+    for sx in (-1, 1):
+        footing(sx * hw, back - 0.1, sx * hw, front + 0.1)
+    footing(-hw - 0.1, back, hw + 0.1, back)
+    # the side walls run from the back corner to the open front, where their log ends are held between squared
+    # posts; the back wall's courses sit half a log higher, so the logs cross at the back corners
+    for k in range(n):
+        z = r + k * step
+        for sx in (-1, 1):
+            wall_log(b, F, (sx * hw, back - over, z), (sx * hw, front + 0.12, z), r * rng.uniform(0.92, 1.05), rng)
+        wall_log(b, F, (-hw - over, back, z + step / 2), (hw + over, back, z + step / 2), r * rng.uniform(0.92, 1.05), rng)
+    wall_log(b, F, (-hw - over, back, r - step / 2), (hw + over, back, r - step / 2), r, rng)
+    # the back gable: shortening logs up under the roof's boards
+    z = top + step / 2
+    while z < ridge + lift - 0.4:
+        half = (ridge + lift - 0.1 - z - r) / tanp
+        wall_log(b, F, (-half, back, z), (half, back, z), r * 0.95, rng)
+        z += step
+    for sx in (-1, 1):
+        for side in (-1, 1):
+            worn(fbox(b, F, (sx * hw + side * (r + 0.07), front + 0.02, (top + 0.02) / 2), (0.13, 0.17, top - 0.02),
+                      M["darkwood"], bevel=0.015, upright=True, tile=0.9), rng, 0.006)
+    # the front: a heavy tie beam across the open gable on the wall plates' ends, and over it the gable boarded with
+    # upright planks, their tops cut along the roof, a king post down its middle from the beam to the ridge beam
+    beam_top = top + 0.1
+    worn(fbox(b, F, (0, front + 0.02, beam_top - 0.12), (2 * hw + 0.2, 0.26, 0.24), M["darkwood"], bevel=0.02), rng, 0.01)
+    nb = 19
+    span = 2 * (hw + 0.1)
+    board_top = ridge + lift - 0.13             # the gable boards' tops at the ridge, under the roof's boards
+
+    def cut(co):
+        co.z = max(beam_top + 0.05, board_top - abs(co.x) * tanp) if co.z > beam_top + 0.5 else beam_top
+
+    for i in range(nb):
+        xa = -hw - 0.1 + i * span / nb
+        xb = xa + span / nb
+        if board_top - max(abs(xa), abs(xb)) * tanp < beam_top + 0.1:
+            continue
+        fbox(b, F, ((xa + xb) / 2, front + 0.06 + rng.uniform(0.0, 0.012), beam_top + 1.1), (xb - xa - 0.012, 0.05, 2.2),
+             M["darkwood"], upright=True, tile=0.9, shape=cut)
+    ridge_beam = ridge - 0.08                   # its middle: its top carries the rafters' heads
+    fbox(b, F, (0, front + 0.14, (beam_top + ridge_beam - 0.1) / 2), (0.2, 0.18, ridge_beam - 0.1 - beam_top),
+         M["darkwood"], bevel=0.02)
+    # the roof: a ridge beam and wall plates, rafters on them under the boards, and the snow over it all
+    fbox(b, F, (0, (back + front) / 2, ridge_beam), (0.2, front - back + 0.9, 0.2), M["darkwood"], bevel=0.02)
+    for sx in (-1, 1):
+        fbox(b, F, (sx * (hw - 0.02), (back + front) / 2, top - 0.05), (0.2, front - back + 0.5, 0.14), M["darkwood"],
+             bevel=0.015)
+    ye0, ye1 = back - 0.42, front + 0.45
+    zr = ridge + lift
+    ez = top - eave * tanp + lift
+    for sx in (-1, 1):
+        roof_slope(b, F, (sx * (hw + eave), ye0, ez), (sx * (hw + eave), ye1, ez), (0.0, ye0, zr), rng, th=0.08,
+                   snow=0.17, lumps=2, rafters=6)
+
+    def hug(co):
+        co.z -= 0.9 * tanp * abs(co.x)
+
+    fblob(b, F, (0, (ye0 + ye1) / 2, zr + 0.17), (0.22, (ye1 - ye0) / 2 + 0.02, 0.1), M["roof"], subdiv=3, rough=0.3,
+          seed=rng.randint(0, 999), flat=False, nscale=3.0, shape=hug)
+    # the forge: a hearth of squared stones against the back wall, its top at a smith's waist, the fire in a pot in
+    # its middle and the stone chimney rising from its back half through the roof
+    fx, fy, fw, fd = 0.45, back + 0.82, 1.55, 1.2
+    gh = F.lowest(fx, fy, fw / 2, fd / 2)
+    htop = F.ground(fx, fy + fd / 2 + 0.4) + 0.78
+    courses = 3
+    zc = gh - 0.06
+    ch = (htop - 0.1 - zc) / courses
+    for k in range(courses):
+        zb = zc + k * ch
+        # the front face, then the two sides, joints staggered from course to course
+        x = fx - fw / 2 + (0.0 if k % 2 == 0 else -0.18)
+        while x < fx + fw / 2 - 0.05:
+            L = min(rng.uniform(0.34, 0.5), fx + fw / 2 - x)
+            a = max(x, fx - fw / 2)
+            worn(fbox(b, F, ((a + x + L) / 2, fy + fd / 2 - 0.16, zb + ch / 2), (x + L - a - 0.02, 0.32, ch - 0.015),
+                      M["wallstone"], tile=0.8, bevel=0.025, bevel_segs=1), rng, 0.01)
+            x += L
+        for sx in (-1, 1):
+            yy = fy - fd / 2 + (0.0 if k % 2 else 0.15)
+            while yy < fy + fd / 2 - 0.33:
+                L = min(rng.uniform(0.3, 0.45), fy + fd / 2 - 0.32 - yy)
+                a = max(yy, fy - fd / 2)
+                worn(fbox(b, F, (fx + sx * (fw / 2 - 0.14), (a + yy + L) / 2, zb + ch / 2),
+                          (0.28, yy + L - a - 0.02, ch - 0.015), M["wallstone"], tile=0.8, bevel=0.025, bevel_segs=1),
+                     rng, 0.01)
+                yy += L
+    fbox(b, F, (fx, fy, (zc + htop - 0.1) / 2), (fw - 0.3, fd - 0.3, htop - 0.1 - zc), M["wallstone"], tile=0.8)
+    for sx in (-1, 1):          # the top: two slabs that stand out a little over the courses
+        worn(fbox(b, F, (fx + sx * fw / 4, fy, htop - 0.05), (fw / 2 + 0.02, fd + 0.06, 0.1), M["sootstone"], tile=0.8,
+                  bevel=0.03), rng, 0.01)
+    # the fire pot: a ring of dark stones round the coals, in the front half of the hearth, where the smith stands
+    # to it, and the fire's light falls over the hearth's edge onto the floor and out of the open front
+    pot = Vector((fx, fy + 0.3, htop))
+    for k in range(7):
+        a = 2 * math.pi * k / 7 + 0.3
+        fblob(b, F, (pot.x + 0.3 * math.cos(a), pot.y + 0.24 * math.sin(a), htop + 0.02), (0.1, 0.08, 0.07),
+              M["charcoal"], subdiv=1, rough=0.3, seed=rng.randint(0, 999))
+    fblob(b, F, (pot.x, pot.y - 0.05, htop + 0.01), (0.42, 0.3, 0.07), M["charcoal"], subdiv=2, rough=0.35,
+          seed=rng.randint(0, 999))
+    fire_at = build_fire(F(pot.x, pot.y, htop + 0.05), 0.2, 9201)
+    # the chimney, from the hearth's back half up through the roof beside the ridge
+    cw, cd = 0.95, 0.72
+    cy = back + 0.15 + cd / 2
+    zt = ridge + lift + 0.75
+    zs = ridge - 0.6                            # where it passes out through the roof: black with soot under it
+    worn(fbox(b, F, (fx, cy, (htop + zs) / 2), (cw, cd, zs - htop), M["sootstone"], tile=0.8, bevel=0.04), rng, 0.015)
+    worn(fbox(b, F, (fx, cy, (zs + zt) / 2), (cw, cd, zt - zs), M["stone"], tile=0.8, bevel=0.04), rng, 0.015)
+    fbox(b, F, (fx, cy, zt + 0.05), (cw + 0.18, cd + 0.18, 0.1), M["stone"], tile=0.8, bevel=0.02)
+    fblob(b, F, (fx, cy, zt + 0.1), (0.5, 0.42, 0.06), M["snowcap"], subdiv=2, rough=0.2, seed=rng.randint(0, 99))
+    smoke = F(fx, cy, zt + 0.2)
+    # the hood: iron plates from over the hearth's front up to the chimney's face, black with soot, open below and
+    # seen from inside as well; rivets along its lower edge
+    hz0, hz1 = htop + 1.1, htop + 1.6
+    hood_front, hood_back = fy + fd / 2 - 0.05, cy + cd / 2
+
+    def taper(co):
+        if co.z > (hz0 + hz1) / 2:
+            co.x = fx + (co.x - fx) * (cw * 0.92) / (fw - 0.05)
+            co.y = hood_back + 0.01
+
+    vs = fbox(b, F, (fx, (hood_front + hood_back) / 2, (hz0 + hz1) / 2), (fw - 0.05, hood_front - hood_back, hz1 - hz0),
+              M["forgediron"], tile=0.8, shape=taper)
+    faces = list({f for v in vs for f in v.link_faces})
+    for f in faces:
+        f.normal_update()
+    drop = [f for f in faces if f.calc_area() < 1e-5 or abs(f.normal.z) > 0.9 or f.normal.dot(F.fwd) < -0.9]
+    bmesh.ops.delete(b.bm, geom=drop, context="FACES")
+    shell = [f for f in faces if f not in drop]
+    inner = [g for g in bmesh.ops.duplicate(b.bm, geom=shell)["geom"] if isinstance(g, bmesh.types.BMFace)]
+    bmesh.ops.reverse_faces(b.bm, faces=inner)
+    mid = F(fx, (hood_front + hood_back) / 2, hz0)
+    for v in {v for f in inner for v in f.verts}:
+        v.co += (mid - v.co).normalized() * 0.015
+    for k in range(5):
+        fblob(b, F, (fx - (fw - 0.2) / 2 + k * (fw - 0.2) / 4, hood_front - 0.025, hz0 + 0.03), (0.018, 0.012, 0.018),
+              M["forgediron"], subdiv=1, rough=0.0, flat=False)
+    # the bellows on the forge's north side: two boards hinged at the nozzle, pleated leather between them on a low
+    # frame; a rope from the top board up to a lever on a post, its handle within the smith's reach
+    bx0, bx1 = 2.04, fx + fw / 2 + 0.08            # the back end by the wall and the nozzle end by the hearth
+    by = fy + 0.15
+    gb = F.lowest((bx0 + bx1) / 2, by, 0.45, 0.32)
+    bz = gb + 0.55
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            px, py = (bx0 + bx1) / 2 + sx * 0.3, by + sy * 0.22
+            pole(b, F, (px, py, F.ground(px, py) - 0.2), (px, py, bz - 0.13), 0.035, mat="darkwood", rng=rng)
+    fbox(b, F, ((bx0 + bx1) / 2, by, bz - 0.115), (bx0 - bx1 + 0.1, 0.56, 0.04), M["darkwood"])
+    rings = b.cylinder(Vector((bx0, by, 0.0)), Vector((bx1, by, 0.0)), 1.0, segs=12, side=M["leather"],
+                       cap=M["leather"], rings=6)
+    for k, ring in enumerate(rings):
+        t = k / 6
+        swell = 1.0 + (0.08 if k % 2 else -0.03) * (1.0 - t)
+        w, h = (0.3 - 0.2 * t) * swell, (0.27 - 0.19 * t) * swell
+        xk = bx0 + (bx1 - bx0) * t
+        for v in ring:
+            d = v.co - Vector((xk, by, 0.0))
+            v.co = Vector((xk, by + d.y * w, bz - 0.075 + h / 2 + d.z * h / 2))
+    bmesh.ops.transform(b.bm, matrix=F.m, verts=[v for ring in rings for v in ring])
+
+    def board(z_at):
+        def shape(co):
+            t = max(0.0, min(1.0, (bx0 + 0.03 - co.x) / (bx0 - bx1)))
+            co.y = by + (co.y - by) * (1.0 - 0.6 * t)
+            co.z += z_at(t)
+        return shape
+
+    for z_at in (lambda t: bz - 0.0925, lambda t: bz + 0.2125 - 0.19 * t):
+        fbox(b, F, ((bx0 + bx1) / 2 + 0.03, by, 0.0), (bx0 - bx1 + 0.06, 0.66, 0.035), M["planks"], shape=board(z_at))
+    fcyl(b, F, (bx1 + 0.02, by, bz + 0.02), (fx + fw / 2 - 0.1, by, htop - 0.35), 0.045, 0.03, segs=8,
+         side=M["forgediron"], cap=M["forgediron"])
+    lx, ly = 1.85, by + 0.6
+    pole(b, F, (lx, ly, F.ground(lx, ly) - 0.3), (lx, ly, 1.8), 0.06, mat="darkwood", rng=rng)
+    pole(b, F, (lx, by - 0.22, 1.8), (lx, by + 1.35, 1.7), 0.035, mat="oldlog", rng=rng)
+    pole(b, F, (lx, by - 0.15, 1.78), (lx, by - 0.08, bz + 0.2), 0.011, mat="rope", rng=rng, segs=5)
+    pole(b, F, (lx, by + 1.3, 1.68), (lx, by + 1.3, 1.15), 0.011, mat="rope", rng=rng, segs=5)
+    pole(b, F, (lx - 0.13, by + 1.3, 1.13), (lx + 0.13, by + 1.3, 1.13), 0.022, mat="darkwood", rng=rng, segs=6)
+    # the quench trough on the forge's south side: planks bound with iron, black water in it
+    tx, ty = fx - fw / 2 - 0.45, fy + 0.05
+    gt = F.lowest(tx, ty, 0.3, 0.55)
+    tz = F.highest(tx, ty, 0.3, 0.55) + 0.58
+    for sx in (-1, 1):
+        fbox(b, F, (tx + sx * 0.25, ty, (gt + tz) / 2), (0.05, 1.1, tz - gt), M["darkwood"])
+        fbox(b, F, (tx, ty + sx * 0.53, (gt + tz) / 2), (0.45, 0.05, tz - gt), M["darkwood"])
+    for zb in (gt + 0.15, tz - 0.1):
+        for sx in (-1, 1):
+            fbox(b, F, (tx + sx * 0.28, ty, zb), (0.012, 1.14, 0.045), M["forgediron"])
+            fbox(b, F, (tx, ty + sx * 0.56, zb), (0.58, 0.012, 0.045), M["forgediron"])
+    fbox(b, F, (tx, ty, tz - 0.07), (0.45, 1.02, 0.02), M["quench"])
+    # the tools on a rack on the south wall: a board on the logs, and tongs, hammers and fullers on pegs in it
+    wx = -hw + r + 0.04
+    fbox(b, F, (wx + 0.03, -0.1, 1.55), (0.05, 1.7, 0.16), M["darkwood"], bevel=0.01)
+    for k in range(7):
+        ty_ = -0.85 + k * 0.25
+        fcyl(b, F, (wx + 0.04, ty_, 1.52), (wx + 0.18, ty_, 1.54), 0.012, segs=5, side=M["darkwood"])
+        kind = k % 3
+        if kind == 0:         # tongs: two long reins and the jaws
+            for d in (-0.012, 0.012):
+                fcyl(b, F, (wx + 0.15, ty_ + d, 1.5), (wx + 0.13, ty_ + d * 3, 0.95), 0.008, segs=5, side=M["forgediron"])
+            fcyl(b, F, (wx + 0.13, ty_, 1.53), (wx + 0.13, ty_, 1.45), 0.02, segs=6, side=M["forgediron"])
+        elif kind == 1:       # a hammer hung by its head
+            fcyl(b, F, (wx + 0.14, ty_, 1.48), (wx + 0.12, ty_, 1.12), 0.016, segs=6, side=M["oldlog"])
+            fbox(b, F, (wx + 0.14, ty_, 1.5), (0.05, 0.13, 0.05), M["forgediron"], bevel=0.008)
+        else:                 # a fuller
+            fcyl(b, F, (wx + 0.14, ty_, 1.5), (wx + 0.13, ty_, 1.2), 0.011, segs=5, side=M["forgediron"])
+            fbox(b, F, (wx + 0.13, ty_, 1.19), (0.04, 0.04, 0.06), M["forgediron"], bevel=0.006)
+    # the wares on a shelf on the north wall: axe heads and hinges, and horseshoes on nails over it
+    wx = hw - r - 0.04
+    sy0, sy1 = -0.3, 1.2
+    fbox(b, F, (wx - 0.12, (sy0 + sy1) / 2, 1.3), (0.26, sy1 - sy0, 0.04), M["planks"], bevel=0.008)
+    for yb in (sy0 + 0.15, sy1 - 0.15):
+        fbox(b, F, (wx - 0.05, yb, 1.19), (0.1, 0.04, 0.18), M["darkwood"])
+    for k in range(4):
+        yy = sy0 + 0.25 + k * 0.33
+
+        def axe(co, yy=yy):
+            if co.y > yy + 0.03:
+                co.z = 1.36 + (co.z - 1.36) * 1.8
+
+        fbox(b, F, (wx - 0.12, yy, 1.36), (0.07, 0.17, 0.08), M["forgediron"], bevel=0.008, shape=axe)
+    for k in range(4):
+        yy = sy0 + 0.2 + k * 0.36
+        shoe = [F(wx - 0.02, yy + 0.065 * math.cos(a), 1.72 + 0.065 * math.sin(a))
+                for a in (math.radians(-60 + 300 * i / 9) for i in range(10))]
+        wire(b, shoe, 0.011, segs=5, mat=M["forgediron"])
+    # the bin of charcoal in the back south corner, heaped over its low plank walls, lumps of it trodden about
+    cx_, cy_ = -hw + r + 0.5, back + r + 0.45
+    g = F.lowest(cx_, cy_, 0.4, 0.35)
+    for sx in (-1, 1):
+        fbox(b, F, (cx_ + sx * 0.4, cy_, g + 0.2), (0.04, 0.72, 0.42), M["planks"])
+    fbox(b, F, (cx_, cy_ + 0.35, g + 0.2), (0.84, 0.04, 0.42), M["planks"])
+    fblob(b, F, (cx_, cy_, g + 0.3), (0.42, 0.36, 0.28), M["charcoal"], subdiv=3, rough=0.35, seed=rng.randint(0, 999))
+    for k in range(6):
+        a = rng.uniform(0, 2 * math.pi)
+        px, py = cx_ + 0.6 * math.cos(a) * rng.uniform(0.7, 1.1), cy_ + 0.5 * math.sin(a) * rng.uniform(0.7, 1.1)
+        fblob(b, F, (px, py, F.ground(px, py) + 0.01), (0.04, 0.035, 0.03), M["charcoal"], subdiv=1, rough=0.4,
+              seed=rng.randint(0, 999))
+    # the floor: earth trodden hard and black, over the ground inside and a little way out of the open front,
+    # where it dips under the snow
+    step_ = 0.3
+    xs = [-hw + r + i * step_ for i in range(int((2 * hw - 2 * r) / step_) + 1)]
+    ys = [back + r + j * step_ for j in range(int((front + 0.75 - back - r) / step_) + 1)]
+    fm = b.mi(M["smithyfloor"])
+    grid = []
+    for y in ys:
+        row = []
+        for x in xs:
+            lift = 0.028 - 0.07 * min(1.0, max(0.0, (y - front) / 0.7)) ** 1.5
+            p = F(x, y)
+            row.append(b.bm.verts.new((p.x, p.y, terrain_ground(p.x, p.y) + lift)))
+        grid.append(row)
+    for j in range(len(ys) - 1):
+        for i in range(len(xs) - 1):
+            f = b.bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
+            f.material_index = fm
+            for loop in f.loops:
+                loop[b.uv].uv = (loop.vert.co.x / 1.6, loop.vert.co.y / 1.6)
+    # snow drifted against the walls outside, and lying along the eaves' drip lines
+    for sx in (-1, 1):
+        for k in range(3):
+            y = back + 0.4 + (k + 0.5) * (front - back - 0.6) / 3
+            drift(b, F, sx * (hw + 0.42), y, (0.34, 0.85, rng.uniform(0.24, 0.34)), rng)
+            drift(b, F, sx * (hw + eave + 0.12), y + 0.4, (0.4, 0.9, rng.uniform(0.18, 0.26)), rng)
+    for k in range(3):
+        drift(b, F, -hw + 0.6 + k * (2 * hw - 1.2) / 2, back - 0.5, (0.95, 0.38, rng.uniform(0.25, 0.36)), rng)
+    for sx in (-1, 1):
+        drift(b, F, sx * (hw + 0.25), front + 0.35, (0.3, 0.35, 0.16), rng)
+    smithy = feature_finish(b, "Smithy", ("Smithy", "Anvil"))
+    # what stands loose in it: the anvil on its stump, a barrel of iron bars, a cart wheel's tyre on the wall
+    gear = Builder()
+    rel = F.local(Vector((*SPOT["Anvil"]["pos"], z0)))
+    ax, ay = rel.x, rel.y
+    g = F.lowest(ax, ay, 0.28)
+    st = g + 0.52
+    gear.cylinder(F(ax, ay, g - 0.12), F(ax, ay, st), 0.3, 0.27, segs=12, side=M["bark"], cap=M["woodend"], tile=0.7,
+                  jitter=0.06, seed=91)
+    # the anvil: a waisted body on spread feet, its face long across the shed, the horn to the south, the heel to
+    # the north
+    for c, size in (((0, 0, 0.03), (0.42, 0.24, 0.06)), ((0, 0, 0.12), (0.24, 0.13, 0.13)), ((0, 0, 0.23), (0.44, 0.15, 0.1))):
+        fbox(gear, F, (ax + c[0], ay + c[1], st + c[2]), size, M["forgediron"], tile=0.4, bevel=0.012)
+    fcyl(gear, F, (ax - 0.21, ay, st + 0.25), (ax - 0.44, ay, st + 0.27), 0.06, 0.008, segs=10, side=M["forgediron"],
+         cap=M["forgediron"])
+    fbox(gear, F, (ax + 0.25, ay, st + 0.22), (0.08, 0.12, 0.07), M["forgediron"], tile=0.4, bevel=0.01)
+    # a hammer and tongs lying on the anvil's face
+    fcyl(gear, F, (ax + 0.05, ay + 0.02, st + 0.295), (ax + 0.14, ay + 0.33, st + 0.3), 0.014, segs=6, side=M["oldlog"])
+    fbox(gear, F, (ax + 0.04, ay - 0.01, st + 0.302), (0.12, 0.045, 0.045), M["forgediron"], tilt=(0, 0, 0.3), tile=0.4,
+         bevel=0.006)
+    for d in (-0.01, 0.01):
+        fcyl(gear, F, (ax - 0.12, ay + d, st + 0.288), (ax - 0.05, ay + 0.28 + d * 4, st + 0.29), 0.007, segs=5,
+             side=M["forgediron"])
+    bx_, by_ = hw - 0.6, front - 0.6
+    g = F.lowest(bx_, by_, 0.26)
+    barrel(gear, F, bx_, by_, g, 0.24, 0.62, rng)
+    for k in range(5):
+        a = rng.uniform(0, 2 * math.pi)
+        d = rng.uniform(0.02, 0.12)
+        lean = Vector((rng.uniform(-0.1, 0.1), rng.uniform(-0.1, 0.1), 0))
+        gear.cylinder(F(bx_ + d * math.cos(a), by_ + d * math.sin(a), g + 0.08),
+                      F(bx_ + d * math.cos(a), by_ + d * math.sin(a), g + rng.uniform(1.0, 1.3)) + lean, 0.012, segs=4,
+                      side=M["forgediron"], cap=M["forgediron"])
+    wx, ty_ = hw - r - 0.08, front - 1.45
+    g = F.lowest(wx - 0.1, ty_, 0.1, 0.4)
+    rim = [F(wx - 0.08 - 0.05 * (1 + math.sin(a)), ty_ + 0.42 * math.cos(a), g + 0.43 + 0.42 * math.sin(a))
+           for a in (2 * math.pi * i / 18 for i in range(19))]
+    wire(gear, rim, 0.02, segs=5, mat=M["forgediron"])
+    feature_finish(gear, "SmithyGear", ("Smithy", "Anvil"))
+    # the forge's lamp, in the flames over the coals: the one lamp of the features that casts shadows in Unity
+    fire_lamp("ForgeFire", fire_at, 5000.0, 12.0, shadows=True)
+    # colliders: the three walls, the roof, the forge and its chimney, the trough and the bellows, the anvil
+    L = front - back + 0.5
+    for sx in (-1, 1):
+        side = "N" if sx > 0 else "S"
+        feature_box("Smithy_Wall_" + side, F, (sx * hw, (back + front) / 2, (top - 0.6) / 2), (0.36, L, top + 0.6))
+        feature_box("Smithy_Roof_" + side, F, (sx * (hw + eave) / 2, (ye0 + ye1) / 2, (ez + zr) / 2 + 0.05),
+                    ((hw + eave) / math.cos(pitch), ye1 - ye0, 0.3), tilt=(0.0, sx * pitch))
+    feature_box("Smithy_Wall_Back", F, (0, back, (ridge - 0.6) / 2), (2 * hw + 0.6, 0.36, ridge + 0.6))
+    feature_box("Smithy_Forge", F, (fx, fy, (htop - 0.6) / 2), (fw, fd, htop + 0.6))
+    feature_box("Smithy_Chimney", F, (fx, cy, (htop + zt) / 2), (cw, cd, zt - htop))
+    feature_box("Smithy_Trough", F, (tx, ty, (tz - 0.6) / 2), (0.6, 1.15, tz + 0.6))
+    feature_box("Smithy_Bellows", F, ((bx0 + bx1) / 2, by, (bz + 0.25 - 0.6) / 2), (bx0 - bx1 + 0.1, 0.7, bz + 0.85))
+    feature_box("Smithy_Anvil", F, (ax, ay, (st + 0.3 - 0.6) / 2), (0.6, 0.6, st + 0.9))
+    return smithy, smoke
+
+
+# ---- the market stalls
+STALLS = (("Stall_1", "furs", "planks", 9401), ("Stall_2", "fish", "hide", 9411), ("Stall_3", "cooper", "planks", 9421))
+
+
+def build_stall(name, kind, roof, seed):
+    """A market stall on the green's edge (zone.json Stall_n), open to the green: four squared posts, a roof of one
+    slope down to the back (boards, or hide laced to the frame) under a thick layer of snow, a counter of planks
+    along the front on a boarded front, a windbreak of boards on one side and a rail at the back. Its goods are part
+    of it: furs on the furrier's (kind "furs"), stockfish hung from poles and salted fish in barrels on the
+    fishmonger's, whose lantern is the stalls' one lamp ("fish"), barrels, coils of rope, baskets and sacks on the
+    cooper's ("cooper")."""
+    F = spot_frame(name)
+    rng = random.Random(seed)
+    b = Builder()
+    xs = (-1.08, 1.08)
+    yf, yb = 0.72, -0.78
+    hf, hb = 2.3, 1.95                   # the beams' tops at the front and the back, over z0
+    k_ = (hf - hb) / (yf - yb)
+
+    def under(y):
+        """The height of the rafters' feet (the beams' tops) along the stall."""
+        return hb + (y - yb) * k_
+
+    for x in xs:
+        for y in (yf, yb):
+            g = F.ground(x, y)
+            h = under(y) - 0.14
+            worn(fbox(b, F, (x, y, (g - 0.35 + h) / 2), (0.12, 0.12, h - g + 0.35), M["darkwood"], bevel=0.01,
+                      upright=True, tile=0.9), rng, 0.005)
+    # beams: across the front and the back on the posts, and along the sides on them
+    for y in (yf, yb):
+        fbox(b, F, (0, y, under(y) - 0.07), (2 * 1.08 + 0.4, 0.13, 0.14), M["darkwood"], bevel=0.01)
+    for x in xs:
+        fbox(b, F, (x, (yf + yb) / 2, under((yf + yb) / 2) - 0.07), (0.1, yf - yb + 0.5, 0.12), M["darkwood"],
+             tilt=(math.atan(k_), 0, 0))
+    # the roof
+    th, snow = 0.05, 0.21
+    ye_b, ye_f = yb - 0.4, yf + 0.42
+    z_b, z_f = under(ye_b) + 0.12 + th, under(ye_f) + 0.12 + th
+    roof_slope(b, F, (-1.34, ye_b, z_b), (1.34, ye_b, z_b), (-1.34, ye_f, z_f), rng, under=("planks" if roof == "planks"
+                   else "hide"), th=th, snow=snow, lumps=2, boards=roof == "planks", rafters=4, rafter=(0.09, 0.12),
+                   crest=True, eave_over=0.08)
+    if roof == "hide":
+        # the hide laced to the front and back beams with rope
+        for y in (yf, yb):
+            for k in range(9):
+                x = -1.2 + k * 0.3
+                fcyl(b, F, (x, y + 0.03, under(y) - 0.02), (x + 0.05, y + 0.02, under(y) + 0.12), 0.008, segs=4,
+                     side=M["rope"])
+    # the counter: planks on the front beam's posts and two trestles, the front boarded below it down to the snow
+    zc = F.highest(0.0, yf + 0.05, 1.1, 0.25) + 0.95
+    worn(fbox(b, F, (0, yf + 0.05, zc - 0.025), (2.36, 0.52, 0.05), M["planks"], bevel=0.008), rng, 0.004)
+    fbox(b, F, (0, yf + 0.27, zc - 0.11), (2.24, 0.06, 0.1), M["darkwood"])
+    for x in (-0.6, 0.6):
+        g = F.ground(x, yf - 0.12)
+        fbox(b, F, (x, yf - 0.12, (g - 0.1 + zc - 0.05) / 2), (0.08, 0.08, zc - 0.05 - g + 0.1), M["darkwood"])
+    for i in range(9):
+        x = -1.12 + (i + 0.5) * 2.24 / 9
+        g = F.ground(x, yf + 0.3) - 0.06
+        fbox(b, F, (x, yf + 0.3 + rng.uniform(-0.006, 0.006), (g + zc - 0.06) / 2), (2.24 / 9 - 0.01, 0.035, zc - 0.06 - g),
+             M["planks"], upright=True, tile=0.9)
+    # the windbreak: boards between the posts of the left side, and the rail across the back
+    side_x = xs[0] - 0.08
+    for k in range(5):
+        z = 0.12 + k * 0.25
+        g = F.ground(side_x, (yf + yb) / 2)
+        if z - 0.12 < g - 0.1:
+            continue
+        fbox(b, F, (side_x, (yf + yb) / 2, z), (0.035, yf - yb + 0.06, 0.235), M["planks"], tile=0.9)
+    rail_z = 1.62
+    pole(b, F, (xs[0] - 0.05, yb + 0.08, rail_z), (xs[1] + 0.05, yb + 0.08, rail_z), 0.035, mat="oldlog", rng=rng)
+    # snow banked against the back and the windbreak, and along the roof's drip line behind
+    for k in range(3):
+        drift(b, F, -0.8 + k * 0.8, ye_b - 0.15, (0.55, 0.32, rng.uniform(0.16, 0.24)), rng)
+    drift(b, F, side_x - 0.3, (yf + yb) / 2, (0.25, 0.8, 0.22), rng)
+    # the goods
+    if kind == "furs":
+        for x, w, h, mat in ((-0.62, 0.42, 0.72, M["peltred"]), (0.02, 0.48, 0.8, M["fur"]), (0.64, 0.42, 0.7, M["peltred"])):
+            pelt(b, F, (x, yb + 0.12, rail_z - 0.02), w, h, mat, rng)
+        z = zc
+        for k in range(3):          # a stack of folded furs
+            fblob(b, F, (-0.55, yf, z + 0.03), (0.3 - 0.02 * k, 0.2, 0.035), [M["fur"], M["peltdark"], M["peltred"]][k],
+                  subdiv=2, rough=0.12, seed=rng.randint(0, 999), turn=rng.uniform(-0.15, 0.15))
+            z += 0.055
+        fcyl(b, F, (0.05, yf - 0.05, zc + 0.09), (0.55, yf - 0.02, zc + 0.09), 0.09, segs=10, side=M["peltdark"],
+             cap=M["peltdark"])
+
+        def over_edge(co, e=-0.06, rb=0.05):
+            # laid on the counter, rolled over its front edge (e, from the pelt's middle) and hanging down the boards
+            d = co.y - e
+            if d > 0.0:
+                a = min(math.pi / 2, d / rb)
+                t = co.z
+                co.y = e + (rb + t) * math.sin(a)
+                co.z = -rb + (rb + t) * math.cos(a) - max(0.0, d - rb * math.pi / 2)
+
+        fblob(b, F, (0.78, yf + 0.37, zc + 0.024), (0.2, 0.55, 0.022), M["peltred"], subdiv=2, rough=0.1,
+              seed=rng.randint(0, 999), flat=False, shape=over_edge)
+        # a bear's skin over the windbreak's top board, outside
+        pelt(b, F, (side_x - 0.04, (yf + yb) / 2, 1.3), 0.8, 1.0, M["peltdark"], rng, turn=math.pi / 2, tail=0.08)
+    elif kind == "fish":
+        for y in (-0.05, -0.45):        # two poles across on the side beams, stockfish hung over them in pairs
+            pz = under(y) + 0.01
+            pole(b, F, (xs[0] - 0.05, y, pz), (xs[1] + 0.05, y, pz), 0.03, mat="oldlog", rng=rng)
+            for k in range(7):
+                x = -0.85 + k * 0.28 + rng.uniform(-0.03, 0.03)
+                for s in (-1, 1):
+                    stockfish(b, F, (x, y + s * 0.035, pz - 0.02), rng)
+        for x in (-0.45, 0.3):
+            basket(b, F, (x, yf + 0.02, zc), 0.17, 0.2, rng, M["fish"])
+        for k in range(3):
+            fblob(b, F, (0.75 + k * 0.08, yf + 0.08, zc + 0.012), (0.05, 0.16, 0.012), M["fish"], subdiv=1, rough=0.1,
+                  seed=rng.randint(0, 999), turn=rng.uniform(-0.3, 0.3))
+        for x, y in ((1.55, 0.35), (1.5, -0.25)):
+            g = F.lowest(x, y, 0.25)
+            barrel(b, F, x, y, g, 0.25, 0.7, rng, snow=True)
+        lamp_at = F(-0.6, yf + 0.06, hf - 0.62)
+        ring = lantern_head(b, lamp_at, F.turn, seed)
+        b.cylinder(ring, F(-0.6, yf + 0.06, hf - 0.14), 0.01, segs=5, side=M["iron"])
+        village_lamp("StallLamp", lamp_at, 450.0, HOUSE_LAMP_COLOR, 5.0)
+    else:
+        for x in (-0.5, 0.25):
+            rope_coil(b, F, (x, yf + 0.02, zc), 0.15, 3.2, 0.02, rng)
+        g = F.ground(-1.15, yf + 0.75)
+        rope_coil(b, F, (-1.15, yf + 0.75, g - 0.01), 0.2, 2.5, 0.022, rng)
+        fblob(b, F, (-1.15, yf + 0.75, g + 0.1), (0.2, 0.2, 0.035), M["snowcap"], subdiv=2, rough=0.35,
+              seed=rng.randint(0, 999))
+        fbox(b, F, (0.75, yf + 0.03, zc + 0.12), (0.28, 0.24, 0.24), M["planks"])
+        for k, (x, y) in enumerate(((-1.6, 0.45), (-1.62, -0.15), (-2.1, 0.12))):
+            g = F.lowest(x, y, 0.25)
+            barrel(b, F, x, y, g, 0.24 + 0.02 * (k == 1), 0.66 + 0.06 * (k == 0), rng, snow=True)
+        for k in range(3):
+            x = 0.4 + k * 0.42
+            g = F.lowest(x, yf + 0.68, 0.2)
+            basket(b, F, (x, yf + 0.68, g - 0.01), 0.19, 0.24, rng, [M["wool"], M["fish"], M["bark"]][k], snow=True)
+        for x in (-0.75, -0.35):
+            g = F.ground(x, yf + 0.55)
+            sack(b, F, (x, yf + 0.55, g - 0.02), rng, size=rng.uniform(0.9, 1.05), lean=0.12)
+    ob = feature_finish(b, name, (name, "Green"))
+    # what one would walk into: the counter and its posts, and the back of the stall
+    feature_box(name + "_Counter", F, (0, yf + 0.05, (zc - 0.6) / 2), (2.4, 0.6, zc + 0.6))
+    feature_box(name + "_Back", F, (0, yb, 0.5), (2.3, 0.2, 2.2))
+    return ob
+
+
+# ---- the watch tower
+def build_watch_tower():
+    """The watch tower over the ford (zone.json WatchTower): four corner posts of barked logs, splayed a little and
+    braced on every side, carry a deck of planks five metres up behind a parapet of boards; four posts on it carry a
+    small roof heavy with snow, and under its ridge hangs a lantern (the tower's lamp, whose light stays on the deck).
+    The ladder leans against its west side, its foot on the landing's path (P3). Slim and no wider than the
+    hero shot's edge allows: its north-west corner stays just out of that picture."""
+    F = spot_frame("WatchTower")
+    rng = random.Random(9301)
+    b = Builder()
+    hd = 5.0                    # the deck's top over z0
+    foot, head = 1.14, 1.02     # the posts' half spread at their feet and under the deck
+    pt = hd - 0.35              # the posts' tops, under the beams
+
+    def at(sx, sy, z):
+        t = z / pt
+        h = foot + (head - foot) * t
+        return (sx * h, sy * h, z)
+
+    corners = ((-1, -1), (1, -1), (1, 1), (-1, 1))
+    for sx, sy in corners:
+        g = F.ground(sx * foot, sy * foot)
+        pole(b, F, at(sx, sy, g - 0.45), at(sx, sy, pt), 0.15, 0.13, mat="bark", rng=rng, segs=10)
+        # snow drifted against the post's foot, but for the corner at the hero shot's right edge, where it would show
+        c = F(sx * (foot + 0.15), sy * (foot + 0.15), g + 0.2)
+        if min(to_frame(c + Vector((0.5 * math.cos(a), 0.5 * math.sin(a), 0.0)))[0]
+               for a in (k * math.pi / 4 for k in range(8))) > 1.0:
+            drift(b, F, sx * (foot + 0.15), sy * (foot + 0.15), (0.35, 0.35, 0.22), rng)
+    # girts round all four sides and an X of braces in each panel under them
+    levels = (0.35, 2.15, 3.85)
+    for i in range(4):
+        (ax_, ay_), (bx_, by_) = corners[i], corners[(i + 1) % 4]
+        for z in levels[1:]:
+            p, q = Vector(at(ax_, ay_, z)), Vector(at(bx_, by_, z))
+            d = (q - p).normalized()
+            p0, p1 = p - d * 0.22, q + d * 0.22
+            pole(b, F, p0, p1, 0.075, mat="oldlog", rng=rng)
+            snow_on_log(b, F(*p0), F(*p1), 0.075, rng.randint(0, 999), subdiv=2)
+        for z0_, z1_ in zip(levels[:-1], levels[1:]):
+            lo = max(z0_, F.ground(ax_ * foot, ay_ * foot) + 0.3, F.ground(bx_ * foot, by_ * foot) + 0.3)
+            pole(b, F, at(ax_, ay_, lo), at(bx_, by_, z1_ - 0.08), 0.055, mat="oldlog", rng=rng)
+            pole(b, F, at(bx_, by_, lo), at(ax_, ay_, z1_ - 0.08), 0.055, mat="oldlog", rng=rng)
+    # the deck: beams on the posts, joists on the beams, planks on the joists
+    for sx in (-1, 1):
+        fbox(b, F, (sx * head, 0, pt + 0.09), (0.18, 2.75, 0.18), M["darkwood"], bevel=0.015)
+    for k in range(5):
+        fbox(b, F, (0, -1.15 + k * 0.575, pt + 0.24), (2.7, 0.11, 0.12), M["darkwood"])
+    for k in range(10):
+        x = -1.3 + (k + 0.5) * 0.26
+        worn(fbox(b, F, (x, rng.uniform(-0.02, 0.02), hd - 0.025), (0.25, 2.66, 0.05), M["planks"]), rng, 0.004)
+    # the posts of the roof and the parapet's frame: at the corners, and halfway along each side
+    roof_post = 1.18
+    eave_h = hd + 2.05
+    for sx, sy in corners:
+        pole(b, F, (sx * roof_post, sy * roof_post, pt + 0.18), (sx * roof_post, sy * roof_post, eave_h + 0.1), 0.085,
+             mat="bark", rng=rng)
+    for x, y in ((0, 1.24), (0, -1.24), (1.24, 0), (-1.24, 0)):
+        fbox(b, F, (x, y, hd + 0.5), (0.09, 0.09, 1.05), M["darkwood"], bevel=0.01)
+    ladder_x = -0.5
+    for sx, sy, along in ((0, 1, "x"), (0, -1, "x"), (1, 0, "y"), (-1, 0, "y")):
+        for z in (hd + 0.5, hd + 1.0):
+            if along == "x":
+                spans = ((-1.27, ladder_x - 0.36), (ladder_x + 0.36, 1.27)) if sy > 0 else ((-1.27, 1.27),)
+                for a, c in spans:
+                    fbox(b, F, ((a + c) / 2, sy * 1.24, z), (c - a, 0.07, 0.09), M["darkwood"])
+            else:
+                fbox(b, F, (sx * 1.24, 0, z), (0.07, 2.54, 0.09), M["darkwood"])
+        if sy < 0 or sx != 0:
+            # the parapet: upright boards outside the rails on the north, south and east
+            n = 10
+            for k in range(n):
+                t = -1.26 + (k + 0.5) * 2.52 / n
+                c = (t, sy * 1.3, hd + 0.38) if along == "x" else (sx * 1.3, t, hd + 0.38)
+                size = (2.52 / n - 0.012, 0.035, 1.05) if along == "x" else (0.035, 2.52 / n - 0.012, 1.05)
+                fbox(b, F, c, size, M["planks"], upright=True, tile=0.9)
+            c = (0, sy * 1.3, hd + 0.92) if along == "x" else (sx * 1.3, 0, hd + 0.92)
+            fblob(b, F, c, (1.2, 0.05, 0.035) if along == "x" else (0.05, 1.2, 0.035), M["snowcap"], subdiv=2, rough=0.3,
+                  seed=rng.randint(0, 999))
+    # the roof: plates on the posts, a ridge beam on a king post at each gable, and two slopes of boards and snow
+    for sy in (-1, 1):
+        fbox(b, F, (0, sy * roof_post, eave_h + 0.12), (2.7, 0.14, 0.12), M["darkwood"])
+    pitch = math.radians(38)
+    over = 1.36
+    ridge_h = eave_h + over * math.tan(pitch)
+    for sx in (-1, 1):
+        fbox(b, F, (sx * roof_post, 0, (eave_h + 0.18 + ridge_h - 0.2) / 2), (0.12, 0.12, ridge_h - 0.38 - eave_h),
+             M["darkwood"])
+        fbox(b, F, (sx * roof_post, 0, eave_h + 0.24), (0.12, 2.5, 0.12), M["darkwood"])
+    fbox(b, F, (0, 0, ridge_h - 0.12), (2.8, 0.14, 0.14), M["darkwood"])
+    for sy in (-1, 1):
+        roof_slope(b, F, (-over, sy * over, eave_h + 0.1), (over, sy * over, eave_h + 0.1), (-over, 0.0, ridge_h + 0.1),
+                   rng, th=0.05, snow=0.15, lumps=1, rafters=4, rafter=(0.08, 0.1), eave_over=0.04)
+
+    def hug(co):
+        co.z -= 0.85 * math.tan(pitch) * abs(co.y)
+
+    fblob(b, F, (0, 0, ridge_h + 0.27), (over + 0.03, 0.18, 0.09), M["roof"], subdiv=3, rough=0.3, seed=rng.randint(0, 99),
+          flat=False, nscale=3.0, shape=hug)
+    # the lantern, hung from the ridge beam on a rod
+    lamp_at = F(0.0, 0.0, hd + 1.75)
+    ring = lantern_head(b, lamp_at, F.turn, 9311)
+    b.cylinder(ring, F(0.0, 0.0, ridge_h - 0.17), 0.01, segs=5, side=M["iron"])
+    village_lamp("TowerLamp", lamp_at, 500.0, POST_LAMP_COLOR, 4.5)
+    # a little snow blown in on the deck, in its corners
+    for sx, sy in corners:
+        fblob(b, F, (sx * 0.95, sy * 0.95, hd - 0.01), (0.22, 0.2, 0.04), M["snowcap"], subdiv=2, rough=0.35,
+              seed=rng.randint(0, 999))
+    # the ladder: two rails of split poles and rungs, from the path up past the deck's edge
+    top_y, foot_y = 1.33, 2.42
+    gl = F.lowest(ladder_x, foot_y, 0.3, 0.1)
+    for s in (-1, 1):
+        pole(b, F, (ladder_x + s * 0.24, foot_y, gl - 0.15), (ladder_x + s * 0.24, top_y, hd + 1.0), 0.045,
+             mat="oldlog", rng=rng)
+    z = gl + 0.3
+    while z < hd + 0.05:
+        t = (z - gl + 0.15) / (hd + 1.15 - gl)
+        y = foot_y + (top_y - foot_y) * t
+        pole(b, F, (ladder_x - 0.27, y, z), (ladder_x + 0.27, y, z), 0.028, mat="oldlog", rng=rng, segs=6)
+        z += 0.3
+    ob = feature_finish(b, "WatchTower", ("WatchTower",))
+    for k, (sx, sy) in enumerate(corners):
+        c = at(sx, sy, pt / 2)
+        feature_box("Tower_Post_%d" % k, F, (c[0], c[1], pt / 2 - 0.3), (0.4, 0.4, pt + 0.6))
+    for i in range(4):
+        (ax_, ay_), (bx_, by_) = corners[i], corners[(i + 1) % 4]
+        p, q = Vector(at(ax_, ay_, 2.0)), Vector(at(bx_, by_, 2.0))
+        mid = (p + q) / 2
+        feature_box("Tower_Side_%d" % i, F, (mid.x, mid.y, 1.6), (abs(q.x - p.x) + 0.2, abs(q.y - p.y) + 0.2, 4.4))
+    feature_box("Tower_Ladder", F, (ladder_x, (top_y + foot_y) / 2, (gl + hd) / 2), (0.65, 0.2, hd - gl + 0.6),
+                tilt=(math.atan2(foot_y - top_y, hd - gl), 0.0))
+    return ob
+
+
+# ---- the braziers and the outer post
+def build_brazier(name, x, y, seed, spots, wood=True):
+    """A brazier standing on the snow at (x, y): an iron basket of bent straps on three splayed legs, an iron bowl of
+    coals in it and the fire burning over them (FeatureFire), the snow round it melted back to wet earth, and a few
+    split logs to feed it lying by it. Returns its object and its lamp's place."""
+    g = terrain_ground(x, y)
+    rng = random.Random(seed)
+    F = Frame(x, y, rng.uniform(0.0, 360.0), g)
+    b = Builder()
+    ground_patch(b, F, 0.0, 0.0, 0.85, M["earth"], seed, lift=0.008)
+    zb, zr, rb, rr = 0.6, 0.94, 0.17, 0.36
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + 0.3
+        fx_, fy_ = 0.44 * math.cos(a), 0.44 * math.sin(a)
+        wire(b, [F(fx_, fy_, F.ground(fx_, fy_) - 0.04), F(0.33 * math.cos(a), 0.33 * math.sin(a), 0.3),
+                 F(rb * math.cos(a), rb * math.sin(a), zb)], 0.022, mat=M["forgediron"])
+        fbox(b, F, (fx_ * 1.03, fy_ * 1.03, F.ground(fx_, fy_) + 0.005), (0.09, 0.09, 0.02), M["forgediron"],
+             tilt=(0, 0, a))
+    for z, rad, th in ((zb, rb, 0.02), (zb + 0.17, 0.3, 0.016), (zr, rr, 0.022)):
+        wire(b, ring_points(F, (0, 0), rad, z, 16), th, segs=5, mat=M["forgediron"])
+    for k in range(10):
+        a = 2 * math.pi * (k + 0.5) / 10
+        pts = [F(r_ * math.cos(a), r_ * math.sin(a), z) for r_, z in ((rb, zb), (0.3, zb + 0.17), (rr, zr),
+                                                                     (rr + 0.05, zr + 0.07))]
+        wire(b, pts, 0.013, segs=5, mat=M["forgediron"])
+    fcyl(b, F, (0, 0, zb - 0.01), (0, 0, zb + 0.2), rb + 0.005, 0.31, segs=14, side=M["forgediron"], cap=M["forgediron"])
+    fblob(b, F, (0, 0, zb + 0.19), (0.3, 0.3, 0.09), M["charcoal"], subdiv=2, rough=0.35, seed=rng.randint(0, 999))
+    if wood:
+        a = rng.uniform(0, 2 * math.pi)
+        c = Vector((0.85 * math.cos(a), 0.85 * math.sin(a), 0.0))
+        d = Vector((-math.sin(a), math.cos(a), 0.0))
+        along = Vector((math.cos(a), math.sin(a), 0.0)) * 0.24
+        gz = max(F.ground(*(c + d * s + along * t).xy) for s in (-0.15, 0.15) for t in (-1, 1))
+        for off, lift in ((-0.075, 0.0), (0.075, 0.0), (0.0, 0.115)):
+            p = c + d * off
+            r_ = rng.uniform(0.064, 0.072)
+            z = gz + r_ + lift - 0.02
+            fcyl(b, F, tuple(p - along + Vector((0, 0, z))), tuple(p + along + Vector((0, 0, z))), r_, segs=8,
+                 side=M["firewood"], cap=M["woodend"], seed=rng.randint(0, 99), jitter=0.06)
+    lamp = build_fire(F(0, 0, zb + 0.24), 0.22, seed + 1)
+    ob = feature_finish(b, name, spots)
+    feature_box(name + "_Box", F, (0, 0, 0.3), (0.95, 0.95, 1.4))
+    return ob, lamp
+
+
+def build_outer_post():
+    """The outer post at the forest mouth (zone.json OuterPost): its brazier on the road's shoulder, and behind it,
+    beside the road, the guards' lean-to: two posts in front and two behind under a roof of boards and snow that
+    falls to the back, walls of split logs on three sides, and a bench in it; a spear stands against it."""
+    sx_, sy_ = SPOT["OuterPost"]["pos"]
+    # the road beside it, and the side of the road the post stands on
+    best = None
+    pts = [tuple(p) for p in ZONE["road"]]
+    for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
+        dx, dy = bx - ax, by - ay
+        t = max(0.0, min(1.0, ((sx_ - ax) * dx + (sy_ - ay) * dy) / (dx * dx + dy * dy)))
+        q = Vector((ax + dx * t, ay + dy * t))
+        if best is None or (q - Vector((sx_, sy_))).length < best[0]:
+            best = ((q - Vector((sx_, sy_))).length, q, Vector((dx, dy)).normalized())
+    _, q, along = best
+    out = Vector((sx_, sy_)) - q
+    side = Vector((-along.y, along.x)) if out.dot(Vector((-along.y, along.x))) >= 0 else Vector((along.y, -along.x))
+    brazier_at = q + side * (ROAD_WIDTH / 2 + 0.5)
+    brazier, lamp = build_brazier("Brazier_Outer", brazier_at.x, brazier_at.y, 9701, ("OuterPost",))
+    fire_lamp("BrazierFire_Outer", lamp, 700.0, 7.0)
+    ROAD_PATCHES.append(((round(brazier_at.x, 2), round(brazier_at.y, 2)), 2.3))
+    ROAD_EARTH.append(((brazier_at.x - side.x * 0.4, brazier_at.y - side.y * 0.4), 1.2, 3))
+    # the lean-to: set back from the brazier, its open front to the road
+    c = brazier_at + side * 2.4 + along * 0.6
+    facing = math.degrees(math.atan2(-side.x, -side.y)) % 360.0
+    F = Frame(c.x, c.y, facing, terrain_ground(c.x, c.y))
+    rng = random.Random(9711)
+    b = Builder()
+    hw, yf, yb = 1.15, 0.65, -0.65
+    hf, hbk = 2.05, 1.5
+
+    def under(y):
+        return hbk + (y - yb) * (hf - hbk) / (yf - yb)
+
+    for x in (-hw, hw):
+        for y in (yf, yb):
+            g = F.ground(x, y)
+            pole(b, F, (x, y, g - 0.35), (x, y, under(y) - 0.05), 0.075, mat="bark", rng=rng)
+        pole(b, F, (x, yb - 0.15, under(yb - 0.15) + 0.02), (x, yf + 0.15, under(yf + 0.15) + 0.02), 0.06, mat="oldlog",
+             rng=rng)
+    for y in (yf, yb):
+        pole(b, F, (-hw - 0.2, y, under(y) - 0.02), (hw + 0.2, y, under(y) - 0.02), 0.065, mat="oldlog", rng=rng)
+    # the walls: split logs laid one on another, the back from the snow to the roof, the sides to half its height
+    k = 0
+    z = F.highest(0.0, yb, hw, 0.05) + 0.07
+    while z < under(yb) - 0.1:
+        wall_log(b, F, (-hw - 0.12, yb - 0.02, z), (hw + 0.12, yb - 0.02, z), 0.075, rng)
+        z += 0.14
+        k += 1
+    for x in (-hw, hw):
+        z = F.highest(x, 0.0, 0.05, yf) + 0.07
+        while z < 1.0:
+            wall_log(b, F, (x + 0.02 * (1 if x > 0 else -1), yb - 0.1, z), (x + 0.02 * (1 if x > 0 else -1), yf + 0.05, z),
+                     0.07, rng)
+            z += 0.14
+    th, snow = 0.05, 0.19
+    roof_slope(b, F, (-hw - 0.3, yb - 0.35, under(yb - 0.35) + 0.05 + th), (hw + 0.3, yb - 0.35, under(yb - 0.35) + 0.05 + th),
+               (-hw - 0.3, yf + 0.35, under(yf + 0.35) + 0.05 + th), rng, th=th, snow=snow, lumps=1, crest=True)
+    # the bench, on two stumps
+    for x in (-0.65, 0.65):
+        g = F.ground(x, yb + 0.35)
+        pole(b, F, (x, yb + 0.35, g - 0.1), (x, yb + 0.35, g + 0.4), 0.13, mat="bark", rng=rng, segs=10)
+    gb = max(F.ground(x, yb + 0.35) for x in (-0.65, 0.65))
+    fbox(b, F, (0, yb + 0.35, gb + 0.42), (1.7, 0.32, 0.05), M["planks"], bevel=0.008)
+    # a spear leaning on the front post, and snow banked round the walls
+    g = F.ground(hw + 0.18, yf + 0.1)
+    fcyl(b, F, (hw + 0.2, yf + 0.12, g - 0.05), (hw + 0.05, yf + 0.02, g + 2.05), 0.018, segs=6, side=M["oldlog"])
+    fcyl(b, F, (hw + 0.05, yf + 0.02, g + 2.05), (hw + 0.035, yf + 0.012, g + 2.3), 0.025, 0.002, segs=6,
+         side=M["forgediron"], cap=M["forgediron"])
+    for x in (-hw - 0.35, hw + 0.35):
+        drift(b, F, x, 0.0, (0.3, 0.75, 0.25), rng)
+    for k in range(2):
+        drift(b, F, -0.6 + k * 1.2, yb - 0.55, (0.6, 0.35, 0.22), rng)
+    shelter = feature_finish(b, "OuterShelter", ("OuterPost",))
+    feature_box("Shelter_Back", F, (0, yb - 0.02, 0.5), (2 * hw + 0.4, 0.25, 2.2))
+    for x in (-hw, hw):
+        feature_box("Shelter_Side_%s" % ("E" if x > 0 else "W"), F, (x, 0, 0.4), (0.25, yf - yb + 0.3, 2.0))
+    feature_box("Shelter_Roof", F, (0, 0, (under(yb) + under(yf)) / 2 + 0.12), (2 * hw + 0.6, yf - yb + 0.7, 0.25),
+                tilt=(math.atan((hf - hbk) / (yf - yb)), 0.0))
+    return brazier, shelter
+
+
+# ---- the well on the green
+# The well stands off the green's middle, where the lanes from the forecourt (P4) and to the smithy (P6) meet and the
+# routes cross: in the quarter between those two lanes, toward the stalls. There it is clear of the lanes, and not
+# behind the spawn (zone.json spawn, on the green's west edge facing west), where it would stand between the
+# player and the follow camera. Bearing (degrees from north) and distance from the green's middle; the way the well
+# faces, its crank toward the spawn and the lane from the landing, its bucket toward the forecourt.
+WELL_AT = (57.0, 2.8)
+WELL_FACING = 135.0
+
+
+def build_well():
+    """The well on the green (WELL_AT): a round curb of squared stones with a rim of flat ones, its shaft dark
+    below; two posts carry a windlass of a barked log with an iron crank, the rope wound on it and down to a bucket
+    standing on the rim, and a small roof of boards under snow."""
+    cx, cy = SPOT["Green"]["pos"]
+    x = cx + WELL_AT[1] * math.sin(math.radians(WELL_AT[0]))
+    y = cy + WELL_AT[1] * math.cos(math.radians(WELL_AT[0]))
+    rng = random.Random(9501)
+    g = max(terrain_ground(x + 0.85 * math.cos(a), y + 0.85 * math.sin(a)) for a in (2 * math.pi * k / 8 for k in range(8)))
+    F = Frame(x, y, WELL_FACING, g)
+    b = Builder()
+    R0, R1, Rm = 0.5, 0.82, 0.66
+    hc = 0.72
+
+    def bend(co):
+        a = co.x / Rm
+        rr = co.y
+        co.x, co.y = rr * math.cos(a), rr * math.sin(a)
+
+    courses = 3
+    ch = (hc + 0.12) / courses
+    for k in range(courses):
+        z0_ = -0.12 + k * ch
+        n = 9
+        start = rng.uniform(0, 2 * math.pi * Rm)
+        for i in range(n):
+            s0 = start + i * 2 * math.pi * Rm / n
+            L = 2 * math.pi * Rm / n
+            vs = fbox(b, F, (s0 + L / 2, (R0 + R1) / 2, z0_ + ch / 2), (L - 0.025, R1 - R0, ch - 0.012), M["wallstone"],
+                      tile=0.8, bevel=0.022, shape=bend, bevel_segs=1)
+            worn(vs, rng, 0.008)
+    for i in range(8):
+        L = 2 * math.pi * Rm / 8
+        vs = fbox(b, F, (i * L + L / 2, (R0 - 0.04 + R1 + 0.06) / 2, hc + 0.04), (L - 0.02, R1 - R0 + 0.1, 0.08),
+                  M["stone"], tile=0.8, bevel=0.02, shape=bend, bevel_segs=1)
+        worn(vs, rng, 0.006)
+    shaft = fcyl(b, F, (0, 0, -1.3), (0, 0, hc - 0.05), R0 - 0.005, segs=18, side=M["wallstone"], tile=0.8)
+    bmesh.ops.reverse_faces(b.bm, faces=list({f for ring in shaft for v in ring for f in v.link_faces}))
+    fcyl(b, F, (0, 0, -1.22), (0, 0, -1.2), R0, segs=18, side=M["quench"], cap=M["quench"])
+    # snow on the rim, in a few lumps
+    for k in range(5):
+        a = rng.uniform(0, 2 * math.pi)
+        fblob(b, F, (0.66 * math.cos(a), 0.66 * math.sin(a), hc + 0.075), (0.18, 0.12, 0.04), M["snowcap"], subdiv=2,
+              rough=0.3, seed=rng.randint(0, 999), turn=a + math.pi / 2)
+    # the posts and the windlass
+    post_x = 0.98
+    ridge = 2.45
+    for sx in (-1, 1):
+        gp = F.ground(sx * post_x, 0.0)
+        worn(fbox(b, F, (sx * post_x, 0, (gp - 0.4 + ridge - 0.12) / 2), (0.14, 0.16, ridge - 0.12 - gp + 0.4),
+                  M["darkwood"], bevel=0.012, upright=True, tile=0.9), rng, 0.006)
+        fcyl(b, F, (sx * (post_x - 0.08), 0.0, 0.85), (sx * (R1 - 0.02), 0.0, hc - 0.02), 0.035, segs=6, side=M["darkwood"])
+    axle_z = 1.18
+    pole(b, F, (-post_x - 0.1, 0, axle_z), (post_x + 0.1, 0, axle_z), 0.085, mat="bark", rng=rng, segs=10)
+    fcyl(b, F, (-0.38, 0, axle_z), (0.38, 0, axle_z), 0.105, segs=12, side=M["rope"], tile=0.3)
+    crank = [F(post_x + 0.1, 0, axle_z), F(post_x + 0.2, 0, axle_z), F(post_x + 0.2, 0.0, axle_z - 0.32),
+             F(post_x + 0.36, 0.0, axle_z - 0.32)]
+    wire(b, crank, 0.016, segs=6, mat=M["forgediron"])
+    # the bucket on the rim, the rope from its bail up to the windlass
+    bx_, by_ = 0.0, -Rm
+    bz = hc + 0.08
+    barrel(b, F, bx_, by_, bz, 0.15, 0.28, rng, lid=False)
+    fcyl(b, F, (bx_, by_, bz + 0.18), (bx_, by_, bz + 0.2), 0.12, segs=14, side=M["quench"], cap=M["quench"])
+    bail = [F(bx_ + 0.15 * math.cos(a), by_, bz + 0.27 + 0.15 * math.sin(a)) for a in (math.pi * i / 8 for i in range(9))]
+    wire(b, bail, 0.008, segs=5, mat=M["forgediron"])
+    wire(b, [F(bx_, by_, bz + 0.42), F(0.0, -0.1, axle_z - 0.08)], 0.011, segs=5, mat=M["rope"])
+    # the roof
+    fbox(b, F, (0, 0, ridge - 0.06), (2 * post_x + 0.5, 0.14, 0.12), M["darkwood"])
+    pitch = math.radians(30)
+    over = 0.82
+    eave_z = ridge + 0.02 - over * math.tan(pitch)
+    for sy in (-1, 1):
+        roof_slope(b, F, (-1.25, sy * over, eave_z), (1.25, sy * over, eave_z), (-1.25, 0.0, ridge + 0.04), rng, th=0.045,
+                   snow=0.13, lumps=1, rafters=3, rafter=(0.07, 0.09))
+
+    def hug(co):
+        co.z -= 0.85 * math.tan(pitch) * abs(co.y)
+
+    fblob(b, F, (0, 0, ridge + 0.18), (1.28, 0.15, 0.08), M["roof"], subdiv=3, rough=0.3, seed=rng.randint(0, 99),
+          flat=False, nscale=3.0, shape=hug)
+    for k in range(4):
+        a = 2 * math.pi * k / 4 + 0.4
+        drift(b, F, 1.0 * math.cos(a), 1.0 * math.sin(a), (0.32, 0.25, 0.14), rng, turn=a)
+    ob = feature_finish(b, "Well", ("Green",))
+    feature_box("Well_Curb", F, (0, 0, (hc + 0.1 - 0.5) / 2), (2 * R1 + 0.1, 2 * R1 + 0.1, hc + 0.6))
+    return ob
+
+
+# ---- the barracks yard
+def build_barracks_yard():
+    """The barracks yard at the end of the back lane (zone.json BarracksYard): a palisade of sharpened stakes round
+    a trodden yard, its gate open to the lane, a lintel over it and its two leaves swung back against the stakes
+    outside; in the yard a training post hacked by many blades, a rack of spears and shields, and the guards'
+    lean-to against the stakes at the back."""
+    sp = SPOT["BarracksYard"]
+    cx, cy = sp["pos"]
+    F = Frame(cx, cy, 0.0, terrain_ground(cx, cy))
+    rng = random.Random(9601)
+    b = Builder()
+    R = sp["r"] - 0.55
+    lane = next(pts for pts in ZONE["paths"].values() if math.dist(pts[-1], (cx, cy)) < 0.5)
+    gate_a = math.atan2(lane[-2][1] - cy, lane[-2][0] - cx)
+    half = LANE_WIDTH / 2 + 0.5                 # the gate's half width between its posts' middles: the lane passes it
+    gap = math.asin(half / R)
+
+    def on_ring(a, rr=R):
+        return (rr * math.cos(a), rr * math.sin(a))
+
+    # the stakes
+    arc = 2 * math.pi - 2 * gap
+    n = int(arc * R / 0.19)
+    for i in range(n + 1):
+        a = gate_a + gap + 0.12 / R + (arc - 0.24 / R) * i / n
+        x, y = on_ring(a, R + rng.uniform(-0.03, 0.03))
+        g = F.ground(x, y)
+        r_ = rng.uniform(0.075, 0.095)
+        h = g + rng.uniform(1.75, 2.0)
+        lean = Vector((rng.uniform(-0.03, 0.03), rng.uniform(-0.03, 0.03), 0.0))
+        # the stake, its foot in the ground and its sharpened point (no ends to cap: both are hidden)
+        fcyl(b, F, (x, y, g - 0.4), tuple(Vector((x, y, h - 0.22)) + lean), r_, segs=7, side=M["bark"], tile=0.7,
+             jitter=0.08, seed=rng.randint(0, 9999))
+        fcyl(b, F, tuple(Vector((x, y, h - 0.22)) + lean), tuple(Vector((x, y, h)) + lean * 1.2), r_, 0.012, segs=7,
+             side=M["oldlog"])
+    # two rails round the inside, from stake to stake, and the snow banked along the outside
+    for z_rail in (0.55, 1.35):
+        m = 14
+        for k in range(m):
+            a0 = gate_a + gap + 0.15 / R + (arc - 0.3 / R) * k / m
+            a1 = gate_a + gap + 0.15 / R + (arc - 0.3 / R) * (k + 1) / m
+            p, q = on_ring(a0, R - 0.13), on_ring(a1, R - 0.13)
+            z0_ = max(F.ground(*p), F.ground(*q)) + z_rail
+            pole(b, F, (p[0], p[1], z0_), (q[0], q[1], z0_), 0.045, mat="oldlog", rng=rng)
+    for k in range(10):
+        a = gate_a + gap + 0.4 + (arc - 0.8) * (k + 0.5) / 10
+        x, y = on_ring(a, R + 0.45)
+        drift(b, F, x, y, (0.42, 0.9, rng.uniform(0.2, 0.3)), rng, turn=a)
+    # the gate: two heavy posts, a lintel over them, and the two leaves swung open back against the stakes
+    posts = []
+    for s in (-1, 1):
+        a = gate_a + s * gap
+        x, y = on_ring(a)
+        g = F.ground(x, y)
+        pole(b, F, (x, y, g - 0.5), (x, y, g + 2.85), 0.13, mat="bark", rng=rng, segs=10)
+        posts.append((a, x, y, g))
+    (a0, x0, y0, g0), (a1, x1, y1, g1) = posts
+    zl = max(g0, g1, F.ground((x0 + x1) / 2, (y0 + y1) / 2)) + 2.68
+    pole(b, F, (x0 + 0.25 * math.sin(gate_a), y0 - 0.25 * math.cos(gate_a), zl),
+         (x1 - 0.25 * math.sin(gate_a), y1 + 0.25 * math.cos(gate_a), zl), 0.12, mat="oldlog", rng=rng)
+    snow_on_log(b, F(x0, y0, zl), F(x1, y1, zl), 0.12, rng.randint(0, 999))
+    for s, (a, x, y, g) in zip((-1, 1), posts):
+        out = Vector((math.cos(a), math.sin(a), 0.0))
+        t = Vector((-math.sin(a), math.cos(a), 0.0)) * s          # along the ring, away from the gate
+        hinge = Vector((x, y, 0.0)) + out * 0.2
+        leaf = 1.65
+        for k in range(6):
+            u = (k + 0.5) * leaf / 6
+            p = hinge + t * u
+            gp = F.ground(p.x, p.y)
+            c = p + Vector((0, 0, gp + 0.12 + 0.95))
+            fbox(b, F, tuple(c), (leaf / 6 - 0.012, 0.045, 1.9), M["planks"], tilt=(0, 0, math.atan2(t.y, t.x)),
+                 upright=True, tile=0.9)
+        for zz in (0.45, 1.65):
+            p = hinge + t * (leaf / 2) + out * 0.04
+            fbox(b, F, (p.x, p.y, max(F.ground(hinge.x, hinge.y), F.ground((hinge + t * leaf).x, (hinge + t * leaf).y)) + zz),
+                 (leaf, 0.04, 0.12), M["darkwood"], tilt=(0, 0, math.atan2(t.y, t.x)))
+    # the training post: a thick post deep in the ground, its arm and head of a stuffed sack, hacked all over
+    pa = gate_a + math.pi
+    px, py = on_ring(pa, 0.6)
+    g = F.ground(px, py)
+    pole(b, F, (px, py, g - 0.5), (px, py, g + 1.55), 0.14, 0.12, mat="oldlog", rng=rng, segs=10)
+    tdir = Vector((-math.sin(pa), math.cos(pa), 0.0))
+    p0 = Vector((px, py, g + 1.22)) - tdir * 0.45
+    p1 = Vector((px, py, g + 1.22)) + tdir * 0.45
+    pole(b, F, tuple(p0), tuple(p1), 0.05, mat="oldlog", rng=rng)
+    fblob(b, F, (px, py, g + 1.72), (0.15, 0.13, 0.2), M["sack"], subdiv=2, rough=0.2, seed=rng.randint(0, 999))
+    fcyl(b, F, (px, py, g + 1.52), (px, py, g + 1.56), 0.13, segs=10, side=M["rope"])
+    fblob(b, F, (px, py, g + 1.92), (0.12, 0.1, 0.035), M["snowcap"], subdiv=2, rough=0.3, seed=rng.randint(0, 999))
+    for k in range(5):
+        a = rng.uniform(0, 2 * math.pi)
+        z = g + rng.uniform(0.6, 1.4)
+        fblob(b, F, (px + 0.13 * math.cos(a), py + 0.13 * math.sin(a), z), (0.04, 0.006, 0.012), M["woodend"], subdiv=1,
+              rough=0.1, seed=rng.randint(0, 99), turn=a + math.pi / 2, flat=False)
+    # the rack: a frame of two posts and a notched rail against the stakes, spears in it, shields at its foot
+    ra = gate_a + math.radians(95)
+    rc = Vector(on_ring(ra, R - 0.45) + (0.0,))
+    rt = Vector((-math.sin(ra), math.cos(ra), 0.0))
+    rin = -Vector((math.cos(ra), math.sin(ra), 0.0))
+    for s in (-1, 1):
+        p = rc + rt * s * 0.8
+        gp = F.ground(p.x, p.y)
+        pole(b, F, (p.x, p.y, gp - 0.3), (p.x, p.y, gp + 1.5), 0.05, mat="darkwood", rng=rng)
+    gr = F.ground(rc.x, rc.y)
+    for zz, r_ in ((1.45, 0.045), (0.35, 0.04)):
+        pole(b, F, tuple(rc - rt * 0.95 + Vector((0, 0, gr + zz))), tuple(rc + rt * 0.95 + Vector((0, 0, gr + zz))), r_,
+             mat="darkwood", rng=rng)
+    for k in range(6):
+        p = rc + rt * (-0.7 + k * 0.28)
+        foot_ = p + rin * 0.22
+        gp = F.ground(foot_.x, foot_.y)
+        top_ = p + Vector((0, 0, gr + 1.45)) - rin * 0.03
+        tip = foot_ + (top_ - foot_ - Vector((0, 0, gp))).normalized() * 2.35 + Vector((0, 0, gp))
+        fcyl(b, F, (foot_.x, foot_.y, gp - 0.02), tuple(tip), 0.017, segs=6, side=M["oldlog"])
+        d = (tip - Vector((foot_.x, foot_.y, gp))).normalized()
+        fcyl(b, F, tuple(tip), tuple(tip + d * 0.26), 0.028, 0.002, segs=6, side=M["forgediron"], cap=M["forgediron"])
+    for k in range(3):
+        p = rc + rt * (-0.55 + k * 0.55) + rin * 0.42
+        gp = F.ground(p.x, p.y)
+        rad = 0.38
+        lean = 0.32
+        c = p + Vector((0, 0, gp + rad * math.cos(lean) - 0.02)) - rin * (rad * math.sin(lean))
+        tilt_m = Matrix.Rotation(lean, 4, Vector(rt))
+        ring = b.cylinder(Vector((0, 0, -0.016)), Vector((0, 0, 0.016)), rad, segs=16, side=M["darkwood"],
+                          cap=M["shield"], tile=0.5)
+        boss = b.cylinder(Vector((0, 0, 0.016)), Vector((0, 0, 0.07)), 0.09, 0.05, segs=10, side=M["forgediron"],
+                          cap=M["forgediron"])
+        R_ = Matrix((-rt, Vector((0, 0, 1)), rin)).transposed().to_4x4()      # its face to the yard
+        bmesh.ops.transform(b.bm, matrix=F.m @ Matrix.Translation(c) @ tilt_m @ R_,
+                            verts=[v for r_ in ring + boss for v in r_])
+    # the lean-to at the back, its roof's back edge just inside the stakes, a bench in it
+    sa = gate_a + math.radians(215)
+    sc = Vector(on_ring(sa, R - 1.3) + (0.0,))
+    facing = math.degrees(math.atan2(-math.cos(sa), -math.sin(sa))) % 360.0
+    S = Frame(*F(sc.x, sc.y).xy, facing, F.o.z)
+    hw, yf, yb = 1.0, 0.45, -0.55
+    hf, hbk = 2.1, 1.75
+    for x in (-hw, hw):
+        for y, h in ((yf, hf), (yb, hbk)):
+            gp = S.ground(x, y)
+            pole(b, S, (x, y, gp - 0.35), (x, y, h - 0.04), 0.07, mat="bark", rng=rng)
+    for y, h in ((yf, hf), (yb, hbk)):
+        pole(b, S, (-hw - 0.15, y, h), (hw + 0.15, y, h), 0.06, mat="oldlog", rng=rng)
+    k_ = (hf - hbk) / (yf - yb)
+    roof_slope(b, S, (-hw - 0.25, yb - 0.3, hbk - 0.3 * k_ + 0.11), (hw + 0.25, yb - 0.3, hbk - 0.3 * k_ + 0.11),
+               (-hw - 0.25, yf + 0.3, hf + 0.3 * k_ + 0.11), rng, th=0.045, snow=0.17, lumps=1, crest=True)
+    for x in (-0.55, 0.55):
+        gp = S.ground(x, yb + 0.25)
+        pole(b, S, (x, yb + 0.25, gp - 0.1), (x, yb + 0.25, gp + 0.4), 0.12, mat="bark", rng=rng, segs=10)
+    gb = max(S.ground(x, yb + 0.25) for x in (-0.55, 0.55))
+    fbox(b, S, (0, yb + 0.25, gb + 0.42), (1.5, 0.3, 0.05), M["planks"], bevel=0.008)
+    gw = S.ground(-hw + 0.35, yf - 0.15)
+    barrel(b, S, -hw + 0.35, yf - 0.15, gw, 0.22, 0.6, rng)
+    ob = feature_finish(b, "BarracksYard", ("BarracksYard",))
+    # colliders: the palisade in straight lengths, the gate's posts and leaves, the post, the rack and the lean-to
+    m = 12
+    for k in range(m):
+        a0 = gate_a + gap + arc * k / m
+        a1 = gate_a + gap + arc * (k + 1) / m
+        p, q = Vector(on_ring(a0) + (0.0,)), Vector(on_ring(a1) + (0.0,))
+        mid = (p + q) / 2
+        feature_box("Yard_Palisade_%d" % k, F, (mid.x, mid.y, 0.6), ((q - p).length + 0.1, 0.3, 2.6),
+                    turn=math.atan2(q.y - p.y, q.x - p.x))
+    for s, (a, x, y, g) in zip((-1, 1), posts):
+        out = Vector((math.cos(a), math.sin(a), 0.0))
+        t = Vector((-math.sin(a), math.cos(a), 0.0)) * s
+        mid = Vector((x, y, 0.0)) + out * 0.2 + t * 0.85
+        feature_box("Yard_Gate_%d" % (s > 0), F, (mid.x, mid.y, 0.6), (1.75, 0.2, 2.6), turn=math.atan2(t.y, t.x))
+    feature_box("Yard_Post", F, (px, py, 0.5), (0.4, 0.4, 2.4))
+    feature_box("Yard_Rack", F, (rc.x + rin.x * 0.15, rc.y + rin.y * 0.15, 0.6), (2.0, 0.7, 2.4), turn=ra + math.pi / 2)
+    feature_box("Yard_Shelter", S, (0, (yf + yb) / 2, 0.8), (2 * hw + 0.3, yf - yb + 0.3, 2.6))
+    return ob
+
+
+# ---- the croft
+def build_croft():
+    """The ford-warden's croft on the near bank (zone.json Croft; the woodpile by the rune stone is its firewood): a
+    small log house of the village's kind, its door in the gable towards the ford, a lantern beside it, a window on
+    its north side and a chimney that smokes; a chopping block with an axe in it by the door. A path of trodden snow
+    runs from its door to the road. Returns where its smoke rises."""
+    sp = SPOT["Croft"]
+    x, y = sp["pos"]
+    W, D = 3.0, 4.0
+    rz = math.pi - math.radians(sp["facing"])          # build_house's front gable faces its local -Y
+    mw0 = Matrix.Rotation(rz, 4, "Z")
+    ground = [terrain_ground(x + q.x, y + q.y) for q in (mw0 @ Vector((sx * (W / 2 + 0.25), sy * (D / 2 + 0.25), 0))
+                                                          for sx in (-1, 0, 1) for sy in (-1, 0, 1))]
+    z = (min(ground) + max(ground)) / 2 + 0.04
+    ob, glows, lamps, top, door = build_house("Croft", W, D, 1.9, 48, chimney=(0.0, 1.0), windows=(),
+                                                door=("front", 0.0), seed=7 * 17, side_windows=((1, 0.5, 1.05),),
+                                                lanterns=((0.95, -D / 2 - 0.3, 1.6),), barge="darkwood")
+    ob.location = (x, y, z)
+    ob.rotation_euler = (0, 0, rz)
+    mw = Matrix.Translation((x, y, z)) @ Matrix.Rotation(rz, 4, "Z")
+    LAYOUT["instances"].append(dict(proto=ob.name, pos=[x, y, z], rot_z=rz, scale=1.0, unique=True))
+    FEATURE_SPOTS[ob.name] = ("Croft",)
+    FEATURE_WHOLE.append(ob.name)
+    # its lit window throws its light out on the snow as every house's does (window_light), and its lantern burns
+    # in its glass
+    for j, (lp, way) in enumerate(glows):
+        window_light("CroftLight_%d" % j, mw @ lp, mw.to_3x3() @ way)
+    for j, lp in enumerate(lamps):
+        lamp_glass(mw @ lp, (0.17, 0.17, 0.24), rz)
+        village_lamp("CroftLamp_%d" % j, mw @ lp, 1500.0, HOUSE_LAMP_COLOR, HOUSE_LAMP_REACH)
+    at, out = mw @ door[0], (mw.to_3x3() @ door[1]).normalized()
+    door_marker("Croft", at, out, DOOR_WIDTH, paths=False)
+    # its path: straight out of the door for a metre, then to the nearest point of the road
+    apron = at + out * 1.0
+    best, near = float("inf"), None
+    pts = [tuple(p) for p in ZONE["road"]]
+    for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
+        dx, dy = bx - ax, by - ay
+        t = max(0.0, min(1.0, ((apron.x - ax) * dx + (apron.y - ay) * dy) / (dx * dx + dy * dy)))
+        q = Vector((ax + dx * t, ay + dy * t))
+        if (q - apron.xy).length < best:
+            best, near = (q - apron.xy).length, q
+    ROAD_SPURS.append(([tuple(at.xy), tuple(apron.xy), tuple(near)], SPUR_WIDTH, False))
+    ROAD_EARTH.append(((at + out * 0.75).xy[:], 0.7, 3))
+    # a flat stone before the door, and the chopping block with its axe and chips by the front corner
+    F = Frame(at.x, at.y, math.degrees(math.atan2(out.x, out.y)), 0.0)
+    rng = random.Random(9801)
+    b = Builder()
+    gs = F.lowest(0.0, 0.45, 0.5, 0.3)
+    worn(fbox(b, F, (0.0, 0.42, (gs - 0.12 + z + 0.02 - F.o.z) / 2), (1.15, 0.62, z + 0.02 - F.o.z - gs + 0.12),
+              M["stone"], tile=0.8, bevel=0.035), rng, 0.012)
+    bx_, by_ = 1.7, 1.4
+    g = F.ground(bx_, by_)
+    pole(b, F, (bx_, by_, g - 0.1), (bx_, by_, g + 0.5), 0.24, 0.22, mat="bark", rng=rng, segs=12)
+    fcyl(b, F, (bx_ - 0.05, by_ + 0.03, g + 0.47), (bx_ + 0.12, by_ + 0.22, g + 0.95), 0.018, segs=6, side=M["oldlog"])
+    fbox(b, F, (bx_ - 0.03, by_ + 0.0, g + 0.5), (0.03, 0.15, 0.08), M["forgediron"], tilt=(0.0, 0.0, 0.7), bevel=0.006)
+    for k in range(6):
+        a = rng.uniform(0, 2 * math.pi)
+        d = rng.uniform(0.35, 0.7)
+        px, py = bx_ + d * math.cos(a), by_ + d * math.sin(a)
+        fblob(b, F, (px, py, F.ground(px, py) + 0.005), (0.05, 0.025, 0.008), M["woodend"], subdiv=1, rough=0.2,
+              seed=rng.randint(0, 99), turn=a)
+    fblob(b, F, (bx_, by_, g + 0.5), (0.18, 0.17, 0.035), M["snowcap"], subdiv=2, rough=0.3, seed=rng.randint(0, 99))
+    feature_finish(b, "CroftYard", ("Croft",))
+    return top is not None and (mw @ top, "Croft")
+
+
+def build_zone_features():
+    """Everything on the zone's reserved spots but the houses (see the note above). Returns the smoke of the smithy
+    and the croft, as (place, name)."""
+    feature_materials()
+    smoke = []
+    smithy, smithy_smoke = build_smithy()
+    smoke.append((smithy_smoke, "Smithy"))
+    for name, kind, roof, seed in STALLS:
+        build_stall(name, kind, roof, seed)
+    build_well()
+    build_watch_tower()
+    sp = SPOT["Brazier_Landing"]
+    _, lamp = build_brazier("Brazier_Landing", sp["pos"][0], sp["pos"][1], 9651, ("Brazier_Landing",))
+    fire_lamp("BrazierFire_Landing", lamp, 700.0, 7.0)
+    build_outer_post()
+    build_barracks_yard()
+    croft = build_croft()
+    if croft:
+        smoke.append(croft)
+    build_feature_fires()
+    return smoke
+
+
+# ============================================================== trodden paths
+# The snow of the lanes is trodden: packed and sunk a little, darker and bluer than the fresh snow, with boot prints
+# and the runners of sledges along it, and churned up along its edges into a low berm (texgen.trodsnow). The road
+# south of the ford is trodden the same way, and a path runs from every door to its lane. The green, the hall's
+# forecourt and the landing are trodden every way (texgen.trodpatch), and frozen earth shows where most feet go: at
+# the doorsteps, on the landing, on the green and in front of the smithy. All of it is a skin (the Paths
+# collection) lying a few centimetres over the ground, its edges dipping under the snow round it; it has no collider
+# in Unity, where one walks on the ground under it.
+PATH_GRID = 0.3             # metres between the points of the paths' mesh in the village
+ROAD_GRID = 0.45            # and on the road, which is mostly seen from afar
+PATH_CUT = 1.2              # the mesh stops where q (see PATH_LIFT) passes this, under the snow
+ROAD_WIDTH = 3.6
+SPUR_WIDTH = 1.6
+PATH_TILE = 3.0             # metres of lane along one tile of its texture (the tile's breadth is the lane's)
+PATCH_TILE = 3.0
+# the patches trodden every way: centre and radius
+TROD_PATCHES = [((28.0, 17.0), 5.2), ((20.6, 30.2), 3.4), ((12.8, 10.9), 2.4)]
+TROD_PATCHES.append((tuple(SPOT["BarracksYard"]["pos"]), SPOT["BarracksYard"]["r"] - 0.7))    # the barracks yard
+# frozen earth: round each centre, within the radius, this many patches (and at every doorstep, see build_paths)
+EARTH_AT = [((12.9, 10.9), 1.6, 5), ((28.0, 17.0), 2.4, 7), ((34.0, 11.0), 1.3, 4)]
+# the paths' height over the ground across a lane (q: 0 in its middle, 1 at the outer edge of its texture): packed
+# a little over the ground, a churned berm along each edge, and dipping under the snow beyond it
+PATH_LIFT = ((0.0, 0.022), (0.5, 0.024), (0.74, 0.062), (0.92, 0.03), (1.05, 0.0), (1.3, -0.05))
+
+
+def terrain_bvh():
+    """The terrain's surface as one BVH tree, in world space."""
+    import numpy as np
+    dg = bpy.context.evaluated_depsgraph_get()
+    cos, tris, base = [], [], 0
+    for ob in terrain_objects():
+        me = ob.evaluated_get(dg).to_mesh()
+        me.calc_loop_triangles()
+        co = np.empty(len(me.vertices) * 3, np.float64)
+        me.vertices.foreach_get("co", co)
+        mw = np.array(ob.matrix_world)
+        co = co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]
+        t = np.empty(len(me.loop_triangles) * 3, np.int64)
+        me.loop_triangles.foreach_get("vertices", t)
+        cos.append(co)
+        tris.append(t.reshape(-1, 3) + base)
+        base += len(co)
+        ob.evaluated_get(dg).to_mesh_clear()
+    return BVHTree.FromPolygons(np.concatenate(cos).tolist(), np.concatenate(tris).tolist())
+
+
+def path_strips():
+    """The lanes, the road and the paths from the doors, as (points, width, open), and the patches as (centre,
+    radius). A door's path leaves it straight out for a metre and then runs to the nearest point of a lane. The
+    road is open at its ends (it runs on into the prints of the near bank and out through the gate), so it stops
+    square across there instead of rounding off."""
+    strips = [(pts, LANE_WIDTH, False) for pts in LANES] + [([tuple(p) for p in ZONE["road"]], ROAD_WIDTH, True)]
+    for house, at, out, width in DOORS:
+        apron = at + out * 1.0
+        best, near = float("inf"), None
+        for pts in LANES:
+            for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
+                dx, dy = bx - ax, by - ay
+                t = max(0.0, min(1.0, ((apron.x - ax) * dx + (apron.y - ay) * dy) / max(dx * dx + dy * dy, 1e-12)))
+                q = Vector((ax + dx * t, ay + dy * t, 0.0))
+                if (q - apron.xy.to_3d()).length < best:
+                    best, near = (q - apron.xy.to_3d()).length, q
+        pts = [tuple(at.xy)] + ([tuple(apron.xy)] if best > 0.6 else []) + [tuple(near.xy)]
+        strips.append((pts, SPUR_WIDTH, False))
+    return strips, TROD_PATCHES
+
+
+def strip_fields(P, pts):
+    """For the points P (n by 2) and a polyline: the distance to it, the length along it to the nearest point of
+    it, and the side of it each point lies on (+1 to the left)."""
+    import numpy as np
+    d = np.full(len(P), np.inf)
+    s = np.zeros(len(P))
+    side = np.ones(len(P))
+    run = 0.0
+    for a, b in zip(pts[:-1], pts[1:]):
+        a, b = np.array(a, float), np.array(b, float)
+        ab = b - a
+        L = float(np.hypot(*ab))
+        if L < 1e-9:
+            continue
+        t = np.clip(((P - a) @ ab) / (L * L), 0.0, 1.0)
+        dist = np.hypot(*(P - (a + t[:, None] * ab)).T)
+        better = dist < d
+        d[better] = dist[better]
+        s[better] = run + t[better] * L
+        side[better] = np.where(ab[0] * (P[better, 1] - a[1]) - ab[1] * (P[better, 0] - a[0]) >= 0, 1.0, -1.0)
+        run += L
+    return d, s, side
+
+
+def path_noise(P, scale, salt):
+    import numpy as np
+    return np.array([noise.noise(Vector((x * scale, y * scale, salt))) for x, y in P.tolist()])
+
+
+def path_lift(q, P):
+    """The height of the paths' surface over the ground where the nearest lane gives q (see PATH_LIFT), with
+    the berm lumpy along its length."""
+    import numpy as np
+    qs, zs = zip(*PATH_LIFT)
+    lift = np.interp(q, qs, zs)
+    berm = np.clip(1.0 - np.abs(q - 0.74) / 0.22, 0.0, 1.0)
+    return lift + berm * 0.03 * path_noise(P, 2.3, 5.5) + 0.004 * path_noise(P, 7.0, 6.5)
+
+
+def path_q(P, strips, patches):
+    """For the points P: for every strip and patch, q (0 in its middle, 1 at its edge; the edges wander) and, for
+    the strips, the texture's u and v there. Past an open end of a strip q climbs steeply, so that the strip stops
+    there square across; its texture is laid as if it ran on."""
+    import numpy as np
+    qs, uvs = [], []
+    for k, (pts, width, open_ends) in enumerate(strips):
+        d, s, side = strip_fields(P, pts)
+        q = d / (width / 2) + 0.07 * path_noise(P, 0.6, 11.0 + k)
+        uvs.append(np.stack([0.5 + side * np.maximum(q, 0.0) / 2, s / PATH_TILE], -1))
+        if open_ends:
+            for a, b in ((pts[0], pts[1]), (pts[-1], pts[-2])):
+                a, b = np.array(a, float), np.array(b, float)
+                past = (a - P) @ ((b - a) / np.hypot(*(b - a)))       # how far past this end
+                q = np.maximum(q, 1.0 + past / 0.3)
+        qs.append(q)
+    for k, ((cx, cy), r) in enumerate(patches):
+        q = np.hypot(P[:, 0] - cx, P[:, 1] - cy) / r + 0.12 * path_noise(P, 0.35, 31.0 + k)
+        qs.append(q)
+        uvs.append(P / PATCH_TILE)
+    return np.array(qs), np.array(uvs)
+
+
+def path_skin(b, strips, patches, grid, bvh, mats):
+    """Lays the trodden snow of the strips and patches into the Builder b: a mesh over the ground, its points grid
+    metres apart, standing PATH_LIFT over the ground and stopping at PATH_CUT. Each face belongs to the strip or
+    patch whose middle it is nearest, as q measures it, and takes its texture (mats: the strips', the patches')
+    from that one at each of its corners. Returns the number of faces."""
+    import numpy as np
+    down = Vector((0, 0, -1))
+    # the grid over everything the paths reach
+    xs = [p[0] for pts, _, _ in strips for p in pts] + [c[0] + f * r for c, r in patches for f in (-1, 1)]
+    ys = [p[1] for pts, _, _ in strips for p in pts] + [c[1] + f * r for c, r in patches for f in (-1, 1)]
+    x0, y0 = math.floor(min(xs) - 3.0), math.floor(min(ys) - 3.0)
+    nx, ny = int((max(xs) + 3.0 - x0) / grid) + 1, int((max(ys) + 3.0 - y0) / grid) + 1
+    gx, gy = np.meshgrid(x0 + np.arange(nx) * grid, y0 + np.arange(ny) * grid)
+    P = np.stack([gx.ravel(), gy.ravel()], -1)
+    # first by distance alone, to leave out the points far from every path before the noise is drawn
+    near = np.zeros(len(P), bool)
+    for pts, width, _ in strips:
+        near |= strip_fields(P, pts)[0] < width / 2 * 1.45 + grid * 2
+    for (cx, cy), r in patches:
+        near |= np.hypot(P[:, 0] - cx, P[:, 1] - cy) < r * 1.5 + grid * 2
+    idx = np.nonzero(near)[0]
+    qs, uvs = path_q(P[idx], strips, patches)
+    qmin = qs.min(0)
+    ground = np.empty(len(idx))
+    for k, (x, y) in enumerate(P[idx].tolist()):
+        hit = bvh.ray_cast(Vector((x, y, 500.0)), down)[0]
+        ground[k] = hit.z if hit is not None else ground_height(x, y)
+    z = ground + path_lift(qmin, P[idx])
+    slot = -np.ones(len(P), np.int64)
+    slot[idx] = np.arange(len(idx))
+    verts = {}
+
+    def vert(k):
+        if k not in verts:
+            x, y = P[idx[k]]
+            verts[k] = b.bm.verts.new((x, y, z[k]))
+        return verts[k]
+
+    faces = 0
+    for j in range(ny - 1):
+        for i in range(nx - 1):
+            corners = [j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i]
+            ks = slot[corners]
+            if (ks < 0).any() or qmin[ks].min() > PATH_CUT or (ground[ks] < WATER_LEVEL + 0.03).all():
+                continue
+            owner = int(np.argmin(qs[:, ks].mean(1)))
+            f = b.bm.faces.new([vert(k) for k in ks])
+            f.material_index = mats[0] if owner < len(strips) else mats[1]
+            for loop, k in zip(f.loops, ks):
+                loop[b.uv].uv = tuple(uvs[owner, k])
+            faces += 1
+    return faces
+
+
+def lay_earth(b, spots, strips, patches, bvh, rng):
+    """Frozen earth showing through the trodden snow: round each centre of spots, within its radius, as many thin
+    patches as it says, draped over the paths' surface (the strips and patches, see path_q)."""
+    import numpy as np
+    down = Vector((0, 0, -1))
+    for (cx, cy), r, count in spots:
+        for n in range(count):
+            a, d = rng.uniform(0, 2 * math.pi), r * math.sqrt(rng.random())
+            px, py = cx + d * math.cos(a), cy + d * math.sin(a)
+            size = rng.uniform(0.22, 0.5)
+            vs = b.blob((0, 0, 0), (size, size * rng.uniform(0.5, 0.85), 0.012), M["earth"], subdiv=2, rough=0.55,
+                        seed=rng.randint(0, 999), flat_bottom=True, nscale=3.0, uv_off=b.part_off())
+            turn = rng.uniform(0, math.pi)
+            Q = np.array([(px + v.co.x * math.cos(turn) - v.co.y * math.sin(turn),
+                           py + v.co.x * math.sin(turn) + v.co.y * math.cos(turn)) for v in vs])
+            q, _ = path_q(Q, strips, patches)
+            qm = q.min(0)
+            own = list({f for v in vs for f in v.link_faces})
+            for v, (x, y), lift in zip(vs, Q.tolist(), path_lift(qm, Q).tolist()):
+                hit = bvh.ray_cast(Vector((x, y, 500.0)), down)[0]
+                g = hit.z if hit is not None else ground_height(x, y)
+                v.co = Vector((x, y, g + lift + 0.004 + v.co.z))
+            # its underside lies on the trodden snow, where nothing sees it
+            for f in own:
+                f.normal_update()
+            bmesh.ops.delete(b.bm, geom=[f for f in own if f.normal.z < 0.0], context="FACES")
+
+
+def build_paths():
+    """The trodden snow (see PATH_LIFT and the note above) of the lanes, the doors' paths and the patches, with
+    the frozen earth showing through it, as the object Paths, and that of the road south of the ford, coarser, as
+    the object Road; both in the Paths collection. Apart, a view of the village need not draw the road, nor a view
+    of the road the village's paths."""
+    strips, patches = path_strips()
+    lanes = [s for s in strips if not s[2]]
+    bvh = terrain_tree()
+    b = Builder()
+    faces = path_skin(b, lanes, patches, PATH_GRID, bvh, [b.mi(M["trod"]), b.mi(M["trodpatch"])])
+    # frozen earth: thin patches lying on the trodden snow, draped over it
+    lay_earth(b, list(EARTH_AT) + [((at + out * 0.75).xy, 0.7, 3) for _, at, out, _ in DOORS], lanes, patches, bvh,
+              random.Random(77))
+    ob = b.finish("Paths", "Paths")
+    # the road, with the paths and the ground trodden beside it at the zone's features (ROAD_SPURS, ROAD_PATCHES)
+    road = Builder()
+    trod = road.mi(M["trod"])
+    road_strips = [s for s in strips if s[2]] + ROAD_SPURS
+    road_faces = path_skin(road, road_strips, ROAD_PATCHES, ROAD_GRID, bvh,
+                           [trod, road.mi(M["trodpatch"]) if ROAD_PATCHES else trod])
+    if ROAD_EARTH:
+        with uv_detour(8):
+            lay_earth(road, ROAD_EARTH, road_strips, ROAD_PATCHES, bvh, random.Random(78))
+    rob = road.finish("Road", "Paths")
+    for o in (ob, rob):
+        o.visible_shadow = False        # a skin on the snow: it casts no shadow (in Unity neither)
+        o["cast_shadows"] = False
+    print("paths: %d faces over %d strips and %d patches; the road %d faces" % (faces, len(lanes), len(patches),
+                                                                             road_faces))
+    return ob
+
+
+# ============================================================== village checks
+# The houses stand far enough apart to walk round them: their log walls (with the log ends at their corners) at
+# least SPACING_WALL metres apart, their eaves SPACING_EAVE, and no house's mesh runs into another's (the hall and
+# its wing are one building). The zone's reserved spots keep clear of the lanes, the houses, the water and each
+# other, and the lanes of what stands beside them (zone.json "clearance"). Both checks print what they find and
+# return their faults; with --strict a fault fails the build.
+SPACING_WALL = 3.0
+SPACING_EAVE = 2.0
+WALL_OUT = 0.47             # how far the log ends at the corners stand out past a house's W and D
+EAVE_OUT = (0.95, 0.7)      # how far its roof (with the snow on its edge) reaches past W/2 at the eaves, past D/2 at the gables
+LANE_TALL = (0.3, 2.3)      # what stands between these heights over the ground is in the way of someone walking a lane
+
+
+def house_outline(h, out_x, out_y):
+    """A house's footprint grown by out_x across its ridge and out_y along it, as its four corners in world xy."""
+    c, s = math.cos(h["rot"]), math.sin(h["rot"])
+    hw, hd = h["W"] / 2 + out_x, h["D"] / 2 + out_y
+    return [(h["x"] + c * lx - s * ly, h["y"] + s * lx + c * ly) for lx, ly in ((-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd))]
+
+
+def point_segment(p, a, b):
+    """The distance from the point p to the segment from a to b (all in xy)."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / max(dx * dx + dy * dy, 1e-12)))
+    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+
+
+def segments_cross(a, b, c, d):
+    def side(p, q, r):
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+    return side(a, b, c) * side(a, b, d) < 0 and side(c, d, a) * side(c, d, b) < 0
+
+
+def inside_polygon(p, poly):
+    """Whether p lies inside the convex polygon poly (its corners in either order)."""
+    sides = [(b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) for a, b in zip(poly, poly[1:] + poly[:1])]
+    return all(s >= 0 for s in sides) or all(s <= 0 for s in sides)
+
+
+def outline_gap(A, B, closed_a=True, closed_b=True):
+    """The gap between two outlines in xy (convex polygons when closed, polylines when not); 0 where they touch,
+    cross or one holds the other."""
+    ea = list(zip(A, A[1:] + A[:1])) if closed_a else list(zip(A[:-1], A[1:]))
+    eb = list(zip(B, B[1:] + B[:1])) if closed_b else list(zip(B[:-1], B[1:]))
+    if (closed_b and any(inside_polygon(p, B) for p in A)) or (closed_a and any(inside_polygon(p, A) for p in B)):
+        return 0.0
+    if any(segments_cross(a, b, c, d) for a, b in ea for c, d in eb):
+        return 0.0
+    gap = float("inf")
+    if eb:
+        gap = min(gap, min(point_segment(p, c, d) for p in A for c, d in eb))
+    if ea:
+        gap = min(gap, min(point_segment(p, a, b) for p in B for a, b in ea))
+    return gap
+
+
+def village_spacing():
+    """Checks how far apart the houses stand (see SPACING_WALL) and counts the faces where one house's mesh runs
+    into another's. Returns the faults."""
+    faults = []
+    joined = {frozenset((h["name"], h["join"])) for h in HOUSES if h.get("join")}
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    trees = {}
+    for h in HOUSES:
+        ob = bpy.data.objects[h["name"]]
+        me = ob.evaluated_get(dg).to_mesh()
+        mw = ob.matrix_world
+        trees[h["name"]] = BVHTree.FromPolygons([mw @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+        ob.evaluated_get(dg).to_mesh_clear()
+    closest = (float("inf"), None)
+    pairs = 0
+    for i, h in enumerate(HOUSES):
+        for g in HOUSES[i + 1:]:
+            if frozenset((h["name"], g["name"])) in joined:
+                continue
+            walls = outline_gap(house_outline(h, WALL_OUT, WALL_OUT), house_outline(g, WALL_OUT, WALL_OUT))
+            eaves = outline_gap(house_outline(h, *EAVE_OUT), house_outline(g, *EAVE_OUT))
+            touching = len(trees[h["name"]].overlap(trees[g["name"]]))
+            pairs += touching
+            closest = min(closest, (walls, "%s and %s" % (h["name"], g["name"])))
+            if walls < SPACING_WALL or eaves < SPACING_EAVE or touching:
+                faults.append("%s and %s: walls %.2f m apart, eaves %.2f m, %d face pairs run into each other"
+                              % (h["name"], g["name"], walls, eaves, touching))
+    print("village spacing: %d faults; nearest walls %.2f m apart (%s); walls at least %.1f m apart, eaves %.1f m; "
+          "%d pairs of faces of different houses run into each other" % (len(faults), closest[0], closest[1],
+                                                                         SPACING_WALL, SPACING_EAVE, pairs))
+    CHECKS["spacing"] = dict(nearest_walls=round(closest[0], 2), between=closest[1], intersecting_face_pairs=pairs)
+    for f in faults:
+        print("  spacing:", f)
+    return faults
+
+
+def reserved_outline(spot):
+    """A reserved spot's footprint as a convex polygon in xy."""
+    from draw2d import box_corners
+    if spot["kind"] == "box":
+        return box_corners(spot["pos"], spot["size"], spot.get("facing", 0.0))[0]
+    r = spot.get("r", 0.0) if spot["kind"] == "circle" else ZONE["clearance"]["point_r"]
+    x, y = spot["pos"]
+    return [(x + r * math.cos(2 * math.pi * k / 24), y + r * math.sin(2 * math.pi * k / 24)) for k in range(24)]
+
+
+def lane_obstacles():
+    """What stands in the way of someone walking the lanes or using the reserved spots: points (x, y) of the meshes
+    of the Props and Village collections within 4 m of a lane or near a reserved spot that stand between the heights
+    LANE_TALL over the ground. Their edges are followed every quarter metre, so that a post shows between its foot
+    and its top. Of a house only what stands out past its walls' outline counts (a balcony's posts, a porch, a
+    lantern), not its snow, as the outline stands for the rest; the trodden snow, the lamps' glass, and the crossing
+    of the ford, which one walks over onto the landing's lane, are left out."""
+    import numpy as np
+    dg = bpy.context.evaluated_depsgraph_get()
+    walls = {h["name"]: house_outline(h, WALL_OUT, WALL_OUT) for h in HOUSES}
+    flat = ("Paths", "VillageLampGlass", "BrokenBridge", "SteppingStones")
+    points = []
+    for name in ("Props", "Village"):
+        if name not in bpy.data.collections:
+            continue
+        for ob in bpy.data.collections[name].all_objects:
+            if ob.type != "MESH" or ob.name in flat:
+                continue
+            me = ob.evaluated_get(dg).to_mesh()
+            co = np.empty(len(me.vertices) * 3)
+            me.vertices.foreach_get("co", co)
+            ev = np.empty(len(me.edges) * 2, np.int64)
+            me.edges.foreach_get("vertices", ev)
+            ev = ev.reshape(-1, 2)
+            if ob.name in walls:
+                # only the edges of what is not snow
+                mi = np.empty(len(me.polygons), np.int64)
+                me.polygons.foreach_get("material_index", mi)
+                snowy = np.array([bool(s.material) and "Snow" in s.material.name for s in ob.material_slots] + [False])
+                lv = np.empty(len(me.loops), np.int64)
+                me.loops.foreach_get("vertex_index", lv)
+                ls, lt = np.empty(len(me.polygons), np.int64), np.empty(len(me.polygons), np.int64)
+                me.polygons.foreach_get("loop_start", ls)
+                me.polygons.foreach_get("loop_total", lt)
+                order = np.argsort(ls)
+                of_loop = np.repeat(order, lt[order])          # the face of each loop
+                bare = np.zeros(len(me.vertices), bool)
+                bare[lv[~snowy[np.minimum(mi, len(snowy) - 1)][of_loop]]] = True
+                ev = ev[bare[ev[:, 0]] & bare[ev[:, 1]]]
+            ob.evaluated_get(dg).to_mesh_clear()
+            mw = np.array(ob.matrix_world)
+            co = co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]
+            a, c = co[ev[:, 0]], co[ev[:, 1]]
+            steps = np.floor(np.linalg.norm(c - a, axis=1) / 0.25).astype(np.int64)
+            k = np.repeat(np.arange(len(ev)), steps + 1)
+            f = (np.arange(len(k)) - np.repeat(np.cumsum(steps + 1) - (steps + 1), steps + 1)) / np.repeat(steps + 1, steps + 1)
+            co = np.concatenate([co[np.unique(ev)], a[k] + (c[k] - a[k]) * f[:, None]])
+            near = np.zeros(len(co), bool)
+            for pts in LANES:
+                near |= strip_fields(co[:, :2], pts)[0] < LANE_WIDTH / 2 + 2.5
+            for spot in ZONE["reserved"]:
+                o = np.array(reserved_outline(spot))
+                mid = o.mean(0)
+                near |= np.hypot(co[:, 0] - mid[0], co[:, 1] - mid[1]) < np.hypot(*(o - mid).T).max() + 0.5
+            for x, y, z in co[near][::3].tolist():
+                if not LANE_TALL[0] < z - ground_height(x, y) < LANE_TALL[1]:
+                    continue
+                if ob.name in walls and any(inside_polygon((x, y), o) for o in walls.values()):
+                    continue
+                points.append((x, y, ob.name))
+    return points
+
+
+def zone_clearance():
+    """Checks the zone's layout against its "clearance" settings (see the note there) and measures how wide the
+    lanes are kept clear between what stands either side of them. Returns the faults."""
+    import numpy as np
+    cl = ZONE["clearance"]
+    half = cl["lane_width"] / 2 + cl["margin"]
+    faults = []
+    spots = {s["name"]: s for s in ZONE["reserved"]}
+    outlines = {n: reserved_outline(s) for n, s in spots.items()}
+    walls = {h["name"]: house_outline(h, WALL_OUT, WALL_OUT) for h in HOUSES}
+    eaves = {h["name"]: house_outline(h, *EAVE_OUT) for h in HOUSES}
+
+    def home(n):
+        return spots[n].get("inside", n)
+
+    for pname, pts in ZONE["paths"].items():
+        ends = [pts[0], pts[-1]]
+        for n, o in outlines.items():
+            # a path may run into the feature it ends at (and what stands inside that feature)
+            if any(outline_gap([e], outlines[home(n)], False) < half for e in ends):
+                continue
+            gap = outline_gap(pts, o, False)
+            if gap < half:
+                faults.append("%s comes within %.2f m of the path %s (at least %.2f)" % (n, gap, pname, half))
+        # the lane runs on land and clear of the houses' walls, but for its last metres to a door at its end
+        for hname, o in walls.items():
+            gap = outline_gap(pts, o, False)
+            if gap < cl["lane_width"] / 2:
+                d_end = min(outline_gap([e], o, False) for e in ends)
+                if d_end > cl["lane_width"] / 2 + 0.6:
+                    faults.append("the path %s runs within %.2f m of %s's walls" % (pname, gap, hname))
+        wet = []
+        for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
+            n = max(2, int(math.hypot(bx - ax, by - ay) / 0.5))
+            for t in np.linspace(0, 1, n).tolist():
+                x, y = ax + (bx - ax) * t, ay + (by - ay) * t
+                if ground_height(x, y) < WATER_LEVEL:
+                    wet.append((round(x, 1), round(y, 1)))
+        if wet:
+            faults.append("the path %s runs into the water at %d places, first %s" % (pname, len(wet), wet[0]))
+    for n, o in outlines.items():
+        for hname, e in eaves.items():
+            if outline_gap(o, e) <= 0.0:
+                faults.append("%s runs into %s" % (n, hname))
+        xs, ys = [p[0] for p in o], [p[1] for p in o]
+        wet = 0
+        for x in np.arange(min(xs), max(xs) + 0.01, 0.5).tolist():
+            for y in np.arange(min(ys), max(ys) + 0.01, 0.5).tolist():
+                if inside_polygon((x, y), o) and ground_height(x, y) < WATER_LEVEL:
+                    wet += 1
+        if wet:
+            faults.append("%s stands in the water (%d of its points)" % (n, wet))
+    names = sorted(outlines)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            if home(a) == home(b) or home(a) == b or home(b) == a:
+                continue
+            if {a, b} & {"Green"} and (a.startswith("Stall") or b.startswith("Stall")):
+                continue        # the green holds its stalls
+            gap = outline_gap(outlines[a], outlines[b])
+            if gap < cl["spacing"]:
+                faults.append("%s and %s stand %.2f m apart (at least %.1f)" % (a, b, gap, cl["spacing"]))
+    # what stands in the lanes or on the reserved spots, and how wide each lane is kept clear: at each point along
+    # its middle, the free width between the nearest thing on its left and on its right (house walls and the
+    # pieces of lane_obstacles), leaving out its last 2 m where it may run up to a door or a feature
+    obstacles = lane_obstacles()
+    obst = np.array([(x, y) for x, y, _ in obstacles]) if obstacles else np.zeros((0, 2))
+    wall_pts = []
+    for o in walls.values():
+        for a, b in zip(o, o[1:] + o[:1]):
+            n = max(2, int(math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25))
+            wall_pts += [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in np.linspace(0, 1, n).tolist()]
+    allp = np.concatenate([obst, np.array(wall_pts)]) if len(obst) else np.array(wall_pts)
+    widths = {}
+    for pname, pts in ZONE["paths"].items():
+        length = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts[:-1], pts[1:]))
+        narrow, where = 10.0, None
+        samples = []
+        run = 0.0
+        for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
+            seg = math.hypot(bx - ax, by - ay)
+            for t in np.arange(0.0, seg, 0.25).tolist():
+                samples.append((ax + (bx - ax) * t / seg, ay + (by - ay) * t / seg, run + t))
+            run += seg
+        if not samples:
+            continue
+        along = np.array(samples)
+        tx = np.gradient(along[:, 0])
+        ty = np.gradient(along[:, 1])
+        tl = np.hypot(tx, ty) + 1e-9
+        tx, ty = tx / tl, ty / tl
+        for k, (x, y, sk) in enumerate(samples):
+            if sk < 2.0 or sk > length - 2.0:
+                continue
+            rel = allp - (x, y)
+            dist = np.hypot(rel[:, 0], rel[:, 1])
+            ahead = rel[:, 0] * tx[k] + rel[:, 1] * ty[k]
+            across = rel[:, 0] * -ty[k] + rel[:, 1] * tx[k]
+            close = np.abs(ahead) < 0.5
+            left = across[close & (across > 0)]
+            right = -across[close & (across <= 0)]
+            w = min(left.min() if len(left) else 5.0, 5.0) + min(right.min() if len(right) else 5.0, 5.0)
+            if w < narrow:
+                narrow, where = w, (round(x, 2), round(y, 2))
+        widths[pname] = (round(narrow, 2), where)
+        if narrow < cl["lane_width"]:
+            faults.append("the path %s is only %.2f m clear at %s (at least %.1f)" % (pname, narrow, where, cl["lane_width"]))
+    # what stands in a lane (but for its last 2 m, where it may meet what it leads to) or on a reserved spot
+    blocked = {}
+    for pname, pts in ZONE["paths"].items():
+        if not obstacles:
+            break
+        length = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts[:-1], pts[1:]))
+        d, s, _ = strip_fields(obst, pts)
+        for k in np.nonzero((d < cl["lane_width"] / 2) & (s > 2.0) & (s < length - 2.0))[0].tolist():
+            blocked.setdefault((obstacles[k][2], pname), (round(obstacles[k][0], 1), round(obstacles[k][1], 1)))
+    for x, y, name in obstacles:
+        for n, o in outlines.items():
+            # a feature stands on the spots it is built for (FEATURE_SPOTS)
+            if inside_polygon((x, y), o) and n not in FEATURE_SPOTS.get(name, ()):
+                blocked.setdefault((name, n), (round(x, 1), round(y, 1)))
+    for (name, where), at in sorted(blocked.items()):
+        faults.append("%s stands in %s at %s" % (name, where, at))
+    narrowest = min(widths.items(), key=lambda kv: kv[1][0]) if widths else None
+    print("zone clearance: %d faults; lanes clear at their narrowest: %s" % (
+        len(faults), ", ".join("%s %.2f m" % (k, v[0]) for k, v in sorted(widths.items()))))
+    if narrowest:
+        print("  narrowest lane: %s, %.2f m clear at %s" % (narrowest[0], narrowest[1][0], narrowest[1][1]))
+    for f in faults:
+        print("  clearance:", f)
+    CHECKS["lane_widths"] = {k: dict(clear=v[0], at=v[1]) for k, v in widths.items()}
+    return faults
+
+
+CHECKS = {}     # what the checks measured, for the ground-fit report's file
+
+
 # chimney smoke, fitted to the reference: for each house, how high its plume climbs before it has thinned away
 # (metres above the chimney), how thick it is, and how far it leans to the left (radians). The pool house's
 # plume is the short, faint one
-SMOKE = {"Hall": (5.2, 0.5, -0.07), "LongHouse": (5.4, 0.85, -0.03), "PoolHouse": (3.8, 0.42, -0.14)}
+SMOKE = {"Hall": (5.2, 0.5, -0.07), "LongHouse": (5.4, 0.85, -0.03), "PoolHouse": (3.8, 0.42, -0.14),
+         "Smithy": (4.4, 0.75, -0.06), "Croft": (3.6, 0.45, -0.1)}
 
 
 def smoke_material():
@@ -5961,12 +8835,16 @@ def smoke_material():
 
 def build_smoke(points):
     """Chimney smoke: a plume over each chimney that wavers as it rises, gathers into soft puffs and fades
-    away at its top. The meshes only bound the volumes; smoke_material() gives the plumes their shape."""
+    away at its top. The meshes only bound the volumes; smoke_material() gives the plumes their shape. A point
+    may come with its chimney's name, as (point, name): the smithy's and the croft's (build_zone_features)."""
     m = smoke_material()
     for i, p in enumerate(points):
-        # the house whose chimney this is (the hall's wing stands nearer to the hall's chimney, but has none)
-        house = min((h for h in HOUSES if h.get("chimney", (0.0, 0.0)) and h.get("smoke", True)),
-                    key=lambda h: (h["x"] - p.x) ** 2 + (h["y"] - p.y) ** 2)["name"]
+        if isinstance(p, tuple):
+            p, house = p
+        else:
+            # the house whose chimney this is (the hall's wing stands nearer to the hall's chimney, but has none)
+            house = min((h for h in HOUSES if h.get("chimney", (0.0, 0.0)) and h.get("smoke", True)),
+                        key=lambda h: (h["x"] - p.x) ** 2 + (h["y"] - p.y) ** 2)["name"]
         top, strength, lean = SMOKE.get(house, (4.5, 0.85, -0.05))
         me = bpy.data.meshes.new("Smoke_%d" % i)
         bm = bmesh.new()
@@ -5993,10 +8871,6 @@ def build_smoke(points):
 MIST_CENTER = (-20, 31, 0.2)
 MIST_SIZE = (58, 22, 0.8)
 MIST_DENSITY = 0.8
-HAZE_DENSITY = 0.005        # the distance haze over the pool, the left of the hero shot; Unity's fog takes this
-# The reference keeps its haze over the pool, and the forest behind the village dark and clear. Across the hero
-# shot the haze thins: (where it starts to thin, where it is thinnest, the part of HAZE_DENSITY left there)
-HAZE_THINS = (0.40, 0.53, 0.27)
 # nearer by, over the middle of the pool below the village, a little more mist and a little higher; it stops short
 # of the near water, which stays clear
 POOL_MIST_CENTER = (-7, 22, 0.55)
@@ -6006,108 +8880,214 @@ POOL_MIST_DENSITY = 0.6
 # light passes through it to their reflections
 MIST_COLOR = (0.25, 0.65, 1.0)
 # the mist is not an even slab: it lies in billows a few metres across, with thinner mist between them (metres
-# across, along and up). The hero camera looks along the water through ten metres and more of it, so billows short in
-# that direction would average out into flat layers; drawn out along it, they stand side by side across the picture
-MIST_GRAIN = (3.0, 10.0, 0.8)
+# across, along and up), as broad one way as the other, so that it looks the same from every side
+MIST_GRAIN = (5.0, 5.0, 0.8)
+# nor has a bank of mist any sides: within this many metres of the sides of its box it thins out to nothing, along
+# a line that wanders in and out by as much again, so that no straight edge shows from anywhere
+MIST_EDGE = 6.0
+# The haze: one volume over the whole valley, as wide as the terrain and as high as its highest ground and
+# HAZE_HEIGHT more, so that it has no sides or top that show. It lies on the ground wherever that is: thickest
+# down on it, thinning out evenly to nothing HAZE_HEIGHT above it, so it fills the valley floor and veils the far
+# hills, and lies only thinly over their tops. It is thickest over the open water, which breeds it in the cold,
+# and thins inland, to HAZE_LAND of that (the haze map, haze_map): the hero shot keeps its haze over the pool
+# and the lake on the left, while the forest behind the village stands darker and clearer. Billows of thicker and
+# thinner haze break it up. export_unity.py passes all of it on to Unity (Scripts/OrtheaHaze.cs).
+HAZE_DENSITY = 0.0035       # how much it dims per metre over the water, down on it, where the billows are thickest
+HAZE_COLOR = (0.48, 0.66, 0.82)     # blue, with a little green: the reference's haze has the least red
+HAZE_HEIGHT = 36.0          # metres above the ground where it has thinned out to nothing
+HAZE_LAND = 0.3             # the share of it left inland
+HAZE_SPREAD = (10.0, 60.0)  # metres from the water over which it thins to that share
+HAZE_WANDER = 15.0          # metres by which that line wanders in and out, in broad sweeps
+HAZE_GRAIN = (130.0, 130.0, 20.0)   # metres across, along and up: the billows
+HAZE_CELL = 4.0             # metres: the cells of the haze map
+
+
+def haze_map(x0, x1, y0, y1):
+    """The haze map over the square (x0..x1, y0..y1), in cells HAZE_CELL metres or a little less, each sampled at
+    its middle: the height of what the haze lies on there (the ground, or the water over it), and the share of
+    the haze that lies on it, 1 over the open water and thinning to HAZE_LAND over HAZE_SPREAD metres inland.
+    How far a cell is from the water is counted from cell to cell, straight and slantwise, over the land, so it
+    follows every bay and every bend of the river, wherever they are. Returns it as a float picture packed into
+    the scene (red the height, green the share), which the haze's material reads and export_unity.py writes
+    out for Unity, and the lowest and the highest height in it."""
+    import numpy as np
+    nx = int(math.ceil((x1 - x0) / HAZE_CELL))
+    ny = int(math.ceil((y1 - y0) / HAZE_CELL))
+    cx, cy = (x1 - x0) / nx, (y1 - y0) / ny
+    xs = [x0 + (i + 0.5) * cx for i in range(nx)]
+    ys = [y0 + (j + 0.5) * cy for j in range(ny)]
+    ground = np.array([[ground_height(x, y) for x in xs] for y in ys])
+    # metres from the nearest open water, by steps from cell to cell, out to where the share stops changing
+    far = HAZE_SPREAD[1] + HAZE_WANDER
+    dist = np.where(ground < WATER_LEVEL, 0.0, far)
+    steps = [(0, 1, cx), (0, -1, cx), (1, 0, cy), (-1, 0, cy)] + \
+        [(dj, di, math.hypot(cx, cy)) for dj in (-1, 1) for di in (-1, 1)]
+    for _ in range(int(far / min(cx, cy)) + 1):
+        grown = dist.copy()
+        for dj, di, d in steps:
+            shifted = np.full_like(dist, far)
+            shifted[max(dj, 0):ny + min(dj, 0), max(di, 0):nx + min(di, 0)] = \
+                dist[max(-dj, 0):ny + min(-dj, 0), max(-di, 0):nx + min(-di, 0)]
+            np.minimum(grown, shifted + d, out=grown)
+        dist = grown
+    share = np.empty_like(dist)
+    for j, y in enumerate(ys):
+        for i, x in enumerate(xs):
+            wander = HAZE_WANDER * noise.noise(Vector((x / 45.0, y / 45.0, 5.5)))
+            share[j, i] = HAZE_LAND + (1.0 - HAZE_LAND) * (1.0 - smoothstep(*HAZE_SPREAD, dist[j, i] + wander))
+    lies_on = np.maximum(ground, WATER_LEVEL)
+    picture = bpy.data.images.new("HazeMap", nx, ny, alpha=False, float_buffer=True, is_data=True)
+    px = np.zeros((ny, nx, 4), np.float32)
+    px[..., 0] = lies_on
+    px[..., 1] = share
+    px[..., 3] = 1.0
+    picture.pixels.foreach_set(px.ravel())
+    picture.pack()          # as the print maps (print_maps): an unpacked picture comes back blank
+    return picture, float(lies_on.min()), float(lies_on.max())
+
+
+def volume_nodes(m, color):
+    """The node tree of a volume material m that scatters light of colour color and swallows nothing it does not
+    scatter, and a function that adds a Math node to it: (operation, first input, second input), each input a
+    number or a node's output."""
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.remove(nt.nodes["Principled BSDF"])
+    vol = nt.nodes.new("ShaderNodeVolumeScatter")
+    vol.inputs["Color"].default_value = (*color, 1)
+    vol.inputs["Anisotropy"].default_value = 0.3
+    nt.links.new(vol.outputs["Volume"], nt.nodes["Material Output"].inputs["Volume"])
+
+    def op(kind, a, b=0.0):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = kind
+        for k, v in enumerate((a, b)):
+            if isinstance(v, (int, float)):
+                n.inputs[k].default_value = v
+            else:
+                nt.links.new(v, n.inputs[k])
+        return n.outputs[0]
+    return nt, vol, op
+
+
+def volume_box(name, center, size):
+    """A box of the Atmosphere collection that a volume fills: a cube of size one, scaled, so that its own
+    coordinates run from -0.5 to 0.5 across it."""
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    ob.location = center
+    ob.scale = size
+    coll("Atmosphere").objects.link(ob)
+    return ob
+
+
+def billows(nt, size, grain):
+    """A noise for a box of this size, laid out in metres rather than in parts of the box: billows grain metres
+    across, along and up (a Noise Texture node fed by the box's own coordinates through a Mapping node, which
+    export_unity.haze_noise samples as it is)."""
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    metres = nt.nodes.new("ShaderNodeMapping")
+    metres.inputs["Scale"].default_value = [s / g for s, g in zip(size, grain)]
+    nt.links.new(tc.outputs["Object"], metres.inputs["Vector"])
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 1.0
+    nt.links.new(metres.outputs["Vector"], nz.inputs["Vector"])
+    return tc, nz
+
+
+def mist_box(name, center, size, density):
+    """A bank of mist low over the water: a box, thickest at its foot and thinning out evenly to its top, broken
+    into billows MIST_GRAIN metres across, and thinning out to nothing towards its four sides (MIST_EDGE)."""
+    ob = volume_box(name, center, size)
+    m = bpy.data.materials.new(name + "Mat")
+    nt, vol, op = volume_nodes(m, MIST_COLOR)
+    tc, nz = billows(nt, size, MIST_GRAIN)
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
+    # thinning out with height, from all of it at the foot of the box (-0.5) to none at its top (0.5)
+    fade = op("SUBTRACT", 0.5, sep.outputs["Z"])
+    # pulled apart into thick billows and thin gaps, keeping its mean
+    split = nt.nodes.new("ShaderNodeMapRange")
+    split.interpolation_type = "SMOOTHSTEP"
+    split.inputs["From Min"].default_value = 0.37
+    split.inputs["From Max"].default_value = 0.63
+    nt.links.new(nz.outputs["Fac"], split.inputs["Value"])
+    # metres in from the nearest side, moved in and out by a broad noise of its own
+    inside = None
+    for axis, length in (("X", size[0]), ("Y", size[1])):
+        d = op("MULTIPLY", op("SUBTRACT", 0.5, op("ABSOLUTE", sep.outputs[axis])), length)
+        inside = d if inside is None else op("MINIMUM", inside, d)
+    wobble = nt.nodes.new("ShaderNodeTexNoise")
+    wander = nt.nodes.new("ShaderNodeMapping")
+    wander.inputs["Scale"].default_value = (size[0] / (3 * MIST_EDGE), size[1] / (3 * MIST_EDGE), 0.0)
+    nt.links.new(tc.outputs["Object"], wander.inputs["Vector"])
+    nt.links.new(wander.outputs["Vector"], wobble.inputs["Vector"])
+    wobble.inputs["Scale"].default_value = 1.0
+    edge = nt.nodes.new("ShaderNodeMapRange")
+    edge.interpolation_type = "SMOOTHSTEP"
+    edge.inputs["From Min"].default_value = 0.0
+    edge.inputs["From Max"].default_value = MIST_EDGE
+    nt.links.new(op("ADD", inside, op("MULTIPLY", op("SUBTRACT", wobble.outputs["Fac"], 0.5), 2 * MIST_EDGE)),
+                 edge.inputs["Value"])
+    dens = op("MULTIPLY", op("MULTIPLY", op("MULTIPLY", fade, split.outputs["Result"]), edge.outputs["Result"]), density)
+    nt.links.new(dens, vol.inputs["Density"])
+    ob.data.materials.append(m)
+    return ob
+
+
+def build_haze():
+    """The haze (see HAZE_DENSITY): one box over the terrain's whole square, from below its lowest ground to
+    HAZE_HEIGHT above its highest, and the haze map that lays it on the ground."""
+    lo, hi = Vector((1e9, 1e9)), Vector((-1e9, -1e9))
+    for ob in terrain_objects():
+        for corner in ob.bound_box:
+            p = ob.matrix_world @ Vector(corner)
+            lo.x, lo.y = min(lo.x, p.x), min(lo.y, p.y)
+            hi.x, hi.y = max(hi.x, p.x), max(hi.y, p.y)
+    picture, low, high = haze_map(lo.x, hi.x, lo.y, hi.y)
+    z0, z1 = low - 1.0, high + HAZE_HEIGHT + 1.0
+    size = (hi.x - lo.x, hi.y - lo.y, z1 - z0)
+    ob = volume_box("DistanceHaze", ((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (z0 + z1) / 2), size)
+    m = bpy.data.materials.new("DistanceHazeMat")
+    nt, vol, op = volume_nodes(m, HAZE_COLOR)
+    tc, nz = billows(nt, size, HAZE_GRAIN)
+    # the map lies over the box's floor: its own coordinates, from -0.5 to 0.5, are the map's from 0 to 1
+    onto = nt.nodes.new("ShaderNodeMapping")
+    onto.inputs["Location"].default_value = (0.5, 0.5, 0.0)
+    nt.links.new(tc.outputs["Object"], onto.inputs["Vector"])
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = picture
+    tex.extension = "EXTEND"
+    tex.interpolation = "Linear"
+    nt.links.new(onto.outputs["Vector"], tex.inputs["Vector"])
+    rgb = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(tex.outputs["Color"], rgb.inputs["Color"])
+    # how high above what it lies on, and the share of the haze there
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Position"], sep.inputs["Vector"])
+    fade = nt.nodes.new("ShaderNodeMapRange")
+    fade.inputs["From Min"].default_value = 0.0
+    fade.inputs["From Max"].default_value = HAZE_HEIGHT
+    fade.inputs["To Min"].default_value = 1.0
+    fade.inputs["To Max"].default_value = 0.0
+    nt.links.new(op("SUBTRACT", sep.outputs["Z"], rgb.outputs["Red"]), fade.inputs["Value"])
+    dens = op("MULTIPLY", op("MULTIPLY", op("MULTIPLY", fade.outputs["Result"], rgb.outputs["Green"]),
+                             nz.outputs["Fac"]), HAZE_DENSITY)
+    nt.links.new(dens, vol.inputs["Density"])
+    ob.data.materials.append(m)
+    return ob
 
 
 def build_mist():
-    """Low mist over the water plus a faint distance haze."""
-    def vol_box(name, center, size, density, color, falloff_h, thin=None, grain=None):
-        me = bpy.data.meshes.new(name)
-        bm = bmesh.new()
-        bmesh.ops.create_cube(bm, size=1.0)
-        bm.to_mesh(me)
-        bm.free()
-        ob = bpy.data.objects.new(name, me)
-        ob.location = center
-        ob.scale = size
-        coll("Atmosphere").objects.link(ob)
-        m = bpy.data.materials.new(name + "Mat")
-        m.use_nodes = True
-        nt = m.node_tree
-        nt.nodes.remove(nt.nodes["Principled BSDF"])
-        vol = nt.nodes.new("ShaderNodeVolumeScatter")
-        vol.inputs["Color"].default_value = (*color, 1)
-        vol.inputs["Anisotropy"].default_value = 0.3
-        tc = nt.nodes.new("ShaderNodeTexCoord")
-        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-        nt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
-        # object coords: -0.5..0.5 (create_cube size 1 -> +-0.5) ; fade with height
-        fade = nt.nodes.new("ShaderNodeMapRange")
-        fade.inputs["From Min"].default_value = -0.5
-        fade.inputs["From Max"].default_value = -0.5 + falloff_h
-        fade.inputs["To Min"].default_value = 1
-        fade.inputs["To Max"].default_value = 0
-        nt.links.new(sep.outputs["Z"], fade.inputs["Value"])
-        nz = nt.nodes.new("ShaderNodeTexNoise")
-        nz.inputs["Scale"].default_value = 3.0
-        nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
-        fac = nz.outputs["Fac"]
-        if grain:
-            # grain = the size of the billows in metres (across, along, up): the noise is laid out in metres rather
-            # than in parts of the box, and pulled apart into thick billows and thin gaps, keeping its mean
-            metres = nt.nodes.new("ShaderNodeMapping")
-            metres.inputs["Scale"].default_value = [s / g for s, g in zip(size, grain)]
-            nt.links.new(tc.outputs["Object"], metres.inputs["Vector"])
-            nt.links.new(metres.outputs["Vector"], nz.inputs["Vector"])
-            nz.inputs["Scale"].default_value = 1.0
-            split = nt.nodes.new("ShaderNodeMapRange")
-            split.interpolation_type = "SMOOTHSTEP"
-            split.inputs["From Min"].default_value = 0.37
-            split.inputs["From Max"].default_value = 0.63
-            nt.links.new(fac, split.inputs["Value"])
-            fac = split.outputs["Result"]
-        mul = nt.nodes.new("ShaderNodeMath")
-        mul.operation = "MULTIPLY"
-        nt.links.new(fade.outputs["Result"], mul.inputs[0])
-        nt.links.new(fac, mul.inputs[1])
-        mul2 = nt.nodes.new("ShaderNodeMath")
-        mul2.operation = "MULTIPLY"
-        mul2.inputs[1].default_value = density
-        nt.links.new(mul.outputs[0], mul2.inputs[0])
-        dens = mul2.outputs[0]
-        if thin:
-            # thin = (from, to, rest): the density falls across the hero shot, so each point of the volume works
-            # out where in the picture it shows: the tangent of its angle right of the view axis
-            eye, fwd = frame_ray(0.5, 0.5)
-            right = (frame_ray(1.0, 0.5)[1] - frame_ray(0.0, 0.5)[1]).normalized()
-            geo = nt.nodes.new("ShaderNodeNewGeometry")
-            rel = nt.nodes.new("ShaderNodeVectorMath")
-            rel.operation = "SUBTRACT"
-            rel.inputs[1].default_value = eye
-            nt.links.new(geo.outputs["Position"], rel.inputs[0])
-            ratio = nt.nodes.new("ShaderNodeMath")
-            ratio.operation = "DIVIDE"
-            for k, axis in enumerate((right, fwd)):
-                dot = nt.nodes.new("ShaderNodeVectorMath")
-                dot.operation = "DOT_PRODUCT"
-                dot.inputs[1].default_value = axis
-                nt.links.new(rel.outputs["Vector"], dot.inputs[0])
-                nt.links.new(dot.outputs["Value"], ratio.inputs[k])
-            ramp = nt.nodes.new("ShaderNodeMapRange")
-            ramp.interpolation_type = "SMOOTHSTEP"
-            ramp.inputs["From Min"].default_value = (thin[0] - 0.5) * PLACE_SENSOR / PLACE_LENS
-            ramp.inputs["From Max"].default_value = (thin[1] - 0.5) * PLACE_SENSOR / PLACE_LENS
-            ramp.inputs["To Min"].default_value = 1.0
-            ramp.inputs["To Max"].default_value = thin[2]
-            nt.links.new(ratio.outputs["Value"], ramp.inputs["Value"])
-            mul3 = nt.nodes.new("ShaderNodeMath")
-            mul3.operation = "MULTIPLY"
-            nt.links.new(dens, mul3.inputs[0])
-            nt.links.new(ramp.outputs["Result"], mul3.inputs[1])
-            dens = mul3.outputs[0]
-        nt.links.new(dens, vol.inputs["Density"])
-        nt.links.new(vol.outputs["Volume"], nt.nodes["Material Output"].inputs["Volume"])
-        ob.data.materials.append(m)
-        return ob
-
-    vol_box("RiverMist", MIST_CENTER, MIST_SIZE, MIST_DENSITY, MIST_COLOR, 1.0, grain=MIST_GRAIN)
-    vol_box("PoolMist", POOL_MIST_CENTER, POOL_MIST_SIZE, POOL_MIST_DENSITY, MIST_COLOR, 1.0, grain=MIST_GRAIN)
-    # blue, with a little green: the reference's mist and the darks behind it have the least red. It thins to
-    # nothing 31 m up (0.6 of its box's height): low down it veils the forest and the far hills as before, while
-    # the sky over them, which the hero shot sees through it, keeps its glow and its dark clouds
-    vol_box("DistanceHaze", (0, 120, 25), (400, 220, 60), HAZE_DENSITY, (0.48, 0.66, 0.82), 0.6, thin=HAZE_THINS)
+    """Low mist over the water, and the haze over the whole valley."""
+    mist_box("RiverMist", MIST_CENTER, MIST_SIZE, MIST_DENSITY)
+    mist_box("PoolMist", POOL_MIST_CENTER, POOL_MIST_SIZE, POOL_MIST_DENSITY)
+    build_haze()
 
 
 # ============================================================== world, camera, render
@@ -6243,8 +9223,10 @@ def setup_world():
     nt.links.new(mix.outputs["Shader"], nt.nodes["World Output"].inputs["Surface"])
 
 
-LANTERN_COLOR = (1.0, 0.27, 0.015)
-LANTERN_POOL = (-1.05, 2.1, 0.4)        # the middle of the lantern's pool of light on the snow
+LANTERN_COLOR = (1.0, 0.33, 0.05)    # a candle flame through old glass: warm, but white enough to show the snow
+LANTERN_POWER = 2400.0      # watts: the pool round the stone's foot reaches the woodpile and the wanderer's cloak
+LANTERN_RADIUS = 0.09       # the glass barrel lights up all round, so its shadows are soft
+LANTERN_FADE = (6.0, 10.0)  # metres over which its light fades out, as a game light ends at its range
 
 
 def limit_range(ob, r0, r1, near=None):
@@ -6300,41 +9282,21 @@ def setup_lights(lantern_light):
     LAYOUT["lights"].append(dict(name="Moonlight", kind="sun", energy=sd.energy, color=list(sd.color),
                                  rot=list(so.rotation_euler)))
     so.visible_glossy = False  # no hard sun glints in the river
-    # the lantern: a small glow that lights the carved face of the stone, a deep orange pool on the snow in
-    # front of it that reaches the wanderer's feet and no further, and a soft spill towards the water. The
-    # bank behind the stone and the bottom left corner are left to the dusk, as in the reference
-    lamp = point_light("LanternLight", lantern_light, 1200.0, LANTERN_COLOR, 0.08)
+    # the lantern: one lamp, where the flame burns inside the glass, and nothing else stands in for it. It lights
+    # whatever it reaches the same way from every side: the carved face of the stone close beside it, the pool of
+    # trodden snow round the stone's foot, the woodpile and the fence, and the wanderer, who throws a long shadow
+    # away from it. Its light fades out between 6 and 10 m (LANTERN_FADE), as the Unity light ends at its range
+    lamp = point_light("LanternLight", lantern_light, LANTERN_POWER, LANTERN_COLOR, LANTERN_RADIUS)
     lamp.visible_camera = False     # the camera sees the flame and the glowing glass, not a ball of light
-    limit_range(lamp, 0.85, 1.8)
-    src = Vector(lantern_light)
-
-    def spot(name, target, energy, color, size, r0, r1, near=None):
-        ld = bpy.data.lights.new(name, "SPOT")
-        ld.energy = energy
-        ld.color = color
-        ld.spot_size = size
-        ld.spot_blend = 1.0
-        ld.shadow_soft_size = 0.08
-        ob = bpy.data.objects.new(name, ld)
-        ob.location = src
-        ob.rotation_euler = (Vector(target) - src).to_track_quat("-Z", "Y").to_euler()
-        coll("Lights").objects.link(ob)
-        limit_range(ob, r0, r1, near)
-        LAYOUT["lights"].append(dict(name=name, kind="spot", energy=energy, color=list(color), pos=list(src),
-                                     dir=list((Vector(target) - src).normalized()), angle=math.degrees(size)))
-        ob.visible_camera = False
-        ob["with"] = "LanternLight"     # in Unity it flickers with the lantern
-        return ob
-
-    # the pool: thrown forward and down onto the trodden snow in front of the stone
-    spot("LanternPool", LANTERN_POOL, 2700.0, LANTERN_COLOR, 1.1, 2.8, 3.4, near=(1.2, 2.4))
-    spot("LanternSpill", (2.0, 2.2, 0.3), 350.0, (1.0, 0.30, 0.02), 1.4, 4.5, 9.0)
-    # beyond the pool the lantern still carries: a faint light, pinker than the pool's (on the blue snow it
-    # raises red most, then blue), that starts where the pool ends and spreads over the trodden snow on both
-    # sides of the wanderer, fading out before the near snow at the frame's bottom edge, short of the mound and
-    # the ice. It comes in low, so the far walls of the prints, which face the hero camera, stay in its shadow,
-    # and the wanderer throws a long shadow across it towards the camera
-    spot("LanternReach", (-0.6, 2.4, 0.3), 2000.0, (1.0, 0.31, 0.27), 1.0, 4.8, 6.2, near=(2.9, 3.3))
+    limit_range(lamp, *LANTERN_FADE)
+    # the lantern's own iron and glass are not lit by the lamp inside it: at a hand's breadth that light would
+    # burn them out to a white ball. They show by the flame and the glow of the glass alone. They cast no shadow
+    # in it either (build_lantern), and Unity leaves them out of the light's culling mask, which does the same
+    unlit = bpy.data.collections.new("LanternUnlit")
+    unlit.objects.link(bpy.data.objects["Lantern"])
+    for item in unlit.collection_objects:
+        item.light_linking.link_state = "EXCLUDE"
+    lamp.light_linking.receiver_collection = unlit
 
 
 # ============================================================== the render camera and its views
@@ -6506,7 +9468,7 @@ def deep_water_lines():
         if closed:
             pts.append(pts[0])
         pts = douglas_peucker(pts, 0.06)
-        if len(pts) >= 2:
+        if len(pts) >= (4 if closed else 2):          # a closed line of fewer than three corners holds no water
             lines.append((pts[:-1] if closed else pts, closed))
     return lines
 
@@ -6581,9 +9543,9 @@ def build_blockers():
 # Most of those objects gather many loose pieces in one mesh (the wrecked bridge's logs, posts and crib, the
 # stepping stones, the rocks, the ice, the shrubs, the village shore's posts, stacks and rails), so a piece is a
 # connected part of the mesh, a mesh island. These objects are each built as one structure and are taken whole:
-FIT_WHOLE = ("RuneStone", "Woodpile", "Fence_1")        # and every house of HOUSES
+FIT_WHOLE = ("RuneStone", "Woodpile", "Fence_1", "LampPosts")        # and every house of HOUSES, and FEATURE_WHOLE
 # and these hang in the air on purpose, and are listed as hanging
-FIT_HANGING = ("Lantern",)
+FIT_HANGING = ("Lantern", "VillageLampGlass")       # and FEATURE_HANGING (the features' fires)
 # A piece is held up when one of its points lies within FIT_GAP metres above the ground or the river bed, or
 # below them; when it is ice lying on the water; or when it touches, in its own lower part (its lowest FIT_LOW
 # metres, or its lower half if that is more), another piece that is held up. Anything else floats, even when it
@@ -6600,13 +9562,16 @@ FIT_LOW = 0.15
 FIT_SUNK = 0.4
 FIT_BEDDED = ("Rock", "Stone", "Boulder", "Granite", "Earth", "Snow", "Ice", "Grass", "StepWood")
 FIT_ROOTED = ("Shrubs",)        # objects whose stems grow out of the snow: bedded in it as well
+# what floats when it lies in the water (by the names of their materials): ice, and the old bridge's logs that the
+# river has carried off into the deep water below the ford
+FIT_FLOATS = ("Ice", "BridgeLog")
 
 
 def ground_fit_report():
     """Checks every piece of the Props and Village collections against the ground and the river bed under it (a
     ray cast against the Terrain mesh) and against the other pieces, prints what floats or sinks, and writes the
-    report as JSON to --fit-report. Ice that lies on the water is afloat, which is no fault, and a piece wholly
-    under the water is listed as submerged. Returns the misfits."""
+    report as JSON to --fit-report. Ice or a log that lies on the water is afloat (FIT_FLOATS), which is no fault,
+    and a piece wholly under the water is listed as submerged. Returns the misfits."""
     import numpy as np
     from mathutils.bvhtree import BVHTree
 
@@ -6662,7 +9627,7 @@ def ground_fit_report():
         hit = terrain.ray_cast(Vector((x, y, 1000.0)), down)
         return hit[0].z if hit[0] is not None else ground_height(x, y)
 
-    whole = set(FIT_WHOLE) | {h["name"] for h in HOUSES}
+    whole = set(FIT_WHOLE) | {h["name"] for h in HOUSES} | set(FEATURE_WHOLE)
     pieces, gco, gtris, owner = [], [], [], []
     base = 0
     for cname in ("Props", "Village"):
@@ -6670,7 +9635,8 @@ def ground_fit_report():
             if ob.type != "MESH":
                 continue
             co, tris, tmat, edges, mats = world_mesh(ob)
-            how = "hanging" if ob.name in FIT_HANGING else ("whole" if ob.name in whole else "pieces")
+            how = ("hanging" if ob.name in FIT_HANGING or ob.name in FEATURE_HANGING
+                   else ("whole" if ob.name in whole else "pieces"))
             lab = islands(len(co), edges) if how == "pieces" else np.zeros(len(co), np.int64)
             tlab = lab[tris[:, 0]] if len(tris) else np.zeros(0, np.int64)
             first = len(pieces)
@@ -6754,7 +9720,7 @@ def ground_fit_report():
             row["status"] = "hanging"
         elif clear.min() <= FIT_GAP:
             row["status"] = "ground"
-        elif "Ice" in p["mat"] and zmin <= water_z + FIT_GAP and co[low][2] - clear[low] < water_z:
+        elif any(word in p["mat"] for word in FIT_FLOATS) and zmin <= water_z + FIT_GAP and co[low][2] - clear[low] < water_z:
             row["status"] = "afloat"
         depth = max(0.0, -float(clear.min()))
         row["sunk"] = round(depth / max(height, 1e-6), 3)
@@ -6845,7 +9811,7 @@ def ground_fit_report():
     afloat = [r for r in rows if r["status"] == "afloat"]
     under_water = [r for r in rows if r.get("submerged")]
     if afloat:
-        print("  afloat (ice on the water, no fault): %d pieces" % len(afloat))
+        print("  afloat (ice or a log on the water, no fault): %d pieces" % len(afloat))
     if under_water:
         print("  submerged (wholly under the water): %d pieces, %s" % (
             len(under_water), ", ".join(sorted({"%s (%s)" % (r["object"], r["material"]) for r in under_water}))))
@@ -6932,9 +9898,18 @@ def main():
     LAYOUT["player"] = dict(pos=[px, py, ground_height(px, py)], yaw=math.radians(14))
     build_village_shore()
     smoke = build_village()
+    with uv_detour(7):
+        smoke += build_zone_features()
     build_smoke(smoke)
+    build_lamp_posts()
+    build_lamp_glass()          # once every lantern of the village has handed in its glass
+    build_paths()
+    # Spruce_Tall is the slender spire of the woodland: a narrow crown, but full, its whorls set apart in layers
+    # (a crown as thin as a mast left it a bare pole at forty metres); its boughs bend in three quads, not four, so
+    # that it costs fewer triangles than the mast did
     protos = [build_spruce("Spruce_A", 18, seed=1), build_spruce("Spruce_B", 18, seed=2),
-              build_spruce("Spruce_C", 18, seed=3, lod=0.8), build_spruce("Spruce_Tall", 18, seed=4, narrow=0.34, start=3.0),
+              build_spruce("Spruce_C", 18, seed=3, lod=0.8),
+              build_spruce("Spruce_Tall", 18, seed=4, narrow=0.62, start=1.9, lod=1.4, tiers=1.5, segs=3),
               build_spruce("Spruce_Near", 18, seed=5, lod=1.3, narrow=0.8, start=1.5, skirt=2.6, needles="needlesnear",
                            trunk=0.6),
               # the tall spruce on the near left: a slim trunk, bare for its first few metres, and short snowy boughs
@@ -6958,6 +9933,7 @@ def main():
     for i, p in enumerate(protos):
         p.location = (0, -500 - i * 20, 0)  # prototypes parked out of view
     place_forest(protos)
+    build_crags()           # after the forest, whose trunks the blocks keep clear of
     # The prototypes stand parked far to the south, where views other than the hero shot see them on the
     # horizon, so they are hidden from rendering. The forest's trees are objects of their own that share the
     # prototypes' meshes, so they still show, and export_unity.py skips this collection and exports those meshes
@@ -6969,95 +9945,8 @@ def main():
     build_far_hills()
     build_moon()
     build_mist()
-    build_forest_shade()
-    build_reflections()
     build_tree_lods()
     setup_lights(lantern_world)
-    # the lantern's glow on the wanderer's left shoulder and the fur there. The lantern itself stands beyond the
-    # figure and would only light the side the hero camera cannot see, so this light stands in for it: it comes
-    # from the left and a little above, and lights nothing but the wanderer. Its cone is narrow and takes in the
-    # head and the fur on the left shoulder: the reference keeps the cloak below them nearly black
-    rim = bpy.data.lights.new("WandererRim", "SPOT")
-    rim.energy = 2200.0
-    rim.color = (1.0, 0.56, 0.32)
-    rim.spot_size = 0.42
-    rim.spot_blend = 0.6
-    rim.shadow_soft_size = 0.25
-    rim_ob = bpy.data.objects.new("WandererRim", rim)
-    # it stands on the figure's left, level with its head, so it lights the left side of the head and of the fur
-    # and leaves the back the hero camera sees (the hood, the nape) in the dusk light
-    turn = Matrix.Rotation(math.radians(14), 3, "Z")
-    feet = Vector((px, py, ground_height(px, py) - 0.02))
-    rim_ob.location = feet + turn @ Vector((-2.0, 0.1, 1.8))
-    shoulder = feet + turn @ Vector((-0.1, -0.03, 1.66))
-    rim_ob.rotation_euler = (shoulder - rim_ob.location).to_track_quat("-Z", "Y").to_euler()
-    rim_ob.visible_camera = False
-    rim_ob["with"] = "LanternLight"
-    coll("Lights").objects.link(rim_ob)
-    only = bpy.data.collections.new("WandererOnly")
-    only.objects.link(bpy.data.objects["Wanderer"])
-    rim_ob.light_linking.receiver_collection = only
-    # the lantern hangs close to the stone's face and high up, so its own light only grazes the carving below
-    # it. This lamp stands in for the glow the reference shows all the way down the carved band: it lights
-    # nothing but the stone, and it rakes the face from the lantern's side, nearly along it. The face bows out
-    # towards the camera, so its right part turns to the lamp and catches the light, and from the middle of the
-    # band leftwards the face turns away and falls off into the dusk, as in the reference
-    glow = bpy.data.lights.new("StoneGlow", "SPOT")
-    glow.energy = 8000.0
-    glow.color = (1.0, 0.32, 0.07)
-    glow.spot_size = 1.3
-    glow.spot_blend = 0.6
-    glow.shadow_soft_size = 0.15
-    glow_ob = bpy.data.objects.new("StoneGlow", glow)
-    glow_ob.location = stone.matrix_world @ Vector((1.8, -0.4, 1.0))
-    glow_ob.rotation_euler = (stone.matrix_world @ Vector((0.3, -0.2, 0.95)) - glow_ob.location).to_track_quat("-Z", "Y").to_euler()
-    glow_ob.visible_camera = False
-    glow_ob["with"] = "LanternLight"
-    coll("Lights").objects.link(glow_ob)
-    stone_only = bpy.data.collections.new("StoneOnly")
-    stone_only.objects.link(stone)
-    glow_ob.light_linking.receiver_collection = stone_only
-    # the reference shows the lantern's light on the tops of the woodpile's snow and of the fence's rails near
-    # the stone, where the lamp in the lantern does not reach. This lamp stands in for it: it shines from the
-    # lantern between the two, lights them and nothing else, and only they cast shadows in it, so the stone
-    # does not hide the fence from it
-    wood = bpy.data.lights.new("WoodGlow", "SPOT")
-    wood.energy = 850.0
-    wood.color = (1.0, 0.4, 0.3)
-    wood.spot_size = 2.3
-    wood.spot_blend = 0.4
-    wood.shadow_soft_size = 0.08
-    wood_ob = bpy.data.objects.new("WoodGlow", wood)
-    wood_ob.location = lantern_world
-    pile = near_end + along * (cols * r * 1.5)          # the part of the stack the hero camera sees
-    pile = Vector((pile.x, pile.y, ground_height(pile.x, pile.y) + 0.9))
-    rails = (fence[-2] + fence[-1]) / 2                 # the last bay, which comes in behind the stone
-    rails = Vector((rails.x, rails.y, ground_height(rails.x, rails.y) + 0.8))
-    aim = (pile - lantern_world).normalized() + (rails - lantern_world).normalized()
-    wood_ob.rotation_euler = aim.to_track_quat("-Z", "Y").to_euler()
-    wood_ob.visible_camera = False
-    wood_ob["with"] = "LanternLight"
-    coll("Lights").objects.link(wood_ob)
-    wood_only = bpy.data.collections.new("WoodOnly")
-    for name in ("Woodpile", "Fence_1"):
-        wood_only.objects.link(bpy.data.objects[name])
-    wood_ob.light_linking.receiver_collection = wood_only
-    wood_ob.light_linking.blocker_collection = wood_only
-    excl = bpy.data.collections.new("LanternExcludes")
-    excl.objects.link(bpy.data.objects["Wanderer"])
-    for item in excl.collection_objects:
-        item.light_linking.link_state = "EXCLUDE"
-    # the lantern's own iron and glass are not lit by the lamp inside it: at a hand's breadth that light would
-    # burn them out to a white ball. They show by the flame and the glow of the glass alone
-    unlit = bpy.data.collections.new("LanternUnlit")
-    unlit.objects.link(bpy.data.objects["Lantern"])
-    for item in unlit.collection_objects:
-        item.light_linking.link_state = "EXCLUDE"
-    for name in ("LanternLight", "LanternPool", "LanternSpill"):
-        bpy.data.objects[name].light_linking.blocker_collection = excl
-        bpy.data.objects[name].light_linking.receiver_collection = unlit
-    # the lantern's reach leaves the lantern unlit as well, but the wanderer does cast a shadow in it
-    bpy.data.objects["LanternReach"].light_linking.receiver_collection = unlit
     cam = setup_camera()
     follow_camera(cam)      # the moon keeps its place in the sky, whichever view renders
     # the first view to render (by default the regression view, the old hero shot): the camera, the wanderer and
@@ -7066,6 +9955,13 @@ def main():
     stage.apply(view_pose(VIEW_NAMES[0]))
     setup_render()
     misfits = ground_fit_report()
+    faults = village_spacing() + zone_clearance()
+    if ARGS.fit_report:
+        with open(ARGS.fit_report) as fh:
+            report = json.load(fh)
+        report.update(spacing_and_clearance=faults, checks=CHECKS)
+        with open(ARGS.fit_report, "w") as fh:
+            json.dump(report, fh, indent=1)
     if ARGS.layout:
         with open(ARGS.layout, "w") as fh:
             json.dump(dict(layout=LAYOUT, materials=MATSPEC), fh, indent=1)
@@ -7085,9 +9981,11 @@ def main():
         if ARGS.render:
             SCENE.render.filepath = os.path.abspath(ARGS.render.replace("{name}", name))
             bpy.ops.render.render(write_still=True)
-    if ARGS.strict and misfits:
-        print("--strict: the ground-fit report lists %d misfits" % len(misfits))
+    if ARGS.strict and (misfits or faults):
+        print("--strict: the ground-fit report lists %d misfits, the spacing and clearance checks %d faults"
+              % (len(misfits), len(faults)))
         sys.exit(1)
 
 
-main()
+if __name__ == "__main__":     # summer/build_summer.py imports this file for the land and the views
+    main()

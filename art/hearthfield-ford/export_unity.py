@@ -3,11 +3,13 @@
     python export_unity.py            (runs build_scene.py first, then exports)
 
 Writes into client/Assets/Orthea/Areas/HearthfieldFord/:
-  Meshes/*.omesh        one binary mesh per unique Blender mesh (see OMeshImporter.cs), and each tree
-                        prototype's two lighter versions for Unity's LODGroups (<prototype>_LOD1, _LOD2)
+  Meshes/*.omesh        one binary mesh per unique Blender mesh (see OMeshImporter.cs), each tree
+                        prototype's two lighter versions for Unity's LODGroups (<prototype>_LOD1, _LOD2),
+                        and the hero tile's mesh for far off (<tile>_Far, build_scene.hero_far)
   Textures/*.png        the textures the materials use (not every texture texgen.py makes), one
                         cookie_<lamp>.png per spot light: the shape of its light, and the atlas of the
                         trees' cards (build_scene.TREE_ATLAS), which build_scene.py draws into the scene
+  Textures/haze_*.bytes the haze's noise and the map that lays the haze on the ground (haze_layout)
   hearthfield_ford.json scene layout: objects, the forest (trees), materials, lights, camera, effects, and a
                         stamp that changes whenever any of the above changes
 
@@ -42,16 +44,22 @@ SKIP_COLLECTIONS = {"Atmosphere", "Lights", "TreeProtos"}
 # and makes its own foam, and a flat sheet would cut through its waves.
 SKIP_OBJECTS = {"RapidsFoam"}
 # rimed bushes and twigs are no obstacle: the player walks through them. The bare earth is a skin lying on the
-# snow, not a step; the lantern hangs out of reach. The ice is stood in for by boxes (the Blockers group)
-NO_COLLIDER = {"RiverWater", "IceShards", "Shrubs", "BareEarth", "Lantern"}
+# snow, not a step; the lantern hangs out of reach, and so does the glass of the village's lanterns (their iron
+# frames, in LampPosts and on the houses, keep theirs). The ice is stood in for by boxes (the Blockers group).
+# The trodden paths are a skin on the snow as well: their group (Paths) gets no collider at all
+NO_COLLIDER = {"RiverWater", "IceShards", "Shrubs", "BareEarth", "Lantern", "VillageLampGlass",
+               # the zone's features (build_scene.build_zone_features) get plain boxes in the Blockers group instead,
+               # and none round what one could only snag on; their fires none at all (the croft is a house: it
+               # keeps a house's colliders)
+               "Smithy", "SmithyGear", "Stall_1", "Stall_2", "Stall_3", "WatchTower", "Brazier_Landing", "Brazier_Outer",
+               "OuterShelter", "Well", "BarracksYard", "CroftYard", "FeatureFire"}
 # The Blockers group (build_scene.build_blockers) is there for the physics alone: colliders with nothing to draw,
 # each on the Unity layer its object names ("unity_layer"), boxes where its mesh is the unit box
 BLOCKERS = "Blockers"
 BLOCKER_BOX = "ColliderBox"
-# Things that in the Blender scene only mirrors see (the dark wall of forest that the fast water mirrors). In
-# Unity they are in the group "Mirrors", which only the reflection probe sees.
-MIRROR_ONLY = {"ForestShade"}
 COOKIE = 256            # a spot light's cookie is this many pixels square
+# A cookie's white is set by what its lamp lights from this many metres off and further (spot_light)
+SPOT_NEAR = 1.0
 # The haze in the Blender scene sees the sky above it but hardly the ground below, so it scatters about half
 # of the ambient light (measured against Cycles' volume passes over the hero view, red, green, blue).
 HAZE_SKY_SHARE = (0.54, 0.51, 0.50)
@@ -59,19 +67,28 @@ HAZE_SKY_SHARE = (0.54, 0.51, 0.50)
 # that reaches the open air (its openness, measured below); the same measurement gives this factor, which
 # stands for the light that gets out past the walls and eaves close by.
 HAZE_LAMP_GLOW = 2.0
-# Unity lights the rune stone more brightly than Cycles does under the two lamps that rake across it, the
-# lantern beside it and the glow on its carving: its shadow maps miss the small shadows that the rock's lumps
-# and the carving cast in light that comes in so low, and its shading is a little brighter at grazing angles.
-# Measured on the stone in the hero view, lamp by lamp in both (Unity's captures against the Blender render),
-# the stone comes out as bright as in Blender with about half their power.
-UNITY_GAIN = {"LanternLight": 0.53, "StoneGlow": 0.53}
-# The noise that breaks up the haze, sampled over its box for Unity (x, height, depth).
-HAZE_NOISE_SIZE = (64, 48, 64)
+# A Unity light fades with distance in its own way (unity_falloff), not by the inverse square that a Cycles lamp
+# follows, so the strength point_light fits to a lamp is a compromise between near and far. For the lantern it
+# was measured where the cameras see its light, in seven views (hero, ford_frontier, far_south, close_ford,
+# wanderer_front, wanderer_side, establishing_road): Cycles' light from the lantern alone against the fitted
+# Unity light worked out at the same points, with Unity's falloff and shading and the lamp's shadow. There the
+# Unity light comes out 1.25 times as bright (on the snow 1.28, the woodpile 1.27, the wanderer 1.6), so it gets
+# 0.8 of its strength. The rune stone is the exception: its face lies within half a metre of the lamp, where
+# Cycles' light goes on growing and Unity's stays level, so Unity lights the carving beside the lantern about a
+# quarter as brightly as Blender does. Not yet checked against a capture of the Unity scene.
+UNITY_GAIN = {"LanternLight": 0.8}
+# The noise that breaks up the haze is sampled over its box for Unity about this many metres apart (x, height,
+# depth), at most 256 samples along a side.
+HAZE_NOISE_STEP = (10.0, 3.0, 10.0)
 # The ambient light reaches into the trees, under the eaves and into the folds of the cloak far less than onto
-# open snow, and Unity's ambient does not know that. Each material's share of it is measured in a render of the
-# hero view by the ambient alone, this wide and with this many samples per pixel (see ambient_shares).
+# open snow, and Unity's ambient does not know that. Each material's share of it is measured in renders by the
+# ambient alone, this wide and with this many samples per pixel, from the cameras of AMBIENT_SHARE_VIEWS (see
+# ambient_shares).
 AMBIENT_SHARE_WIDTH = 480
 AMBIENT_SHARE_SAMPLES = 64
+# Those cameras (views.json): the old hero shot, the main views and the core probes but the plans, so that a
+# material's share is what the game's cameras see of it from round about, and not from one place alone.
+AMBIENT_SHARE_VIEWS = ("regression", "main", "probes_core")
 
 
 def u_vec(v):
@@ -98,7 +115,7 @@ def link_collections():
 def exported(ob):
     """Whether an object goes to Unity as a model."""
     return (ob.type == "MESH" and ob.name not in SKIP_OBJECTS
-            and (ob.name in MIRROR_ONLY or not {c.name for c in ob.users_collection} & SKIP_COLLECTIONS))
+            and not {c.name for c in ob.users_collection} & SKIP_COLLECTIONS)
 
 
 def drawn(ob):
@@ -275,6 +292,14 @@ def beyond(ob, origin, reach):
     return gap.length > reach
 
 
+def door_markers():
+    """The Door_ empties of the Doors collection as markers for Unity."""
+    doors = bpy.data.collections.get("Doors")
+    return [dict(name=ob.name, pos=u_vec(ob.matrix_world.translation), heading=round(float(ob["heading"]), 2),
+                 width=round(float(ob["width"]), 3), clear=round(float(ob["clear"]), 3), sill=round(float(ob["sill"]), 3))
+            for ob in sorted(doors.objects, key=lambda o: o.name)] if doors else []
+
+
 def first_hits(origin, dirs, skip=(), reach=None):
     """How far a lamp's light travels along each direction (Blender axes) before it meets one of the things
     Unity draws; infinite where it meets none. The things in `skip` are left out. Given a reach (where the
@@ -282,9 +307,11 @@ def first_hits(origin, dirs, skip=(), reach=None):
     uncertain: it may come out infinite. Every ray is tried against every object Blender has, and the forest's
     thousands of trees, nearly all of them far from any lamp, would otherwise make that slow."""
     origin = Vector(origin)
+    # what casts no shadow lets the light through: the glass round a lamp, the skin of the trodden snow
     hidden = [ob for ob in bpy.data.objects
               if ob.type == "MESH" and not ob.hide_viewport
-              and (ob.name in skip or not drawn(ob) or (reach is not None and beyond(ob, origin, reach)))]
+              and (ob.name in skip or not drawn(ob) or ob.get("cast_shadows") is False
+                   or (reach is not None and beyond(ob, origin, reach)))]
     for ob in hidden:
         ob.hide_viewport = True
     bpy.context.view_layer.update()
@@ -387,8 +414,14 @@ def spot_light(ob, only, skip, tex_dir, short=(), name=None):
         lost = np.maximum(cycles_light(lamp, d) - lamp_intensity * unity_falloff(d, lamp_range), 0.0)
         want = want + lost * np.minimum(cone * 4.0, 1.0)        # none of it at the very edge of the cone
     ratio = np.where(seen, want / np.maximum(unity_falloff(d, rng), 1e-6), 0.0)
-    lit = ratio[ratio > 0]
-    # the odd pixel that asks for more than the rest (a twig close to the lamp) is cut off at white
+    # The strength, and so the cookie's white, is set by what the lamp lights SPOT_NEAR metres off and further.
+    # Nearer in, Cycles' light climbs with the inverse square, which Unity's falloff does not follow: the sill and
+    # the eaves right by a window would ask for many times more than the snow below it, and leave the pool on the
+    # snow a few shades of grey in the cookie's 256. Nearer things are cut off at white instead, as is the odd
+    # pixel further off that asks for more than the rest
+    lit = ratio[(ratio > 0) & (d >= SPOT_NEAR)]
+    if not lit.size:
+        lit = ratio[ratio > 0]
     intensity = float(np.percentile(lit, 99.5)) if lit.size else 0.0
     cookie = np.clip(ratio / max(intensity, 1e-9), 0.0, 1.0)
     cookie[0, :] = cookie[-1, :] = cookie[:, 0] = cookie[:, -1] = 0.0     # the picture clamps at its border
@@ -484,9 +517,9 @@ def link_groups(lights, cookies, tex_dir):
     """Sorts the things that lamps light alone or leave alone into as few groups as it can: each group gets
     one light layer in Unity, and under deferred shading Unity has only three of them to give (see
     HearthfieldFordBuilder.cs). Two things can share a layer when no lamp that reaches one of them would light
-    them differently. A lamp for something that stays put may have its cookie cut down to that thing's shape
-    to make it so (the woodpile's glow, which would otherwise light the rune stone beside it, the stone's
-    group). Rewrites the cookies it cuts, and returns the groups as lists of names."""
+    them differently. A spot lamp for something that stays put may have its cookie cut down to that thing's
+    shape to make it so, where its beam would otherwise reach a thing of another group beside it. Rewrites the
+    cookies it cuts, and returns the groups as lists of names."""
     names = []
     for light in lights:
         for n in light.get("only", []) + light.get("skip", []):
@@ -538,6 +571,24 @@ def link_groups(lights, cookies, tex_dir):
     return groups
 
 
+def haze_glow(ob, skip):
+    """For the glow a lamp gives the haze around it (Scripts/OrtheaHaze.cs): its power, and the share of its
+    light that gets more than 6 m out before meeting anything. A spot lamp's light is only what goes out in its
+    cone, which thins out towards the cone's edge as Cycles thins it (as in spot_light)."""
+    L = ob.data
+    k = np.arange(400) + 0.5
+    z = 1.0 - 2.0 * k / 400
+    az = k * math.pi * (3.0 - math.sqrt(5.0))
+    dirs = np.stack([np.sqrt(1.0 - z * z) * np.cos(az), np.sqrt(1.0 - z * z) * np.sin(az), z], -1)
+    share = np.ones(len(dirs))
+    if L.type == "SPOT":
+        c = math.cos(min(L.spot_size, math.radians(178.0)) / 2)
+        axis = np.array(ob.matrix_world.to_3x3() @ Vector((0, 0, -1)))
+        share = smoothstep(0.0, max((1.0 - c) * L.spot_blend, 1e-6), dirs @ (axis / np.linalg.norm(axis)) - c)
+    out = first_hits(ob.matrix_world.translation, dirs, skip, 6.0) > 6.0
+    return dict(power=round(L.energy, 2), open=round(float((share * out).mean()), 3))
+
+
 def export_lights(tex_dir):
     """The lamps as Unity lights, the cookie pictures they use, and the light layer groups (link_groups)."""
     lights, cookies = [], []
@@ -570,24 +621,23 @@ def export_lights(tex_dir):
                 short = reaching.pop(place, ()) if ob.get("fade") and not only else ()
                 intensity, rng, angle, cookie, shapes[len(lights)] = spot_light(ob, part, skip, tex_dir, short, name)
                 cookies.append(cookie)
+                # a lamp can say itself whether it casts shadows in Unity: a window's light does not, as its
+                # cookie holds how far its light gets in each direction before it meets something
+                shadows = bool(ob["shadows"]) if "shadows" in ob else (blocks_itself(ob, part) if part
+                                                                       else bool(ob.get("fade")))
                 light.update(kind="spot", dir=u_vec(ob.matrix_world.to_3x3() @ Vector((0, 0, -1))),
-                             angle=round(angle, 2), cookie=cookie,
-                             shadows=blocks_itself(ob, part) if part else bool(ob.get("fade")))
+                             angle=round(angle, 2), cookie=cookie, shadows=shadows)
+                if not only:
+                    light.update(haze_glow(ob, skip))
             else:
                 intensity, rng = point_light(ob, skip)
-                light.update(kind="point", shadows=ob.name == "LanternLight")
+                # the lantern's lamp casts shadows, and so do the few village lamps marked for it (build_scene
+                # village_lamp); the rest light only a few metres round them without
+                light.update(kind="point", shadows=ob.name == "LanternLight" or bool(ob.get("shadows")))
                 if ob.get("fade"):
                     reaching.setdefault(place, []).append((ob, intensity, rng))
                 else:
-                    # for the glow it gives the haze around it: its power, and the share of its light that
-                    # gets more than 6 m out before meeting anything
-                    k = np.arange(400) + 0.5
-                    z = 1.0 - 2.0 * k / 400
-                    az = k * math.pi * (3.0 - math.sqrt(5.0))
-                    dirs = np.stack([np.sqrt(1.0 - z * z) * np.cos(az), np.sqrt(1.0 - z * z) * np.sin(az), z], -1)
-                    light.update(power=round(L.energy, 2),
-                                 open=round(float((first_hits(ob.matrix_world.translation, dirs, skip, 6.0) > 6.0).mean()),
-                                            3))
+                    light.update(haze_glow(ob, skip))
             # after the spot lamps' make-up for the point lamps (reaching) has taken their own strength
             intensity *= UNITY_GAIN.get(ob.name, 1.0)
             light.update(intensity=round(intensity, 3), range=round(rng, 2))
@@ -598,12 +648,14 @@ def export_lights(tex_dir):
     return lights, cookies, link_groups(lights, shapes, tex_dir)
 
 
-def haze_noise(ob, path, size=HAZE_NOISE_SIZE):
-    """The noise of a haze volume's material (the Fac of its Noise Texture node, in the box's own
-    coordinates) at the centres of a grid over the box, as Cycles itself evaluates it: the same node is baked
-    onto a stack of slices through the box. Written as one byte per sample, x running fastest, then height,
-    then depth (Unity's Texture3D order). size is (x, height, depth)."""
-    nx, nh, nd = size
+def haze_noise(ob, path):
+    """The noise of a haze volume's material (the Fac of its Noise Texture node, fed by the box's own
+    coordinates, through the Mapping node in front of it if there is one) at the centres of a grid over the
+    box, HAZE_NOISE_STEP apart, as Cycles itself evaluates it: the same nodes are baked onto a stack of slices
+    through the box. Written as one byte per sample, x running fastest, then height, then depth (Unity's
+    Texture3D order). Returns the grid's size (x, height, depth) and the noise's mean over it."""
+    nx, nh, nd = (min(256, int(math.ceil(extent / step)))
+                  for extent, step in zip((ob.scale.x, ob.scale.z, ob.scale.y), HAZE_NOISE_STEP))
     src = next(n for n in ob.active_material.node_tree.nodes if n.bl_idname == "ShaderNodeTexNoise")
     mesh = bpy.data.meshes.new("HazeSlices")
     verts, faces, uvs = [], [], []
@@ -637,7 +689,17 @@ def haze_noise(ob, path, size=HAZE_NOISE_SIZE):
             nz.inputs[inp.name].default_value = inp.default_value
     em = nt.nodes.new("ShaderNodeEmission")
     out = nt.nodes.new("ShaderNodeOutputMaterial")
-    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    vector = tc.outputs["Object"]
+    feed = src.inputs["Vector"].links[0].from_node if src.inputs["Vector"].is_linked else None
+    if feed is not None and feed.bl_idname == "ShaderNodeMapping":
+        # the noise laid out in metres rather than in parts of the box (build_scene.billows)
+        mapping = nt.nodes.new("ShaderNodeMapping")
+        mapping.vector_type = feed.vector_type
+        for name in ("Location", "Rotation", "Scale"):
+            mapping.inputs[name].default_value = feed.inputs[name].default_value
+        nt.links.new(vector, mapping.inputs["Vector"])
+        vector = mapping.outputs["Vector"]
+    nt.links.new(vector, nz.inputs["Vector"])
     nt.links.new(nz.outputs["Fac"], em.inputs["Color"])
     nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
     # Blender's x, y, z of the box are Unity's x, depth, height: the slices run up the height, a tile each
@@ -665,42 +727,49 @@ def haze_noise(ob, path, size=HAZE_NOISE_SIZE):
     bpy.data.materials.remove(mat)
     bpy.data.images.remove(img)
     print("haze noise %dx%dx%d, mean %.3f, from %.3f to %.3f" % (nx, nh, nd, grid.mean(), grid.min(), grid.max()))
+    return [nx, nh, nd], float(grid.mean())
+
+
+def haze_map(path):
+    """The haze map (build_scene.haze_map) for Unity, as the data of a Texture2D in the format RGHalf: for each
+    cell the height of what the haze lies on, then the share of the haze there, as half floats, x running
+    fastest, then depth, from the box's south-west corner (the picture's first row lies along its southern
+    edge, as a Unity texture's first row is its bottom). Returns its size."""
+    picture = bpy.data.images["HazeMap"]
+    w, h = picture.size
+    px = np.array(picture.pixels[:], np.float32).reshape(h, w, 4)
+    with open(path, "wb") as fh:
+        fh.write(px[..., :2].astype("<f2").tobytes())
+    print("haze map %dx%d, ground from %.2f to %.2f m, share from %.2f to %.2f" % (
+        w, h, px[..., 0].min(), px[..., 0].max(), px[..., 1].min(), px[..., 1].max()))
+    return [w, h]
 
 
 def haze_layout(tex_dir):
-    """The distance haze for the Unity camera (Scripts/OrtheaHaze.cs), read off the Blender scene's haze
-    volume. The volume swallows nothing it does not scatter. How much it dims each colour per metre is its
-    density times its scatter colour (`scatter`), times its noise (written to haze_noise.bytes), and it thins
-    out evenly from the foot of the box to the top of its fade. The light it scatters is its share of the
-    ambient (HAZE_SKY_SHARE), the moon's light, which it throws forwards (`anisotropy`), and the glow of the
-    lamps around it (HAZE_LAMP_GLOW, and each lamp's power and openness in the lights). `density` is the
-    average, for Unity's own fog on the water, the mist and the snowfall. The haze also thins across the hero
-    view (HAZE_THINS): `thin` gives the placement frame's eye and axes (build_scene.py: the hero camera, frozen),
-    where the thinning starts and ends (as the tangent of a point's angle right of the view) and the share of the
-    haze that is left beyond."""
+    """The haze for the Unity camera (Scripts/OrtheaHaze.cs), read off the Blender scene's haze volume
+    (build_scene.build_haze), which swallows nothing it does not scatter. How much it dims each colour per metre
+    is its density times its scatter colour (`scatter`), times its noise (written to haze_noise.bytes), times
+    the share of it that lies there, and it thins out evenly from what it lies on to nothing `height` metres
+    above that: the haze map (haze_map.bytes) holds the height of what it lies on and that share. The light it
+    scatters is its share of the ambient (HAZE_SKY_SHARE), the moon's light, which it throws forwards
+    (`anisotropy`), and the glow of the lamps around it (HAZE_LAMP_GLOW, and each lamp's power and openness in
+    the lights). `density` is what it dims per metre down on the open water, on average over its billows: the
+    water and the mist over it are most of what Unity's own fog covers, so the builder gives the fog that."""
     ob = bpy.data.objects["DistanceHaze"]
-    nodes = ob.active_material.node_tree.nodes
-    volume = next(n for n in nodes if n.bl_idname == "ShaderNodeVolumeScatter")
+    volume = next(n for n in ob.active_material.node_tree.nodes if n.bl_idname == "ShaderNodeVolumeScatter")
     scatter = volume.inputs["Color"].default_value
-    fade = next(n for n in nodes if n.bl_idname == "ShaderNodeMapRange")
-    # the fade is set in the box's own coordinates, which run from -0.5 to 0.5
-    foot = ob.location.z + ob.scale.z * fade.inputs["From Min"].default_value
-    top = ob.location.z + ob.scale.z * fade.inputs["From Max"].default_value
     # the box: a cube of size one, scaled
     lo, hi = ob.location - ob.scale / 2, ob.location + ob.scale / 2
-    haze_noise(ob, os.path.join(tex_dir, "haze_noise.bytes"))
-    eye, forward = frame_ray(0.5, 0.5)
-    right = (frame_ray(1.0, 0.5)[1] - frame_ray(0.0, 0.5)[1]).normalized()
-    thin = dict(eye=u_vec(eye), right=u_vec(right), forward=u_vec(forward),
-                start=round((HAZE_THINS[0] - 0.5) * PLACE_SENSOR / PLACE_LENS, 5),
-                end=round((HAZE_THINS[1] - 0.5) * PLACE_SENSOR / PLACE_LENS, 5), rest=HAZE_THINS[2])
+    noise_size, noise_mean = haze_noise(ob, os.path.join(tex_dir, "haze_noise.bytes"))
+    map_size = haze_map(os.path.join(tex_dir, "haze_map.bytes"))
     return dict(color=[round(c * AMBIENT_STRENGTH * k, 5) for c, k in zip(AMBIENT, HAZE_SKY_SHARE)],
                 scatter=[round(HAZE_DENSITY * c, 7) for c in scatter[:3]],
-                density=[round(HAZE_DENSITY * 0.5 * c, 7) for c in scatter[:3]],
-                foot=round(foot, 3), top=round(top, 3), box_min=u_vec(lo), box_max=u_vec(hi),
+                density=[round(HAZE_DENSITY * noise_mean * c, 7) for c in scatter[:3]],
+                height=HAZE_HEIGHT, box_min=u_vec(lo), box_max=u_vec(hi),
                 anisotropy=round(volume.inputs["Anisotropy"].default_value, 3),
-                noise=dict(file="haze_noise.bytes", size=list(HAZE_NOISE_SIZE)),
-                lamp_glow=HAZE_LAMP_GLOW, thin=thin)
+                noise=dict(file="haze_noise.bytes", size=noise_size),
+                map=dict(file="haze_map.bytes", size=map_size),
+                lamp_glow=HAZE_LAMP_GLOW)
 
 
 def tree_layout(trees, meshes_dir, exported_meshes):
@@ -785,22 +854,25 @@ def trilight(ambient, up):
     return np.stack([np.interp(up, table_up, table[:, c]) for c in range(3)], -1)
 
 
+def ambient_views():
+    """The names of the views (views.json) that ambient_shares renders: AMBIENT_SHARE_VIEWS, each named view or
+    set once, plans left out."""
+    names = []
+    for key in AMBIENT_SHARE_VIEWS:
+        for name in ([VIEWS[key]] if isinstance(VIEWS.get(key), str) else VIEWS["sets"][key]):
+            if name not in names and VIEWS["views"][name]["kind"] != "plan":
+                names.append(name)
+    return names
+
+
 def ambient_shares(ambient):
-    """For each material, the share of Unity's ambient light that it gets from the ambient in the Blender render
-    of the hero view: Blender's diffuse light from the world alone (no lamps, moon, glow, haze, mist, snowfall or
-    smoke; bounces included) over Unity's trilight for the same normals, summed over the material's pixels. The
-    builder hands it to Unity as the material's occlusion. Returns the shares and the share over the whole
-    picture, for materials the hero view hardly shows. Changes the scene, so it comes last."""
+    """For each material, the share of Unity's ambient light that it gets from the ambient in the Blender renders
+    of the views of ambient_views(): Blender's diffuse light from the world alone (no lamps, moon, glow, haze,
+    mist, snowfall or smoke; bounces included) over Unity's trilight for the same normals, summed over the
+    material's pixels in all of the views together. The builder hands it to Unity as the material's occlusion.
+    Returns the shares and the share over all the pictures, for materials the views hardly show. Changes the
+    scene, so it comes last."""
     scene = bpy.context.scene
-    # build_scene.py hides the parked tree prototypes from rendering, but the shares were measured with them in
-    # the scene, and they are measured the same way here so that the export stays as it was. The prototypes make
-    # Cycles instance every spruce of the forest: Spruce_Slim and Spruce_Edge have one tree each, and without its
-    # prototype such a tree is built into the scene instead, which rounds differently and so changes the noise
-    # (four shares move by 0.001 without them).
-    protos = bpy.data.collections["TreeProtos"]
-    protos.hide_render = False
-    for ob in protos.objects:
-        ob.hide_render = False
     for ob in bpy.data.objects:
         if ob.type == "LIGHT" or ob.name.startswith("Smoke") or any(c.name == "Atmosphere" for c in ob.users_collection):
             ob.hide_render = True
@@ -821,6 +893,7 @@ def ambient_shares(ambient):
     r.resolution_x, r.resolution_y, r.resolution_percentage = AMBIENT_SHARE_WIDTH, AMBIENT_SHARE_WIDTH * 9 // 16, 100
     r.use_border = False
     r.use_compositing = False
+    r.use_persistent_data = True
     scene.cycles.samples = AMBIENT_SHARE_SAMPLES
     scene.cycles.use_denoising = False
     st = r.image_settings
@@ -830,28 +903,43 @@ def ambient_shares(ambient):
     st.exr_codec = "NONE"
     path = os.path.join(bpy.app.tempdir or "/tmp", "hearthfield_ambient.exr")
     r.filepath = path
-    bpy.ops.render.render(write_still=True)
     import exr
-    passes = exr.read(path)
-    os.remove(path)
+    # the camera, the wanderer and what is hidden, view by view (views_common.Stage); no falling snow
+    stage = views_common.Stage(scene, snow=False)
+    got = {}            # by material: the light Blender gives it and Unity's, summed over its pixels, and how many
+    per_view = {}       # the share over each whole picture
+    for name in ambient_views():
+        stage.apply(view_pose(name))
+        bpy.ops.render.render(write_still=True)
+        passes = exr.read(path)
+        os.remove(path)
 
-    def get(name, channels):
-        return np.stack([next(v for k, v in passes.items() if k.endswith("." + name + "." + c)) for c in channels], -1)
+        def get(kind, channels):
+            return np.stack([next(v for k, v in passes.items() if k.endswith("." + kind + "." + c)) for c in channels],
+                            -1)
 
-    light = (get("Diffuse Direct", "RGB") + get("Diffuse Indirect", "RGB")).astype(np.float64)
-    normal = get("Normal", "XYZ")
-    index = get("Material Index", "X")[..., 0].round().astype(int)
-    seen = (get("Depth", "Z")[..., 0] < 1e5) & (np.abs(normal).sum(-1) > 0.5)
-    unity = trilight(ambient, normal[..., 2])      # Blender's normals are in world axes, Z up
+        light = (get("Diffuse Direct", "RGB") + get("Diffuse Indirect", "RGB")).astype(np.float64)
+        normal = get("Normal", "XYZ")
+        index = get("Material Index", "X")[..., 0].round().astype(int)
+        seen = (get("Depth", "Z")[..., 0] < 1e5) & (np.abs(normal).sum(-1) > 0.5)
+        unity = trilight(ambient, normal[..., 2])      # Blender's normals are in world axes, Z up
+        for i in np.unique(index[seen]):
+            here = seen & (index == i)
+            g, w, n = got.get(i, (0.0, 0.0, 0))
+            got[i] = (g + light[here].sum(0), w + unity[here].sum(0), n + int(here.sum()))
+        per_view[name] = float(np.mean(light[seen].sum(0) / unity[seen].sum(0)))
+    stage.restore()
     shares = {}
-    for i in np.unique(index[seen]):
-        here = seen & (index == i)
-        if i in names and here.sum() >= 30:
-            shares[names[i]] = round(float(np.mean(light[here].sum(0) / unity[here].sum(0))), 3)
-    typical = round(float(np.mean(light[seen].sum(0) / unity[seen].sum(0))), 3)
+    for i, (g, w, n) in got.items():
+        if i in names and n >= 30:
+            shares[names[i]] = round(float(np.mean(g / w)), 3)
+    total_got = sum(g for g, _, _ in got.values())
+    total_unity = sum(w for _, w, _ in got.values())
+    typical = round(float(np.mean(total_got / total_unity)), 3)
     for name in sorted(shares, key=shares.get):
         print("ambient share %-20s %.3f" % (name, shares[name]))
-    print("ambient share over the whole picture %.3f" % typical)
+    print("ambient share over the whole pictures %.3f (view by view: %s)" % (
+        typical, ", ".join("%s %.3f" % kv for kv in per_view.items())))
     return shares, typical
 
 
@@ -891,17 +979,34 @@ def main():
             trees.append(ob)            # the forest goes to Unity as LODGroups (tree_layout), not as objects
             continue
         loc, rot, scl = ob.matrix_world.decompose()
-        group = "Mirrors" if ob.name in MIRROR_ONLY else sorted({c.name for c in ob.users_collection} - links)[0]
+        group = sorted({c.name for c in ob.users_collection} - links)[0]
         entry = dict(name=ob.name, mesh=key, group=group, pos=u_vec(loc), rot=u_quat(rot),
                      scale=[round(scl.x, 5), round(scl.z, 5), round(scl.y, 5)],
                      collider=group in ("Terrain", "Props", "Village", "Blockers") and key not in NO_COLLIDER)
+        if ob.get("cast_shadows") is False:
+            entry["cast"] = False           # casts no shadow (the trodden snow, the lanterns' glass)
         if "follows_camera" in ob:
             # what stands at infinity (the moon) keeps this offset from the camera: Unity hangs it on the sky
             # dome, which follows the camera
             entry["sky_offset"] = u_vec(ob["follows_camera"])
         if group == BLOCKERS:
             entry.update(render=False, layer=int(ob.get("unity_layer", 0)), box=key == BLOCKER_BOX)
+        if "far_mesh" in ob.data:
+            # drawn from a lighter mesh beyond "at" metres from the camera (build_scene.hero_far: the hero tile),
+            # which HearthfieldFordBuilder makes a LODGroup of the object's own; its collider stays this mesh
+            entry["far"] = dict(mesh=ob.data["far_mesh"], at=round(float(ob.data["far_at"]), 2))
         objects.append(entry)
+    for entry in objects:
+        name = entry.get("far", {}).get("mesh")
+        if name and name not in exported_meshes:
+            # a mesh of no object: written through a stand-in object for the moment
+            holder = bpy.data.objects.new(name, bpy.data.meshes[name])
+            bpy.context.scene.collection.objects.link(holder)
+            bpy.context.view_layer.update()
+            vcount, tris, mats = write_omesh(os.path.join(meshes_dir, name + ".omesh"), holder)
+            bpy.data.objects.remove(holder)
+            exported_meshes[name] = dict(name=name, verts=vcount, tris=tris, materials=mats)
+            print("exported", name, vcount, "verts", tris, "tris")
     sky_dome(os.path.join(meshes_dir, "SkyDome.omesh"))
     forest_layout = tree_layout(trees, meshes_dir, exported_meshes)
 
@@ -934,6 +1039,10 @@ def main():
         player=dict(pos=u_vec(player["pos"]), yaw_deg=round(-math.degrees(player["yaw"]), 3)),
         # wrapped in objects because Unity's JsonUtility cannot read nested arrays
         smoke=[dict(p=u_vec(p)) for p in LAYOUT["smoke"]],
+        # the houses' doors (build_scene door_marker): the middle of each threshold's outer edge, on the ground, and
+        # the way out of the door in degrees clockwise from north (Unity's yaw), with the door's width, the height
+        # under its lintel and its threshold's height. Unity makes them markers under Doors
+        doors=door_markers(),
         mist=dict(center=u_vec(MIST_CENTER), size=u_vec(MIST_SIZE)),
         # the thinner mist over the pool below the village: strength is its density beside the river mist's
         pool_mist=dict(center=u_vec(POOL_MIST_CENTER), size=u_vec(POOL_MIST_SIZE),
@@ -966,7 +1075,7 @@ def main():
     shares.setdefault("SpruceCards", shares.get("SpruceSnow", typical))
     for m in layout["materials"]:
         m["ambient_share"] = shares.get(m["name"], typical)
-    layout["stamp"] = stamp(layout, ((tex_dir, textures + cookies + ["haze_noise.bytes"]),
+    layout["stamp"] = stamp(layout, ((tex_dir, textures + cookies + ["haze_noise.bytes", "haze_map.bytes"]),
                                      (meshes_dir, [m + ".omesh" for m in exported_meshes] + ["SkyDome.omesh"])))
     with open(os.path.join(OUT, "hearthfield_ford.json"), "w") as fh:
         json.dump(layout, fh, indent=1)

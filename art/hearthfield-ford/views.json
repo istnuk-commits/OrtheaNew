@@ -27,6 +27,7 @@
    "close_ford",
    "close_village",
    "close_lane",
+   "close_green",
    "far_south",
    "far_east",
    "lake_west",
@@ -69,11 +70,11 @@
    ],
    "lens": 24.0,
    "player": [
-    13.9,
+    12.85,
     29.8,
-    10.9
+    4.8
    ],
-   "note": "main view: stepping off the ford onto the village bank, at the far game camera's height, looking up the lane to the Hall; the player 9 m ahead (spot to be settled on the path)"
+   "note": "main view: stepping off the ford onto the village bank, at the far game camera's height, looking up the lane to the Hall; the player 9 m ahead, walking up the middle of the trodden lane P8"
   },
   "ford_frontier": {
    "kind": "free",
@@ -127,11 +128,11 @@
    "kind": "game",
    "preset": "close",
    "player": [
-    5.0,
-    9.9,
+    4.6,
+    9.85,
     60.0
    ],
-   "note": "the player on the last stone heading for the crib and the deck"
+   "note": "the player on the last stone heading for the crib and the deck: on the stone's top, where the game's walker rests on the stone and clear of the bridge log beside it"
   },
   "close_village": {
    "kind": "game",
@@ -152,6 +153,56 @@
     45.0
    ],
    "note": "the lane between the Hall and the LongHouse, toward the back yard"
+  },
+  "close_green": {
+   "kind": "game",
+   "preset": "close",
+   "player": [
+    25.6,
+    16.4,
+    95.0
+   ],
+   "note": "on the green by its west edge, facing the smithy's open front and its forge, the stalls on the left and the well between"
+  },
+  "close_yard": {
+   "kind": "game",
+   "preset": "close",
+   "player": [
+    25.6,
+    46.3,
+    53.0
+   ],
+   "note": "up the back lane (P7) past the LongHouse to the barracks yard's open gate"
+  },
+  "close_croft": {
+   "kind": "game",
+   "preset": "close",
+   "player": [
+    -2.0,
+    -4.6,
+    295.0
+   ],
+   "note": "off the road on the croft's path, toward the ford-warden's door, its lantern and chopping block, the woodpile and the rune stone on the right"
+  },
+  "close_outpost": {
+   "kind": "game",
+   "preset": "close",
+   "player": [
+    -14.5,
+    -27.0,
+    30.0
+   ],
+   "note": "coming out of the forest on the road: the outer post's brazier and the guards' lean-to on the right, the croft and the village ahead"
+  },
+  "far_landing": {
+   "kind": "game",
+   "preset": "far",
+   "player": [
+    14.4,
+    12.2,
+    45.0
+   ],
+   "note": "stepping off the ford onto the landing: the watch tower and the landing's brazier ahead, the village beyond"
   },
   "far_south": {
    "kind": "game",
@@ -242,11 +293,11 @@
    "kind": "game",
    "preset": "far",
    "player": [
-    -56.0,
-    20.0,
-    75.0
+    -58.0,
+    34.0,
+    85.0
    ],
-   "note": "the player at the west boundary facing in, the camera 9 m outside it"
+   "note": "the player at the west boundary (2.4 m inside it) facing in, east over the lake, 7 m from the nearest trunk; the hillside behind pulls the far camera in to about 2.2 m, clear of the crowns"
   },
   "edge_north": {
    "kind": "game",
@@ -272,11 +323,11 @@
    "kind": "game",
    "preset": "far",
    "player": [
-    -24.5,
-    28.0,
-    305.0
+    -33.0,
+    30.0,
+    300.0
    ],
-   "note": "on the lake's south shore at the water's edge, looking north-west over the water past a spruce of the shore wood, with the far camera clear of the crowns"
+   "note": "on the lake's south shore, dry, a quarter of a metre above the water, looking north-west over the water, with the far camera clear of the crowns of the shore wood"
   },
   "wanderer_front": {
    "kind": "free",
@@ -307,6 +358,18 @@
    ],
    "lens": 24.0,
    "note": "the avatar from its right side, head to boots (as wanderer_front)"
+  },
+  "summer_approach": {
+   "kind": "free",
+   "eye": [
+    7.6,
+    15.4,
+    6.86
+   ],
+   "yaw": 13.0,
+   "pitch": -11.5,
+   "lens": 24.0,
+   "note": "summer viewpoint B: the camera of the summer target picture (target_village_entrance_summer_v2.png), fitted to where that picture shows the inn and the cottages: 6.5 m over the bank above the landing, looking up the lane to the inn"
   }
  }
 }

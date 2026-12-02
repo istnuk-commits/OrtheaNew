@@ -11,6 +11,8 @@ This file is for AI developers on this project. André owns the game, and the de
 - After changing `Orthea.Sim` or `Orthea.Protocol`, run `dotnet build` in `server/` and **commit the refreshed DLLs** in `client/Assets/Plugins/Orthea/`. They are committed on purpose, so André can open the Unity project without installing .NET. CI fails if they are stale. The builds are deterministic.
 - Network hosting logic lives in `Orthea.Protocol/RealmHost.cs`, which is shared by the dedicated server and the Unity "host a world" mode. Don't duplicate it in either one.
 - Unity cannot run in cloud sessions. Client changes are checked by compiling against the `UnityEngine.Modules` reference assemblies, and André plays them on their own computer.
+- **Map every zone first.** Before any target picture or model, make a rough top-down map at true scale (a metre grid with the player's 1.8 m height marked): edges, entrances, paths and their widths, building footprints, water, slopes, landmarks and where the player arrives. Mark each viewpoint on it as a pin and a direction. Take the asset list from the map, not from the pictures: unique pieces and repeated props, each with a rough count and a real size, and scale image-to-3D models to those sizes on import. Keep the map, asset list and viewpoints together in the zone's folder and update them when something changes. A labelled sketch is enough.
+- Before building or restyling a zone's art, read `docs/zone-building-lessons.md`: lock the look with André first, then use image-model textures and image-to-3D models from the first rounds.
 
 ## Commands
 

@@ -53,6 +53,7 @@ SENSOR = 36.0                   # the cameras' sensor width in mm; the pictures 
 CLIP_END = 2000.0               # how far the cameras see
 PLAN_HEIGHT = 500.0             # how high above the world the plan cameras stand, above the tallest thing there
 FREE_LENS = 24.0                # the lens of a free view that names none
+FREE_CLIP = 0.1                 # how near every view but a game view clips: Blender's camera's own, the hero shot's
 FEET_SINK = 0.02                # the Wanderer's soles stand this far into the snow (as main() in build_scene.py)
 
 # The game's follow camera, as SpeedTest.cs has it (CameraBack, CameraUp, LookHeight, LateUpdate, MakeCamera)
@@ -423,7 +424,8 @@ def frustum_tans(pose, aspect=16.0 / 9.0):
 def pose_camera(cam, pose, clip_start=None):
     """Stands a camera object where a pose (view_pose) puts it: orthographic, straight down, for a plan; else
     looking along the pose's heading and pitch with its lens. A game view clips as near as the game's camera;
-    any other view at clip_start, if given."""
+    any other view at clip_start if given, else at FREE_CLIP, whatever the camera clipped at before (so that a
+    scene saved while it showed a game view does not hand the game camera's clip on to the free views)."""
     d = cam.data
     d.sensor_width = SENSOR
     if pose["kind"] == "plan":
@@ -437,8 +439,8 @@ def pose_camera(cam, pose, clip_start=None):
     d.clip_end = CLIP_END
     if pose.get("clip_start") is not None:
         d.clip_start = pose["clip_start"]
-    elif clip_start is not None:
-        d.clip_start = clip_start
+    else:
+        d.clip_start = clip_start if clip_start is not None else FREE_CLIP
 
 
 # ============================================================== the Wanderer
@@ -583,8 +585,9 @@ class Stage:
     def apply(self, pose):
         """Sets the scene up for a pose (view_pose): stands the camera there, moves the Wanderer to the view's
         player (or home), builds the falling snow round the camera afresh and, for a plan, hides the snow and,
-        unless plan_atmo, the rest of the air (the Atmosphere collection: mist, haze, smoke)."""
-        pose_camera(self.cam, pose, clip_start=self.cam_home[4])
+        unless plan_atmo, the rest of the air (the Atmosphere collection: mist, haze, smoke). The camera clips as
+        its view says (pose_camera), not as it did when the scene was saved; restore() puts that back."""
+        pose_camera(self.cam, pose)
         if self.wanderer is not None:
             place_wanderer(self.wanderer, pose, self.wanderer_home)
         if self.atmo is not None:

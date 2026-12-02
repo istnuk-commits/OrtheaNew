@@ -17,9 +17,10 @@ For each view:
            far 1400 m) with the view's lens on a 36 mm wide 16:9 picture. The mirror-only group is left out:
            the game camera does not draw it. The sky dome (export_unity.sky_dome, always drawn) is added as
            the group 'Sky'.
-  shadow   the objects that cast shadows in Unity (all but the RiverWater and Moon meshes and the mirror-only
-           group) whose box comes within 60 m of the camera, seen or not. The same count at 90 m, the shadow
-           distance the Unity project sets today, is in the JSON as shadow_90m.
+  shadow   the objects that cast shadows in Unity (all but the RiverWater and Moon meshes, the mirror-only
+           group and what the exporter marks as casting none) whose box comes within 60 m of the camera, seen
+           or not. The same count at 90 m, the shadow distance the Unity project sets today, is in the JSON as
+           shadow_90m.
   draw calls  one per object per material it uses (a submesh of the exported mesh). This is before Unity's
            static batching, which merges objects that share a material, so it is an upper bound.
   trees    the forest goes to Unity as LODGroups (export_unity.tree_layout), and a tree counts as the LOD Unity
@@ -372,7 +373,13 @@ def main():
     tris = np.array([c[0] for c in costs], np.int64)
     calls = np.array([c[1] for c in costs], np.int64)
     drawn = groups != "Mirrors"
-    casts = drawn & ~np.isin(meshes, list(vc.UNITY_NO_SHADOW))
+    # what the exporter marks as casting no shadow ("cast": the trodden snow, the lanterns' glass) casts none either
+    casts = drawn & ~np.isin(meshes, list(vc.UNITY_NO_SHADOW)) & np.array([ob.get("cast_shadows") is not False
+                                                                         for ob in objects], bool)
+    # what Unity draws from a lighter mesh beyond some distance from the camera (export_unity.py's "far", a
+    # LODGroup of its own: the hero tile): (index, that mesh, its triangles, the distance from the middle of its box)
+    far = [(k, ob.data["far_mesh"], mesh_cost(bpy.data.meshes[ob.data["far_mesh"]], rules)[0], float(ob.data["far_at"]))
+           for k, ob in enumerate(objects) if "far_mesh" in ob.data and ob.data["far_mesh"] in bpy.data.meshes]
     sky = ("Sky", SKY_DOME_TRIS, 1)
 
     everything = np.ones(len(objects), bool)
@@ -420,6 +427,16 @@ def main():
             shadow_view = (view_tris.copy(), view_calls.copy(), view_meshes.copy())
             shadow_view[0][k] = trees.tris[1] * (level < 2)
             shadow_view[2][k] = trees.meshes[1]
+        if far and pose["kind"] != "plan":
+            view_tris, view_meshes = view_tris.copy(), view_meshes.astype(object)
+            if shadow_view is not None:
+                shadow_view = (shadow_view[0], shadow_view[1], shadow_view[2].astype(object))
+            eye = np.array(pose["eye"], float)
+            for k, lighter, n, at in far:
+                if np.linalg.norm((lo[k] + hi[k]) / 2.0 - eye) > at:
+                    view_tris[k], view_meshes[k] = n, lighter
+                    if shadow_view is not None:
+                        shadow_view[0][k], shadow_view[2][k] = n, lighter
         shown = seen.copy()
         if shadow_view is not None:
             shown[trees.index] &= level < 3            # a culled tree draws nothing

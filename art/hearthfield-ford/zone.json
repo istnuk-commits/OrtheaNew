@@ -189,56 +189,56 @@
     11.2
    ],
    [
-    15.8,
-    13.2
+    15.2,
+    13.6
    ],
    [
-    14.2,
-    17.2
+    15.4,
+    17.4
    ],
    [
-    14.2,
+    15.0,
     21.2
    ],
    [
-    14.8,
-    24.8
+    15.0,
+    24.6
    ]
   ],
   "P4_forecourt_to_green": [
    [
-    23.8,
-    29.2
+    23.4,
+    29.0
    ],
    [
-    24.8,
-    25.2
+    25.4,
+    25.4
    ],
    [
-    25.2,
-    21.2
+    26.6,
+    21.6
    ],
    [
-    28.2,
-    17.2
+    28.0,
+    17.0
    ]
   ],
   "P5_hall_to_longhouse": [
    [
-    20.2,
-    34.2
+    18.6,
+    33.5
    ],
    [
-    17.8,
-    38.2
+    16.0,
+    37.2
    ],
    [
-    16.8,
-    42.2
+    15.4,
+    41.0
    ],
    [
-    15.2,
-    43.8
+    14.9,
+    43.0
    ]
   ],
   "P6_green_to_smithy": [
@@ -247,36 +247,106 @@
     17.0
    ],
    [
-    34.0,
-    13.0
+    34.4,
+    11.4
    ]
   ],
   "P6_green_to_tower": [
    [
     24.0,
-    15.5
+    15.8
    ],
    [
-    19.5,
-    13.8
+    19.8,
+    16.3
    ],
    [
-    17.8,
-    13.4
+    15.4,
+    16.4
    ]
   ],
   "P7_lane_to_backyard": [
    [
-    19.0,
-    40.0
+    15.6,
+    40.4
    ],
    [
-    24.0,
-    45.0
+    20.0,
+    42.9
    ],
    [
-    28.0,
-    48.0
+    24.6,
+    45.6
+   ],
+   [
+    31.0,
+    50.4
+   ]
+  ],
+  "P8_bank_to_lane": [
+   [
+    15.0,
+    21.6
+   ],
+   [
+    12.8,
+    24.6
+   ],
+   [
+    12.7,
+    28.6
+   ],
+   [
+    13.0,
+    32.2
+   ],
+   [
+    14.6,
+    35.6
+   ],
+   [
+    16.2,
+    38.2
+   ]
+  ],
+  "P9_boardwalk_to_poolhouse": [
+   [
+    4.9,
+    49.6
+   ],
+   [
+    6.6,
+    50.8
+   ],
+   [
+    7.28,
+    54.63
+   ]
+  ],
+  "P10_boardwalk_to_poolhut": [
+   [
+    2.2,
+    52.4
+   ],
+   [
+    2.2,
+    54.2
+   ],
+   [
+    -0.1,
+    57.0
+   ],
+   [
+    -2.7,
+    59.4
+   ],
+   [
+    -5.6,
+    59.1
+   ],
+   [
+    -7.06,
+    61.43
    ]
   ]
  },
@@ -295,84 +365,87 @@
    "name": "Stall_1",
    "kind": "box",
    "pos": [
-    24.0,
-    22.5
+    30.2,
+    23.4
    ],
    "size": [
     2.5,
     2.0
    ],
-   "facing": 180.0
+   "facing": 200.0
   },
   {
    "name": "Stall_2",
    "kind": "box",
    "pos": [
-    27.5,
-    23.0
+    33.6,
+    21.6
    ],
    "size": [
     2.5,
     2.0
    ],
-   "facing": 180.0
+   "facing": 225.0
   },
   {
    "name": "Stall_3",
    "kind": "box",
    "pos": [
-    31.0,
-    22.5
+    36.3,
+    18.2
    ],
    "size": [
     2.5,
     2.0
    ],
-   "facing": 180.0
+   "facing": 250.0
   },
   {
    "name": "Smithy",
    "kind": "box",
    "pos": [
-    36.0,
-    12.0
+    37.5,
+    10.8
    ],
    "size": [
     6.0,
     5.0
    ],
    "facing": 270.0,
-   "note": "open-fronted forge shed; the anvil stands inside its open front"
+   "note": "open-fronted forge shed, its open front to the west; the anvil stands inside that front (Anvil)"
   },
   {
    "name": "Anvil",
    "kind": "point",
    "pos": [
-    33.8,
-    11.2
-   ]
+    35.3,
+    10.0
+   ],
+   "inside": "Smithy",
+   "note": "inside the smithy's open front, 0.3 m in from its edge: part of the smithy, not a feature of its own"
   },
   {
    "name": "WatchTower",
    "kind": "box",
    "pos": [
-    16.5,
-    13.0
+    19.0,
+    12.6
    ],
    "size": [
     3.0,
     3.0
    ],
-   "facing": 225.0,
-   "note": "5 m platform over the ford"
+   "facing": 270.0,
+   "note": "5 m platform over the ford, its ladder to the landing path (P3) on its west side"
   },
   {
    "name": "Brazier_Landing",
    "kind": "point",
    "pos": [
-    12.4,
-    13.4
-   ]
+    16.0,
+    10.2
+   ],
+   "note": "on the spit by the landing, clear of the water and of P3"
   },
   {
    "name": "Guard_Steps",
@@ -386,16 +459,17 @@
    "name": "Guard_HallDoor",
    "kind": "point",
    "pos": [
-    20.4,
-    34.3
-   ]
+    20.34,
+    31.26
+   ],
+   "note": "beside the hall's door, to its right, clear of the doorway and of P5"
   },
   {
    "name": "BarracksYard",
    "kind": "circle",
    "pos": [
-    28.0,
-    48.0
+    31.0,
+    50.4
    ],
    "r": 4.0
   },
@@ -434,24 +508,44 @@
     17.0
    ],
    [
-    24.8,
-    25.2
+    26.6,
+    21.6
    ],
    [
-    20.2,
-    34.2
+    25.4,
+    25.4
    ],
    [
-    16.8,
-    42.2
+    23.4,
+    29.0
    ],
    [
-    24.0,
-    45.0
+    21.2,
+    31.0
    ],
    [
-    28.0,
-    48.0
+    18.6,
+    33.5
+   ],
+   [
+    16.0,
+    37.2
+   ],
+   [
+    15.6,
+    40.4
+   ],
+   [
+    20.0,
+    42.9
+   ],
+   [
+    24.6,
+    45.6
+   ],
+   [
+    31.0,
+    50.4
    ]
   ],
   "R2": [
@@ -460,8 +554,16 @@
     18.0
    ],
    [
-    19.5,
-    13.8
+    21.0,
+    16.2
+   ],
+   [
+    15.6,
+    16.4
+   ],
+   [
+    15.2,
+    13.6
    ],
    [
     13.2,
@@ -550,5 +652,12 @@
    62,
    0
   ]
- ]
+ ],
+ "clearance": {
+  "note": "what build_scene.py's zone_clearance check asks of this layout: every path is a lane lane_width metres wide; no reserved footprint comes within the lane's half width plus margin of a path (a path may run into the feature it ends at), into a house, or into the water; reserved features stand at least spacing metres apart (a feature marked 'inside' another is part of it, and the Green holds its stalls); a point feature takes up point_r metres round its point",
+  "lane_width": 3.0,
+  "margin": 0.5,
+  "spacing": 1.0,
+  "point_r": 0.5
+ }
 }
