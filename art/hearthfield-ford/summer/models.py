@@ -4,9 +4,12 @@ winter builder's HOUSES have it. Every placement shares its model's mesh."""
 import math
 import os
 
+import random
+
+import bmesh
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
 
 import build_scene as W
 import views_common
@@ -196,6 +199,80 @@ def jetty(a, b, sections=5):
         start.x, start.y, (start + d * 2 * sections).x, (start + d * 2 * sections).y, t))
 
 
+def _slab_mesh():
+    """A flat, worn stone set into the path, 1 m across before scaling."""
+    if "SummerSlab" in bpy.data.meshes:
+        return bpy.data.meshes["SummerSlab"]
+    import materials
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=3, radius=0.5)
+    for v in bm.verts:
+        d = v.co.normalized()
+        k = 1.0 + 0.12 * noise.noise(v.co * 2.3 + Vector((3.1, 0.7, 0)))
+        v.co = Vector((d.x * 0.5 * k, d.y * 0.42 * k, d.z * 0.07))
+    me = bpy.data.meshes.new("SummerSlab")
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    me.materials.append(materials.plain("SummerSlabStone", "#B9B2A2", 0.85))
+    return me
+
+
+def stepping_stones(lanes=("P3_landing_to_steps", "P8_bank_to_lane", "P5_hall_to_longhouse")):
+    """Flat stones set into the earth of the lanes from the landing up to the inn, as the target shows them: one
+    every 1.4 to 2.6 m, off the middle by up to 0.8 m, 0.5 to 0.9 m across."""
+    rng = random.Random(31)
+    me = _slab_mesh()
+    n = 0
+    for name in lanes:
+        line = [Vector(p) for p in W.ZONE["paths"][name]]
+        for a, b in zip(line[:-1], line[1:]):
+            ab = b - a
+            t = rng.uniform(0.3, 1.2)
+            while t < ab.length:
+                d = ab.normalized()
+                p = a + d * t + Vector((-d.y, d.x)) * rng.uniform(-0.8, 0.8)
+                s = rng.uniform(0.5, 0.9)
+                ob = bpy.data.objects.new("PathStone_%d" % n, me)
+                ob.location = (p.x, p.y, W.ground_height(p.x, p.y) - 0.025)
+                ob.rotation_euler = (0, 0, rng.uniform(0, 6.28))
+                ob.scale = (s, s * rng.uniform(0.8, 1.1), 1.0)
+                W.coll("Village").objects.link(ob)
+                n += 1
+                t += rng.uniform(1.4, 2.6)
+    print("path stones: %d" % n)
+
+
+def lily_pads(spots=((0.24, 0.63), (0.3, 0.6), (0.13, 0.665), (0.34, 0.565), (0.06, 0.6))):
+    """Clumps of water-lily pads on the lake near its shores, where the target shows them, a few with a flower."""
+    import land
+    import materials
+    rng = random.Random(53)
+    bm = bmesh.new()
+    for fx, fy in spots:
+        c = land._on_water(fx, fy)
+        for k in range(rng.randint(6, 11)):
+            p = c + Vector((rng.gauss(0, 1.0), rng.gauss(0, 1.0)))
+            if W.ground_height(p.x, p.y) > W.WATER_LEVEL - 0.15:
+                continue
+            r = rng.uniform(0.16, 0.32)
+            a0 = rng.uniform(0, 6.28)
+            z = W.WATER_LEVEL + 0.012
+            centre = bm.verts.new((p.x, p.y, z))
+            ring = [bm.verts.new((p.x + math.cos(a0 + a) * r, p.y + math.sin(a0 + a) * r, z))
+                    for a in np.linspace(0.45, 2 * math.pi - 0.05, 14)]
+            for u, v in zip(ring[:-1], ring[1:]):
+                bm.faces.new((centre, u, v))
+    me = bpy.data.meshes.new("LilyPads")
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(materials.plain("SummerLilyPad", "#4F7F2C", 0.6))
+    ob = bpy.data.objects.new("LilyPads", me)
+    W.coll("Village").objects.link(ob)
+    print("lily pads: %d" % (len(me.polygons) // 13))
+
+
 # ---------------------------------------------------------------- the village
 HOUSE_MODEL = {"Hall": "inn", "LongHouse": "cottage", "BackHouse": "cottage", "PoolHouse": "cottage",
                "PoolHut": "fisher_cottage", "StoreHouse": "cottage"}
@@ -245,4 +322,6 @@ def village(models_dir):
     for i in range(n):
         c = a + run * ((i + 0.5) / n)
         place("Wall_Arrival_%d" % i, "wall_section", (c.x, c.y, low_point(c.x, c.y, 0.8)), ang - math.pi / 2)
+    stepping_stones()
+    lily_pads()
     print("summer village props:\n  " + "\n  ".join(report))
