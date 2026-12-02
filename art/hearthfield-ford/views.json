@@ -358,6 +358,18 @@
    ],
    "lens": 24.0,
    "note": "the avatar from its right side, head to boots (as wanderer_front)"
+  },
+  "summer_approach": {
+   "kind": "free",
+   "eye": [
+    7.6,
+    15.4,
+    6.86
+   ],
+   "yaw": 13.0,
+   "pitch": -11.5,
+   "lens": 24.0,
+   "note": "summer viewpoint B: the camera of the summer target picture (target_village_entrance_summer_v2.png), fitted to where that picture shows the inn and the cottages: 6.5 m over the bank above the landing, looking up the lane to the inn"
   }
  }
 }

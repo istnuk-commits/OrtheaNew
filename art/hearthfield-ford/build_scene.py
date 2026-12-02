@@ -9468,7 +9468,7 @@ def deep_water_lines():
         if closed:
             pts.append(pts[0])
         pts = douglas_peucker(pts, 0.06)
-        if len(pts) >= 2:
+        if len(pts) >= (4 if closed else 2):          # a closed line of fewer than three corners holds no water
             lines.append((pts[:-1] if closed else pts, closed))
     return lines
 
@@ -9987,4 +9987,5 @@ def main():
         sys.exit(1)
 
 
-main()
+if __name__ == "__main__":     # summer/build_summer.py imports this file for the land and the views
+    main()
